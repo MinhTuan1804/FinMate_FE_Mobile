@@ -34,6 +34,15 @@ class TicketDetailController extends StateNotifier<AsyncValue<SupportTicketDetai
     }
   }
 
+  /// Tải lại NGẦM khi phía vận hành vừa thay đổi (push, mở lại app): giữ nội dung đang hiện thay vì nháy vòng xoay,
+  /// và lỗi mạng thì giữ nguyên dữ liệu cũ (lần làm mới kế tiếp sẽ thử lại).
+  Future<void> refresh() async {
+    try {
+      final latest = await repository.getTicket(ticketId);
+      if (mounted) state = AsyncValue.data(latest);
+    } catch (_) {}
+  }
+
   Future<void> reply(String body) async {
     state = AsyncValue.data(await repository.reply(ticketId, body));
   }
@@ -87,6 +96,14 @@ class AccessRequestsController extends StateNotifier<AsyncValue<List<SupportAcce
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
+  }
+
+  /// Như `TicketDetailController.refresh`: yêu cầu xem dữ liệu mới của staff hiện ra mà không cần mở lại ca.
+  Future<void> refresh() async {
+    try {
+      final latest = await repository.listAccessRequests(ticketId);
+      if (mounted) state = AsyncValue.data(latest);
+    } catch (_) {}
   }
 
   Future<void> approve(String requestId, {String? financialAccountId}) async {

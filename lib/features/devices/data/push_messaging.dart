@@ -12,6 +12,7 @@ import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/shared/widgets/glass/glass_notification_card.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/devices/data/devices_repository.dart';
+import 'package:finmate/features/support/presentation/controllers/support_controller.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:finmate/routes/app_router.dart';
 
@@ -79,6 +80,7 @@ final pushMessagingProvider = Provider<void>((ref) {
   // App đang mở thì Android không tự hiện push: hiện đúng thẻ thông báo kính của Hộp thư (GlassNotificationCard),
   // bấm thẻ đi đúng màn như khi bấm thông báo hệ thống, bấm X để đóng.
   final foregroundSub = FirebaseMessaging.onMessage.listen((m) {
+    refreshSupportFromPush(ref, m.data); // màn hỗ trợ đang mở tự cập nhật, không đợi người dùng kéo làm mới
     final n = m.notification;
     final messenger = pushMessengerKey.currentState;
     if (n == null || messenger == null) return;
@@ -130,6 +132,22 @@ final pushMessagingProvider = Provider<void>((ref) {
     registeredSub.cancel();
   });
 });
+
+/// Push thuộc luồng hỗ trợ (BE gửi `action` = support_ticket / support_access_request kèm `ticketId`).
+bool isSupportPush(Map<String, dynamic> data) => const {'support_ticket', 'support_access_request'}.contains(data['type'] ?? data['action']);
+
+/// Có push hỗ trợ khi app đang mở: tải lại danh sách ca và (nếu đang mở) chi tiết + yêu cầu xem dữ liệu của ca đó.
+/// Chỉ làm mới provider đang có người xem (`ref.exists`): ca chưa mở thì không gọi BE thừa, lần mở sau tự tải mới.
+void refreshSupportFromPush(Ref ref, Map<String, dynamic> data) {
+  if (!isSupportPush(data)) return;
+  if (ref.exists(supportTicketsProvider)) unawaited(ref.refresh(supportTicketsProvider.future).then((_) {}, onError: (_) {}));
+  final ticketId = data['ticketId'];
+  if (ticketId is! String) return;
+  final detail = ticketDetailControllerProvider(ticketId);
+  if (ref.exists(detail)) unawaited(ref.read(detail.notifier).refresh());
+  final requests = accessRequestsControllerProvider(ticketId);
+  if (ref.exists(requests)) unawaited(ref.read(requests.notifier).refresh());
+}
 
 /// Bấm push → mở đúng màn theo `data` BE gửi kèm (`type` cho giao dịch, `action` + `kind`/id cho phần còn lại).
 /// Push không mang data (nhắc khoản vay, góp mục tiêu, vượt ngân sách...) hoặc loại lạ → hộp thư thông báo.

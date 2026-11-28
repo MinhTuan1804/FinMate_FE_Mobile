@@ -63,14 +63,30 @@ class SupportTicketDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _SupportTicketDetailScreenState
-    extends ConsumerState<SupportTicketDetailScreen> {
+    extends ConsumerState<SupportTicketDetailScreen>
+    with WidgetsBindingObserver {
   final _replyCtrl = TextEditingController();
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _replyCtrl.dispose();
     super.dispose();
+  }
+
+  /// Quay lại app sau khi thoát ra ngoài: staff có thể đã trả lời hoặc xin xem dữ liệu trong lúc đó.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    ref.read(ticketDetailControllerProvider(widget.ticketId).notifier).refresh();
+    ref.read(accessRequestsControllerProvider(widget.ticketId).notifier).refresh();
   }
 
   void _showMessage(String text) {
