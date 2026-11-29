@@ -101,4 +101,11 @@ void main() {
     await c.send('ăn phở 50k');
     expect(repo.asked, 0);
   });
+
+  test('mua X được không mà trợ lý từ chối (tư vấn đầu tư) thì hiện lời từ chối, không dựng thẻ khoản định mua', () async {
+    const refusal = AgentAnswer(status: AgentAnswer.refused, message: 'Mình không tư vấn đầu tư.');
+    final c = await _ask(_purchaseJson, refusal);
+    expect(c.state.messages.whereType<PurchaseCard>(), isEmpty);
+    expect(c.state.messages.whereType<AgentCard>().single.answer.message, refusal.message);
+  });
 }

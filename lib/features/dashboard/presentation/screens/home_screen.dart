@@ -298,8 +298,27 @@ class HomeScreen extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
       data: (s) {
+        // Server chưa có căn cứ nào (không đủ chi tiêu thật, không ngân sách, không khảo sát): nhắc người dùng thay vì đưa một con số bịa
+        if (s.safeTodayBasis == 'none') {
+          return GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Chi an toàn hôm nay', style: GlassTypography.labelCaps()),
+                const SizedBox(height: 6),
+                Text('Ghi chép chi tiêu hoặc đặt ngân sách để FinMate tính mức chi an toàn.', style: GlassTypography.bodySm()),
+              ],
+            ),
+          );
+        }
         final safeToday = s.safeTodayCents;
-        if (s.spendableCents == null || safeToday == null) return const SizedBox.shrink();
+        // Theo ngân sách / khảo sát thì vẫn có số dù chưa khai thu nhập; server cũ (không có căn cứ) giữ cách ẩn như trước
+        if (safeToday == null || (s.spendableCents == null && s.safeTodayBasis == null)) return const SizedBox.shrink();
+        final basisNote = switch (s.safeTodayBasis) {
+          'budget' => 'Theo ngân sách bạn đặt',
+          'survey' => 'Tham khảo theo mức chi bạn khai trong khảo sát',
+          _ => null,
+        };
         // Theo NGÀY: mức an toàn hôm nay do server tính (phần còn lại của tháng tính đến đầu ngày ÷ số ngày còn lại), vòng tròn = đã chi hôm nay ÷ mức đó, sang ngày mới về 0.
         final overMonth = safeToday <= BigInt.zero;
         final perDay = overMonth ? BigInt.zero : safeToday;
@@ -330,6 +349,10 @@ class HomeScreen extends ConsumerWidget {
                           : 'Đã chi hôm nay: ${formatVnd(s.spentTodayCents)}',
                       style: GlassTypography.bodySm(),
                     ),
+                    if (basisNote != null) ...[
+                      const SizedBox(height: 2),
+                      Text(basisNote, style: GlassTypography.bodySm()),
+                    ],
                   ],
                 ),
               ),

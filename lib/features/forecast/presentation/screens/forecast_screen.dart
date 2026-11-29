@@ -30,6 +30,7 @@ String _basisLabel(String value) => switch (value) {
   'history' => 'Lịch sử chi tiêu',
   'budget' => 'Ngân sách đã đặt',
   'average' => 'Trung bình chi tiêu',
+  'survey' => 'Mức chi bạn khai trong khảo sát (tham khảo)',
   'none' => 'Chưa có dữ liệu',
   _ => value,
 };
@@ -1427,7 +1428,7 @@ class _SpendableView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          short ? 'Thiếu' : 'Có thể chi',
+          short ? 'Thiếu' : s.amountLabel,
           style: caption.copyWith(fontWeight: FontWeight.w600),
         ),
         Text(
@@ -1436,15 +1437,16 @@ class _SpendableView extends StatelessWidget {
           style: AppTypography.tabular(
             AppTypography.h1(context).copyWith(
               fontSize: 30,
-              color: short ? AppColors.danger : AppColors.safe,
+              // Màu "an toàn" chỉ dùng khi số dựa trên chi tiêu thật: chưa đủ dữ liệu thì đây chỉ là tiền còn lại
+              color: short ? AppColors.danger : (s.isEstimate ? null : AppColors.safe),
             ),
           ),
         ),
         if (!short)
           Text(
-            'Khoảng ${s.formattedPerDay}/ngày',
+            s.perDayLine,
             key: const ValueKey('spendable-per-day'),
-            style: caption,
+            style: s.isEstimate ? caption.copyWith(fontWeight: FontWeight.w700) : caption,
           ),
         const SizedBox(height: 16),
         _Waterfall(spendable: s),
@@ -1643,7 +1645,7 @@ class _Waterfall extends StatelessWidget {
           Divider(height: 8, color: AppColors.glassBorder(context)),
           const SizedBox(height: 6),
           row(
-            s.hasShortfall ? 'Còn thiếu' : 'Có thể chi',
+            s.hasShortfall ? 'Còn thiếu' : s.amountLabel,
             BigInt.zero > lo ? BigInt.zero : lo,
             total,
             s.hasShortfall ? AppColors.danger : AppColors.safe,

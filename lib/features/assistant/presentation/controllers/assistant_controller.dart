@@ -1114,14 +1114,17 @@ class AssistantController extends StateNotifier<AssistantState> {
   /// Chat đã dựng sẵn thẻ cho câu này (tổng kết, khoản định mua): làm chỗ dự phòng khi trợ lý không trả lời được.
   static bool _hasChatCard(ChatReply reply) => reply.action == ChatAction.summary || reply.action == ChatAction.purchase;
 
-  /// Hỏi agent (`POST /agent/ask`) và thêm [AgentCard]; không ghi giao dịch. Câu chat đã có thẻ riêng (thống kê, mua X): agent chưa đủ dữ liệu / từ chối / lỗi thì
-  /// hiện thẻ của chat. Câu chat không hiểu: agent lỗi thì giữ lời đáp cũ của chat. Câu kế hoạch: lỗi (429 vượt hạn mức, 503 AI không dùng được...) hiện thành một dòng của trợ lý.
+  /// Hỏi agent (`POST /agent/ask`) và thêm [AgentCard]; không ghi giao dịch. Câu chat đã có thẻ riêng (thống kê, mua X): agent chưa đủ dữ liệu / lỗi thì
+  /// hiện thẻ của chat. Agent TỪ CHỐI: thẻ thống kê vẫn hiện (chỉ là số liệu của chính người dùng), còn thẻ khoản định mua thì KHÔNG: nó đánh giá có nên mua,
+  /// hiện ra là lách lời từ chối ("mua cổ phiếu được không" mà vẫn báo mức mua tối đa). Câu chat không hiểu: agent lỗi thì giữ lời đáp cũ của chat.
+  /// Câu kế hoạch: lỗi (429 vượt hạn mức, 503 AI không dùng được...) hiện thành một dòng của trợ lý.
   Future<void> _answerWithAgent(String question, ChatReply chatReply, DraftSource source) async {
     state = state.copyWith(isAskingAgent: true);
     try {
       final answer = await repository.askAgent(question);
       if (!mounted) return;
-      final unanswered = answer.status == AgentAnswer.insufficientData || answer.status == AgentAnswer.refused;
+      final unanswered = answer.status == AgentAnswer.insufficientData ||
+          (answer.status == AgentAnswer.refused && chatReply.action == ChatAction.summary);
       if (_hasChatCard(chatReply) && unanswered) {
         await _present(chatReply, source);
       } else {

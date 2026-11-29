@@ -8,6 +8,8 @@ import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/auth/domain/entities/user_profile.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/dashboard/presentation/screens/home_screen.dart';
+import 'package:finmate/features/finance_methods/domain/finance_method.dart';
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 
@@ -64,6 +66,7 @@ void main() {
     WidgetTester tester, {
     List<FinancialAccount>? accounts,
     Future<MonthlySummary> Function()? summary,
+    SpendableEntity? spendable,
   }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -72,6 +75,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          if (spendable != null) spendableProvider.overrideWith((ref) async => spendable),
           authControllerProvider.overrideWith((ref) => MockAuthController(AsyncValue.data(mockUser))),
           transactionControllerProvider.overrideWith((ref) => MockTransactionController(const AsyncValue.data([]))),
           accountsControllerProvider.overrideWith((ref) => MockAccountsController(AsyncValue.data(accounts ?? _accounts))),
@@ -82,6 +86,42 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  SpendableEntity spendable(String basis, int? safeToday) => SpendableEntity.fromJson({
+        'goalMode': null,
+        'incomeCents': 17000000,
+        'spentCents': 0,
+        'goalSetAsideCents': 0,
+        'spendableCents': 17000000,
+        'spentTodayCents': 0,
+        'safeTodayCents': safeToday,
+        'safeTodayBasis': basis,
+        'goals': <dynamic>[],
+      });
+
+  group('Chi an toàn khi chưa đủ chi tiêu thật', () {
+    testWidgets('theo khảo sát hoặc ngân sách thì ghi rõ căn cứ dưới con số', (tester) async {
+      await pumpHome(tester, spendable: spendable('survey', 83333));
+      expect(find.text('Tham khảo theo mức chi bạn khai trong khảo sát'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, spendable: spendable('budget', 200000));
+      expect(find.text('Theo ngân sách bạn đặt'), findsOneWidget);
+    });
+
+    testWidgets('không có căn cứ thì không hiện con số mà nhắc ghi chép', (tester) async {
+      await pumpHome(tester, spendable: spendable('none', null));
+      expect(find.text('Chi an toàn hôm nay'), findsOneWidget);
+      expect(find.text('Ghi chép chi tiêu hoặc đặt ngân sách để FinMate tính mức chi an toàn.'), findsOneWidget);
+      expect(find.textContaining('Đã chi hôm nay'), findsNothing);
+    });
+
+    testWidgets('đủ chi tiêu thật thì không có ghi chú', (tester) async {
+      await pumpHome(tester, spendable: spendable('history', 500000));
+      expect(find.textContaining('Tham khảo'), findsNothing);
+      expect(find.text('Theo ngân sách bạn đặt'), findsNothing);
+    });
+  });
 
   group('HomeScreen & Dashboard Tests', () {
     testWidgets('hiển thị chào người dùng, các lối tắt và không còn linh vật', (tester) async {

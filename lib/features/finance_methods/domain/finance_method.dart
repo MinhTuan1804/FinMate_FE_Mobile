@@ -244,6 +244,9 @@ class SpendableEntity {
   /// Mức chi an toàn của hôm nay (cố định suốt ngày, sang ngày mới tính lại); âm khi tháng đã chi vượt; null khi chưa khai thu nhập hoặc server cũ
   final BigInt? safeTodayCents;
 
+  /// Căn cứ của [safeTodayCents]: `history` (đủ chi tiêu thật), `budget`, `survey` (chỉ để tham khảo), `none` (không đưa số); null với server cũ
+  final String? safeTodayBasis;
+
   SpendableEntity({
     required this.goalMode,
     required this.incomeCents,
@@ -253,6 +256,7 @@ class SpendableEntity {
     required this.goals,
     BigInt? spentTodayCents,
     this.safeTodayCents,
+    this.safeTodayBasis,
   }) : spentTodayCents = spentTodayCents ?? BigInt.zero;
 
   factory SpendableEntity.fromJson(Map<String, dynamic> json) => SpendableEntity(
@@ -264,6 +268,7 @@ class SpendableEntity {
         goals: (json['goals'] as List).map((e) => SpendableGoalEntity.fromJson(e as Map<String, dynamic>)).toList(),
         spentTodayCents: json['spentTodayCents'] == null ? null : parseCents(json['spentTodayCents']),
         safeTodayCents: json['safeTodayCents'] == null ? null : parseCents(json['safeTodayCents']),
+        safeTodayBasis: json['safeTodayBasis'] as String?,
       );
 }
 

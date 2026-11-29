@@ -219,6 +219,21 @@ class SafeToSpendEntity {
   final List<UpcomingItemEntity> bills;
   final List<SpendableGoalEntity> goals;
 
+  /// Căn cứ của [perDayCents]: `history` (đủ chi tiêu thật), `budget`, `survey` (chỉ để tham khảo), `none` (không đưa số); null với server cũ
+  final String? perDayBasis;
+
+  /// Chưa đủ chi tiêu thật thì số tổng chỉ là tiền còn lại, không được gọi là "có thể chi"
+  bool get isEstimate => perDayBasis != null && perDayBasis != 'history';
+
+  String get amountLabel => isEstimate ? 'Còn lại sau khoản phải trả và dự phòng' : 'Có thể chi';
+
+  String get perDayLine => switch (perDayBasis) {
+        'survey' => 'Nên chi khoảng $formattedPerDay/ngày · tham khảo theo khảo sát',
+        'budget' => 'Nên chi khoảng $formattedPerDay/ngày · theo ngân sách bạn đặt',
+        'none' => 'Ghi chép chi tiêu hoặc đặt ngân sách để biết mỗi ngày nên chi bao nhiêu.',
+        _ => 'Khoảng $formattedPerDay/ngày',
+      };
+
   const SafeToSpendEntity({
     required this.periodStart,
     required this.periodEnd,
@@ -236,6 +251,7 @@ class SafeToSpendEntity {
     required this.incomes,
     required this.bills,
     required this.goals,
+    this.perDayBasis,
   });
 
   bool get hasShortfall => shortfallCents > BigInt.zero;
@@ -256,6 +272,7 @@ class SafeToSpendEntity {
         reserveCents: parseCents(json['reserveCents']),
         spendableCents: parseCents(json['spendableCents']),
         perDayCents: parseCents(json['perDayCents']),
+        perDayBasis: json['perDayBasis'] as String?,
         shortfallCents: parseCents(json['shortfallCents']),
         accounts: (json['accounts'] as List? ?? const [])
             .map((e) => SpendableAccountEntity.fromJson(e as Map<String, dynamic>))
