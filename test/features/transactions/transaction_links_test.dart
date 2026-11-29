@@ -548,10 +548,33 @@ void main() {
 
       await tester.tap(find.descendant(of: _key('loan-option-L1'), matching: find.text('Gắn')));
       await tester.pumpAndSettle();
+      expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty, reason: 'còn đang hỏi tiền lãi');
+      await tester.tap(_key('loan-interest-confirm'));
+      await tester.pumpAndSettle();
 
       final post = adapter.requests.firstWhere((r) => r.method == 'POST');
       expect(post.path, endsWith('/loans/L1/repayments'));
       expect(post.data, {'transactionId': 't1'});
+    });
+
+    // BR-23: kỳ trả góp ngân hàng báo về gồm gốc + lãi
+    testWidgets('gắn kèm tiền lãi: gửi interestCents; bấm Hủy thì không gắn', (tester) async {
+      final adapter = _adapter(_tx(links: suggest));
+      await _pump(tester, adapter);
+
+      await tester.tap(find.descendant(of: _key('loan-option-L1'), matching: find.text('Gắn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
+      expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+
+      await tester.tap(find.descendant(of: _key('loan-option-L1'), matching: find.text('Gắn')));
+      await tester.pumpAndSettle();
+      await tester.enterText(_key('loan-interest-field'), '1000');
+      await tester.tap(_key('loan-interest-confirm'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.requests.firstWhere((r) => r.method == 'POST').data, {'transactionId': 't1', 'interestCents': 1000});
     });
 
     testWidgets('đã gắn: hiện tên khoản vay, không hỏi lại', (tester) async {

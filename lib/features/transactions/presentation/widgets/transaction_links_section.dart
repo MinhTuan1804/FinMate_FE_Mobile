@@ -9,6 +9,7 @@ import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_typography.dart';
 import 'package:finmate/core/widgets/glass/liquid_glass.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
+import 'package:finmate/features/planning/presentation/widgets/loan_interest_dialog.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/features/recurring/presentation/controllers/recurring_items_controller.dart';
 import 'package:go_router/go_router.dart';
@@ -565,13 +566,19 @@ class TransactionLinksSection extends ConsumerWidget {
 
   Future<void> _linkLoan(BuildContext context, WidgetRef ref, LoanSuggestion s) async {
     final repo = ref.read(transactionLinksRepositoryProvider);
+    // Giao dịch đã xác nhận: hỏi phần lãi nằm trong đó (BR-23). Nháp đi đường xác nhận, API đó chưa nhận tiền lãi.
+    BigInt? interest;
+    if (tx.status != TransactionStatus.draft) {
+      interest = await askLoanInterest(context, amountCents: tx.amountCents, loanTitle: s.title);
+      if (interest == null || !context.mounted) return;
+    }
     final done = await _guard(
       context,
       () async {
         if (tx.status == TransactionStatus.draft) {
           await repo.confirmWithLoan(tx.id, s.loanId);
         } else {
-          await repo.linkToLoan(s.loanId, tx.id);
+          await repo.linkToLoan(s.loanId, tx.id, interestCents: interest);
         }
         return true;
       },

@@ -182,8 +182,12 @@ class TransactionLinksRepository {
   // ---- sổ vay (Phase 90) ----
 
   /// Gắn giao dịch đã xác nhận [transactionId] vào khoản vay làm một lần trả/thu nợ (POST /loans/{id}/repayments với transactionId).
-  Future<void> linkToLoan(String loanId, String transactionId) =>
-      apiClient.post('/api/v1/loans/$loanId/repayments', data: {'transactionId': transactionId}, fromJsonT: (json) => json);
+  /// [interestCents]: phần lãi nằm trong giao dịch (BR-23); server tách nó thành giao dịch riêng, số dư ví không đổi.
+  Future<void> linkToLoan(String loanId, String transactionId, {BigInt? interestCents}) => apiClient.post(
+        '/api/v1/loans/$loanId/repayments',
+        data: {'transactionId': transactionId, if (interestCents != null && interestCents > BigInt.zero) 'interestCents': interestCents.toInt()},
+        fromJsonT: (json) => json,
+      );
 
   /// Xác nhận nháp [id] và gắn luôn vào khoản vay (POST /transactions/{id}/confirm với loanId).
   Future<TransactionEntity> confirmWithLoan(String id, String loanId) async {

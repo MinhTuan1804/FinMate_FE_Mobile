@@ -101,6 +101,32 @@ void main() {
     expect(req.data['amountCents'], 2000000);
   });
 
+  // BR-23: một kỳ trả góp gồm gốc + lãi. Người dùng nói phần lãi thì server chỉ trừ phần gốc vào dư nợ.
+  testWidgets('ghi nhận trả kèm tiền lãi: gửi interestCents, chỉ phần gốc phải nằm trong số còn lại', (tester) async {
+    final adapter = _adapter([_loan()]); // còn lại 12.000.000
+    await _pump(tester, adapter);
+    await tester.tap(find.byKey(const ValueKey('repay-loan-l1')));
+    await tester.pumpAndSettle();
+
+    Future<void> submit(String amount, String interest) async {
+      await tester.enterText(find.byKey(const ValueKey('repay-amount')), amount);
+      await tester.enterText(find.byKey(const ValueKey('repay-interest')), interest);
+      await tester.tap(find.byKey(const ValueKey('repay-save')));
+      await tester.pumpAndSettle();
+    }
+
+    await submit('500000', '500000');
+    expect(find.text('Tiền lãi phải nhỏ hơn số tiền trả.'), findsOneWidget);
+    await submit('13000000', '800000');
+    expect(find.textContaining('Phần gốc vượt quá số còn lại'), findsOneWidget);
+    expect(adapter.requests.any((r) => r.path.endsWith('/repayments')), isFalse);
+
+    // 12.800.000 trong đó 800.000 lãi: gốc đúng bằng số còn lại
+    await submit('12800000', '800000');
+    final req = adapter.requests.firstWhere((r) => r.path.endsWith('/loans/l1/repayments'));
+    expect((req.data['amountCents'], req.data['interestCents']), (12800000, 800000));
+  });
+
   testWidgets('hiện lãi tạm tính; sửa khoản vay gọi PUT /loans/{id} với dữ liệu điền sẵn', (tester) async {
     final adapter = _adapter([_loan()]);
     await _pump(tester, adapter);
@@ -140,10 +166,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '6.000.000'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('repay-account')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('repay-account')));
     await tester.pumpAndSettle();
     expect(find.textContaining('không đổi số dư ví'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('repay-account-a2')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('repay-account-a2')));
     await tester.pumpAndSettle();
     expect(find.textContaining('không đổi số dư ví'), findsNothing);

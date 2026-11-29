@@ -94,7 +94,8 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
     );
     if (input == null) return;
     await _run(
-      () => ref.read(loansRepositoryProvider).repay(loanId: loan.id, amountCents: input.amountCents, financialAccountId: input.accountId),
+      () => ref.read(loansRepositoryProvider).repay(
+          loanId: loan.id, amountCents: input.amountCents, financialAccountId: input.accountId, interestCents: input.interestCents),
       'Đã ghi nhận thanh toán.',
     );
   }
@@ -606,7 +607,10 @@ class _DateField extends StatelessWidget {
 class _RepayInput {
   final BigInt amountCents;
   final String? accountId;
-  const _RepayInput(this.amountCents, this.accountId);
+
+  /// Phần lãi nằm trong [amountCents]; null = không khai.
+  final BigInt? interestCents;
+  const _RepayInput(this.amountCents, this.accountId, this.interestCents);
 }
 
 /// Bottom sheet kính "Ghi nhận trả nợ / thu hồi". Chỉ hiện phần có dữ liệu thật (khoản vay, ví);
@@ -622,6 +626,7 @@ class _RepayDialog extends StatefulWidget {
 
 class _RepayDialogState extends State<_RepayDialog> {
   final _amount = TextEditingController();
+  final _interest = TextEditingController();
   String? _accountId; // null: chỉ ghi sổ, không đụng ví
   String? _error;
 
@@ -635,6 +640,7 @@ class _RepayDialogState extends State<_RepayDialog> {
   @override
   void dispose() {
     _amount.dispose();
+    _interest.dispose();
     super.dispose();
   }
 
@@ -646,16 +652,26 @@ class _RepayDialogState extends State<_RepayDialog> {
 
   void _submit() {
     final amount = parseAmountInput(_amount.text);
-    // Khoản có lãi suất: BE cho trả vượt gốc còn lại nếu phần vượt là lãi (±ngưỡng dung sai, S1)
-    // — chặn ở đây theo totalDueCents (gốc + lãi tạm tính) để không chặn nhầm người trả kèm lãi.
-    final cap = widget.loan.totalDueCents;
-    if (amount == null) {
-      setState(() => _error = 'Nhập số tiền lớn hơn 0.');
-    } else if (amount > cap) {
-      setState(() => _error = 'Vượt quá số còn lại (${formatVnd(cap)}).');
+    final interest = _interest.text.isEmpty ? null : parseAmountInput(_interest.text, allowZero: true);
+    final error = _validate(amount, interest);
+    if (error != null) {
+      setState(() => _error = error);
     } else {
-      Navigator.pop(context, _RepayInput(amount, _accountId));
+      Navigator.pop(context, _RepayInput(amount!, _accountId, interest));
     }
+  }
+
+  String? _validate(BigInt? amount, BigInt? interest) {
+    if (amount == null) return 'Nhập số tiền lớn hơn 0.';
+    if (interest != null && interest > BigInt.zero) {
+      if (interest >= amount) return 'Tiền lãi phải nhỏ hơn số tiền trả.';
+      final remaining = widget.loan.remainingCents;
+      return amount - interest > remaining ? 'Phần gốc vượt quá số còn lại (${formatVnd(remaining)}).' : null;
+    }
+    // Không khai lãi: khoản có lãi suất được trả vượt gốc còn lại nếu phần vượt là lãi tạm tính (±ngưỡng dung sai, S1)
+    // — chặn theo totalDueCents để không chặn nhầm người trả kèm lãi.
+    final cap = widget.loan.totalDueCents;
+    return amount > cap ? 'Vượt quá số còn lại (${formatVnd(cap)}).' : null;
   }
 
   @override
@@ -735,6 +751,22 @@ class _RepayDialogState extends State<_RepayDialog> {
                                   Text('₫', style: GlassTypography.bodyLg(color: GlassColors.textSecondary)),
                                 ],
                               ),
+                            ),
+                            TextField(
+                              key: const ValueKey('repay-interest'),
+                              controller: _interest,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [ThousandsSeparatorInputFormatter()],
+                              style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+                              decoration: InputDecoration(
+                                labelText: borrow ? 'Trong đó tiền lãi (nếu biết)' : 'Trong đó tiền lãi nhận được (nếu biết)',
+                                helperText: borrow
+                                    ? 'Phần lãi không trừ vào dư nợ, được ghi thành khoản chi khi chọn ví.'
+                                    : 'Phần lãi không trừ vào dư nợ, được ghi thành khoản thu khi chọn ví.',
+                                helperMaxLines: 2,
+                                suffixText: '₫',
+                              ),
+                              onChanged: (_) => setState(() => _error = null),
                             ),
                             if (_error != null) ...[
                               const SizedBox(height: 8),

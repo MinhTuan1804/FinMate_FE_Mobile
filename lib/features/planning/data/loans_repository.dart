@@ -222,10 +222,15 @@ class LoansRepository {
       };
 
   /// Ghi một lần trả (vay) / thu hồi (cho vay). Có [financialAccountId] thì server ghi giao dịch ví tương ứng.
-  Future<LoanItem> repay({required String loanId, required BigInt amountCents, String? financialAccountId}) async {
+  /// [interestCents]: phần lãi nằm trong [amountCents]; server chỉ trừ phần còn lại vào dư nợ gốc.
+  Future<LoanItem> repay({required String loanId, required BigInt amountCents, String? financialAccountId, BigInt? interestCents}) async {
     final res = await apiClient.post(
       '/api/v1/loans/$loanId/repayments',
-      data: {'amountCents': amountCents.toInt(), if (financialAccountId != null) 'financialAccountId': financialAccountId},
+      data: {
+        'amountCents': amountCents.toInt(),
+        if (financialAccountId != null) 'financialAccountId': financialAccountId,
+        if (interestCents != null) 'interestCents': interestCents.toInt(),
+      },
       fromJsonT: (json) => LoanItem.fromJson(json as Map<String, dynamic>),
     );
     return res.data!;
