@@ -1,4 +1,5 @@
 import 'package:finmate/core/format/money.dart';
+import 'package:finmate/features/safe_spend/domain/safe_spend.dart';
 
 /// Một tham số của phương pháp (vd t1_pct, needs_pct). [type]: 'percent' | 'int' | 'cents' | 'minutes' (nguyên văn BE, chỉ dùng để chọn widget nhập phù hợp).
 class ParamEntity {
@@ -241,11 +242,14 @@ class SpendableEntity {
   /// Đã chi HÔM NAY (giờ VN); 0 với server cũ chưa trả trường này
   final BigInt spentTodayCents;
 
-  /// Mức chi an toàn của hôm nay (cố định suốt ngày, sang ngày mới tính lại); âm khi tháng đã chi vượt; null khi chưa khai thu nhập hoặc server cũ
+  /// Mức chi an toàn của hôm nay (cố định suốt ngày, sang ngày mới tính lại); âm khi tháng đã chi vượt; null khi server không đưa số
   final BigInt? safeTodayCents;
 
-  /// Căn cứ của [safeTodayCents]: `history` (đủ chi tiêu thật), `budget`, `survey` (chỉ để tham khảo), `none` (không đưa số); null với server cũ
+  /// Trạng thái chi an toàn: `plan` (có số), `incomplete`, `shortfall`, `no_income` (không đưa số); null với server cũ
   final String? safeTodayBasis;
+
+  /// Toàn bộ cách tính; null với server cũ
+  final SafeSpendEntity? safeSpend;
 
   SpendableEntity({
     required this.goalMode,
@@ -257,6 +261,7 @@ class SpendableEntity {
     BigInt? spentTodayCents,
     this.safeTodayCents,
     this.safeTodayBasis,
+    this.safeSpend,
   }) : spentTodayCents = spentTodayCents ?? BigInt.zero;
 
   factory SpendableEntity.fromJson(Map<String, dynamic> json) => SpendableEntity(
@@ -269,6 +274,7 @@ class SpendableEntity {
         spentTodayCents: json['spentTodayCents'] == null ? null : parseCents(json['spentTodayCents']),
         safeTodayCents: json['safeTodayCents'] == null ? null : parseCents(json['safeTodayCents']),
         safeTodayBasis: json['safeTodayBasis'] as String?,
+        safeSpend: json['safeSpend'] == null ? null : SafeSpendEntity.fromJson(json['safeSpend'] as Map<String, dynamic>),
       );
 }
 

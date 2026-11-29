@@ -140,8 +140,11 @@ class _DailyLimitCard extends ConsumerWidget {
           Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: formatVnd(effectiveDailySafeLimit(ref, planning)), style: GlassTypography.displayHero()),
-                TextSpan(text: '  còn lại khả dụng', style: GlassTypography.bodyMd()),
+                if (effectiveDailySafeLimit(ref) case final limit?) ...[
+                  TextSpan(text: formatVnd(limit), style: GlassTypography.displayHero()),
+                  TextSpan(text: '  còn lại khả dụng', style: GlassTypography.bodyMd()),
+                ] else
+                  TextSpan(text: 'Chưa đủ dữ liệu', style: GlassTypography.headlineLg()),
               ],
             ),
           ),

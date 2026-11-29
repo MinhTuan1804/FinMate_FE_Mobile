@@ -183,19 +183,4 @@ void main() {
       expect(late.requiredPerMonth(asOf: asOf), isNull);
     });
   });
-
-  group('PlanningState', () {
-    test('dailySafeLimit lấy từ ngân sách tổng; không có ngân sách tổng thì bằng 0', () {
-      final withTotal = PlanningState(
-        overallBudget: _budget(limit: 15000000, spent: 9000000),
-        categoryBudgets: const [],
-        savingsGoals: const [],
-        daysRemainingInMonth: 10,
-      );
-      expect(withTotal.dailySafeLimit, BigInt.from(600000));
-
-      final without = PlanningState(overallBudget: null, categoryBudgets: const [], savingsGoals: const [], daysRemainingInMonth: 10);
-      expect(without.dailySafeLimit, BigInt.zero);
-    });
-  });
 }

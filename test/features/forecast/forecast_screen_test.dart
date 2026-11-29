@@ -113,7 +113,9 @@ void main() {
     // lỗi thật 29/11/2026: tài khoản chưa có chi tiêu thật mà thẻ vẫn báo "Có thể chi 27.450.000 ₫, khoảng 13.725.000 ₫/ngày"
     testWidgets('chưa đủ chi tiêu thật: gọi là tiền còn lại, số mỗi ngày ghi rõ căn cứ hoặc không đưa số', (tester) async {
       Future<String?> perDay(String basis) async {
-        final data = Map<String, dynamic>.from(fixtureData('spendable') as Map<String, dynamic>)..['perDayBasis'] = basis;
+        final data = Map<String, dynamic>.from(fixtureData('spendable') as Map<String, dynamic>)
+          ..['perDayBasis'] = basis
+          ..['enoughHistory'] = false;
         await tester.pumpWidget(const SizedBox());
         await _pump(tester, RouteAdapter((o) => o.path.contains('/spendable')
             ? respondJson({'success': true, 'data': data})
@@ -123,9 +125,10 @@ void main() {
         return tester.widget<Text>(find.byKey(const ValueKey('spendable-per-day'))).data;
       }
 
-      expect(await perDay('survey'), allOf(startsWith('Nên chi khoảng '), endsWith('tham khảo theo khảo sát')));
-      expect(await perDay('budget'), endsWith('theo ngân sách bạn đặt'));
-      expect(await perDay('none'), 'Ghi chép chi tiêu hoặc đặt ngân sách để biết mỗi ngày nên chi bao nhiêu.');
+      expect(await perDay('plan'), allOf(startsWith('Nên chi khoảng '), endsWith('chưa đủ chi tiêu thật')));
+      expect(await perDay('incomplete'), 'Bổ sung các khoản phải trừ để biết mỗi ngày nên chi bao nhiêu.');
+      expect(await perDay('shortfall'), 'Tháng này thiếu tiền cho các khoản bắt buộc và tiết kiệm.');
+      expect(await perDay('no_income'), 'Khai thu nhập để biết mỗi ngày nên chi bao nhiêu.');
     });
 
     testWidgets('thiếu tiền (shortfall) hiện màu cảnh báo và không hiện số/ngày', (tester) async {

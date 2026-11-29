@@ -31,11 +31,13 @@ internal data class DailySafeSpend(
             val spendableCents = spendable.longOrNull("spendableCents")
             val safeToday = spendable.longOrNull("safeTodayCents")
             val spentToday = spendable.optLong("spentTodayCents", 0L)
-            // Cùng điều kiện ẩn thẻ ở Trang chủ: chưa biết thu nhập (spendable null) hoặc server chưa gửi mức hôm nay.
-            if (spendableCents == null || safeToday == null) return DailySafeSpend(false, 0L, spentToday, false, 0f)
+            // Cùng điều kiện ẩn số với thẻ ở Trang chủ: server không đưa mức hôm nay (chưa khai đủ, thiếu tiền, chưa có thu nhập).
+            // Thu nhập có thể lấy từ khoản thu định kỳ nên spendableCents (theo thu nhập tự khai) có thể null mà vẫn có số an toàn.
+            if (safeToday == null) return DailySafeSpend(false, 0L, spentToday, false, 0f)
             val overMonth = safeToday <= 0L
             val percent = if (overMonth) 100f else spentToday.toFloat() / safeToday.toFloat() * 100f
-            return DailySafeSpend(true, if (overMonth) 0L else safeToday, spentToday, overMonth, percent, if (spendableCents < 0L) -spendableCents else 0L)
+            val monthOver = if (spendableCents != null && spendableCents < 0L) -spendableCents else 0L
+            return DailySafeSpend(true, if (overMonth) 0L else safeToday, spentToday, overMonth, percent, monthOver)
         }
 
         private fun JSONObject.longOrNull(key: String): Long? =

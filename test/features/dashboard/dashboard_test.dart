@@ -87,39 +87,63 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  SpendableEntity spendable(String basis, int? safeToday) => SpendableEntity.fromJson({
+  SpendableEntity safeSpendable(String status, {int? today, Map<String, dynamic> safe = const {}}) => SpendableEntity.fromJson({
         'goalMode': null,
-        'incomeCents': 17000000,
+        'incomeCents': null,
         'spentCents': 0,
         'goalSetAsideCents': 0,
-        'spendableCents': 17000000,
+        'spendableCents': null,
         'spentTodayCents': 0,
-        'safeTodayCents': safeToday,
-        'safeTodayBasis': basis,
+        'safeTodayCents': today,
+        'safeTodayBasis': status,
         'goals': <dynamic>[],
+        'safeSpend': {
+          'status': status,
+          'missingGroups': <String>[],
+          'daysInMonth': 30,
+          'daysLeft': 2,
+          'daysToIncome': 2,
+          'binding': 'plan',
+          ...safe,
+        },
       });
 
-  group('Chi an toàn khi chưa đủ chi tiêu thật', () {
-    testWidgets('theo khảo sát hoặc ngân sách thì ghi rõ căn cứ dưới con số', (tester) async {
-      await pumpHome(tester, spendable: spendable('survey', 83333));
-      expect(find.text('Tham khảo theo mức chi bạn khai trong khảo sát'), findsOneWidget);
+  group('Chi an toàn theo BR-SAFE', () {
+    testWidgets('có số thì hiện số và nút xem cách tính; ghi rõ khi bị ngân sách hoặc số dư chặn', (tester) async {
+      await pumpHome(tester, spendable: safeSpendable('plan', today: 566666));
+      expect(find.text('566.666 ₫'), findsOneWidget);
+      expect(find.text('Xem cách tính'), findsOneWidget);
+      expect(find.text('Theo ngân sách bạn đặt'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
-      await pumpHome(tester, spendable: spendable('budget', 200000));
+      await pumpHome(tester, spendable: safeSpendable('plan', today: 150000, safe: {'limitedByBudget': true, 'binding': 'cash'}));
       expect(find.text('Theo ngân sách bạn đặt'), findsOneWidget);
+      expect(find.text('Đang giới hạn theo số dư'), findsOneWidget);
+
+      await tester.tap(find.text('Xem cách tính'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cách tính chi an toàn'), findsOneWidget);
     });
 
-    testWidgets('không có căn cứ thì không hiện con số mà nhắc ghi chép', (tester) async {
-      await pumpHome(tester, spendable: spendable('none', null));
-      expect(find.text('Chi an toàn hôm nay'), findsOneWidget);
-      expect(find.text('Ghi chép chi tiêu hoặc đặt ngân sách để FinMate tính mức chi an toàn.'), findsOneWidget);
+    testWidgets('chưa khai đủ thì không hiện số tiền nào, nêu nhóm còn thiếu và nút khai', (tester) async {
+      await pumpHome(tester, spendable: safeSpendable('incomplete', safe: {'missingGroups': ['debt', 'saving']}));
+
+      expect(find.text('Bổ sung để biết mức chi an toàn: trả nợ, tiết kiệm'), findsOneWidget);
+      expect(find.text('Khai ngay'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('safe-spend-card')), matching: find.textContaining('₫')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('thiếu tiền hoặc chưa có thu nhập thì nói đúng việc cần làm', (tester) async {
+      await pumpHome(tester, spendable: safeSpendable('shortfall', safe: {'freeCents': -3000000}));
+      expect(find.text('Tháng này thiếu 3.000.000 ₫ cho các khoản bắt buộc và tiết kiệm'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, spendable: safeSpendable('no_income'));
+      expect(find.text('Khai thu nhập để biết mức chi an toàn'), findsOneWidget);
       expect(find.textContaining('Đã chi hôm nay'), findsNothing);
-    });
-
-    testWidgets('đủ chi tiêu thật thì không có ghi chú', (tester) async {
-      await pumpHome(tester, spendable: spendable('history', 500000));
-      expect(find.textContaining('Tham khảo'), findsNothing);
-      expect(find.text('Theo ngân sách bạn đặt'), findsNothing);
     });
   });
 

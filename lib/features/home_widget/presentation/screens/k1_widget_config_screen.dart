@@ -70,8 +70,8 @@ class WidgetPreviewData {
   }) {
     final spendableCents = spendable.spendableCents;
     final income = spendable.incomeCents;
-    // Cùng điều kiện ẩn với thẻ "Chi an toàn hôm nay" ở Trang chủ: chưa biết thu nhập hoặc server chưa gửi mức hôm nay.
-    final safeToday = spendableCents == null ? null : spendable.safeTodayCents;
+    // Cùng điều kiện ẩn số với thẻ "Chi an toàn hôm nay" ở Trang chủ: server không đưa mức hôm nay.
+    final safeToday = spendable.safeTodayCents;
     final overMonth = safeToday != null && safeToday <= BigInt.zero;
     final spentToday = spendable.spentTodayCents;
 

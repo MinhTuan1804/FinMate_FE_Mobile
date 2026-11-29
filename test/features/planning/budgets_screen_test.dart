@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
+import 'package:finmate/features/finance_methods/domain/finance_method.dart';
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/planning/presentation/screens/budgets_screen.dart';
@@ -53,7 +55,8 @@ void main() {
   group('BudgetsScreen (G5)', () {
     final pushed = <Object?>[];
 
-    Future<MockPlanningController> pump(WidgetTester tester, AsyncValue<PlanningState> state, {double width = 800}) async {
+    Future<MockPlanningController> pump(WidgetTester tester, AsyncValue<PlanningState> state,
+        {double width = 800, int? serverSafeToday}) async {
       tester.view.physicalSize = Size(width, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -72,6 +75,13 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           planningControllerProvider.overrideWith((ref) => mock),
+          spendableProvider.overrideWith((ref) async => SpendableEntity.fromJson({
+                'spentCents': 0,
+                'goalSetAsideCents': 0,
+                'goals': <dynamic>[],
+                'safeTodayCents': serverSafeToday,
+                'safeTodayBasis': serverSafeToday == null ? 'incomplete' : 'plan',
+              })),
           categoriesProvider.overrideWith((ref) async => (fixtureData('categories') as List).map((e) => Category.fromJson(e as Map<String, dynamic>)).toList()),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -81,13 +91,21 @@ void main() {
     }
 
     testWidgets('có ngân sách tổng: hiện hạn mức, đã chi và chi an toàn hôm nay', (tester) async {
-      await pump(tester, AsyncValue.data(_stateWith(overall: _budget(limit: 15000000, spent: 9000000))));
+      await pump(tester, AsyncValue.data(_stateWith(overall: _budget(limit: 15000000, spent: 9000000))), serverSafeToday: 216666);
 
       expect(find.text('Ngân sách chi tiêu'), findsOneWidget);
       expect(find.text('15.000.000 ₫'), findsOneWidget);
       expect(find.text('60% đã dùng'), findsOneWidget);
-      expect(find.text('600.000 ₫ / ngày'), findsOneWidget);
+      expect(find.text('216.666 ₫ / ngày'), findsOneWidget);
       expect(find.text('Theo dõi theo danh mục'), findsOneWidget);
+    });
+
+    // BR-SAFE-02: server không đưa số thì máy không tự chia ngân sách ra "chi an toàn"
+    testWidgets('server không đưa mức an toàn thì không tự tính từ ngân sách', (tester) async {
+      await pump(tester, AsyncValue.data(_stateWith(overall: _budget(limit: 15000000, spent: 9000000))));
+
+      expect(find.text('Chưa đủ dữ liệu'), findsOneWidget);
+      expect(find.textContaining('/ ngày'), findsNothing);
     });
 
     testWidgets('chưa có ngân sách tổng: mời tạo, không hiện "0 ₫ / ngày"', (tester) async {

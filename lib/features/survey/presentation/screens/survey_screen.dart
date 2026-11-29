@@ -122,11 +122,13 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
       _showMessage('Đã gửi khảo sát.');
       // Nối tiếp luồng: làm xong khảo sát thì đi thẳng sang màn gợi ý phương pháp (B4),
       // thay vì để người dùng tự tìm nút quay lại Hồ sơ.
+      // Trước đó hỏi nhanh các khoản phải trừ cho chi an toàn (BR-SAFE-24): lưu hay "Để sau" đều đi tiếp sang B4.
       // Còn màn bên dưới thì thay màn khảo sát (đã nộp xong, quay lại không về form cũ); vào thẳng từ onboarding thì giữ nguyên để quay lại không thoát app.
+      const nextStep = '/cost-setup?next=/finance-methods';
       if (context.canPop()) {
-        context.pushReplacement('/finance-methods');
+        context.pushReplacement(nextStep);
       } else {
-        context.push('/finance-methods');
+        context.push(nextStep);
       }
     } catch (e) {
       _showMessage(surveyErrorMessage(e));

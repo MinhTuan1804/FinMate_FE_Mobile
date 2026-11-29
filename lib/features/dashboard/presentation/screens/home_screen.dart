@@ -12,6 +12,7 @@ import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/assistant/presentation/widgets/assistant_prompt_bar.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_breakdown_sheet.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:finmate/features/transactions/presentation/widgets/create_transaction_bottom_sheet.dart';
@@ -290,36 +291,32 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// "Chi an toàn hôm nay": đọc spendableProvider (đã có, không cần dữ liệu mới), tự tính số
-  /// ngày còn lại trong tháng (entity không có field ngày) để ra định mức/ngày.
+  /// "Chi an toàn hôm nay": số và trạng thái đều do server tính theo BR-SAFE; app chỉ hiển thị.
   Widget _buildSafeToSpendCard(BuildContext context, WidgetRef ref) {
     final async = ref.watch(spendableProvider);
     return async.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
       data: (s) {
-        // Server chưa có căn cứ nào (không đủ chi tiêu thật, không ngân sách, không khảo sát): nhắc người dùng thay vì đưa một con số bịa
-        if (s.safeTodayBasis == 'none') {
-          return GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Chi an toàn hôm nay', style: GlassTypography.labelCaps()),
-                const SizedBox(height: 6),
-                Text('Ghi chép chi tiêu hoặc đặt ngân sách để FinMate tính mức chi an toàn.', style: GlassTypography.bodySm()),
-              ],
-            ),
-          );
-        }
+        final safe = s.safeSpend;
         final safeToday = s.safeTodayCents;
-        // Theo ngân sách / khảo sát thì vẫn có số dù chưa khai thu nhập; server cũ (không có căn cứ) giữ cách ẩn như trước
-        if (safeToday == null || (s.spendableCents == null && s.safeTodayBasis == null)) return const SizedBox.shrink();
-        final basisNote = switch (s.safeTodayBasis) {
-          'budget' => 'Theo ngân sách bạn đặt',
-          'survey' => 'Tham khảo theo mức chi bạn khai trong khảo sát',
-          _ => null,
-        };
-        // Theo NGÀY: mức an toàn hôm nay do server tính (phần còn lại của tháng tính đến đầu ngày ÷ số ngày còn lại), vòng tròn = đã chi hôm nay ÷ mức đó, sang ngày mới về 0.
+        if (safeToday == null) {
+          // BR-SAFE-10: không có con số "an toàn" thì nói việc cần làm
+          return switch (s.safeTodayBasis) {
+            'incomplete' => _safeSpendPrompt(
+                'Bổ sung để biết mức chi an toàn: ${safe?.missingLabel ?? ''}', 'Khai ngay', () => context.push('/cost-setup')),
+            'shortfall' when safe != null =>
+              _safeSpendPrompt(safe.shortfallLine, 'Xem cách tính', () => showSafeSpendBreakdown(context, safe)),
+            'no_income' => _safeSpendPrompt(
+                'Khai thu nhập để biết mức chi an toàn', 'Khai thu nhập', () => context.push('/profile')),
+            _ => const SizedBox.shrink(),
+          };
+        }
+        final notes = [
+          if (safe?.limitedByBudget ?? false) 'Theo ngân sách bạn đặt',
+          if (safe?.binding == 'cash') 'Đang giới hạn theo số dư',
+        ];
+        // Vòng tròn = đã chi hôm nay ÷ mức hôm nay, sang ngày mới về 0.
         final overMonth = safeToday <= BigInt.zero;
         final perDay = overMonth ? BigInt.zero : safeToday;
         final percentUsed = overMonth
@@ -327,6 +324,7 @@ class HomeScreen extends ConsumerWidget {
             : (s.spentTodayCents.toDouble() / safeToday.toDouble() * 100);
 
         return GlassCard(
+          key: const ValueKey('safe-spend-card'),
           child: Row(
             children: [
               Expanded(
@@ -349,10 +347,16 @@ class HomeScreen extends ConsumerWidget {
                           : 'Đã chi hôm nay: ${formatVnd(s.spentTodayCents)}',
                       style: GlassTypography.bodySm(),
                     ),
-                    if (basisNote != null) ...[
+                    for (final note in notes) ...[
                       const SizedBox(height: 2),
-                      Text(basisNote, style: GlassTypography.bodySm()),
+                      Text(note, style: GlassTypography.bodySm()),
                     ],
+                    if (safe != null)
+                      TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => showSafeSpendBreakdown(context, safe),
+                        child: const Text('Xem cách tính'),
+                      ),
                   ],
                 ),
               ),
@@ -367,6 +371,25 @@ class HomeScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _safeSpendPrompt(String message, String action, VoidCallback onPressed) {
+    return GlassCard(
+      key: const ValueKey('safe-spend-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Chi an toàn hôm nay', style: GlassTypography.labelCaps()),
+          const SizedBox(height: 6),
+          Text(message, style: GlassTypography.bodySm()),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: onPressed,
+            child: Text(action),
+          ),
+        ],
+      ),
     );
   }
 

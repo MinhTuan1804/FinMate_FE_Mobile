@@ -19,12 +19,6 @@ class PlanningState {
     required this.savingsGoals,
     required this.daysRemainingInMonth,
   });
-
-  BigInt get dailySafeLimit {
-    final overall = overallBudget;
-    if (overall == null) return BigInt.zero;
-    return overall.dailySafeSpendingLimit(daysRemaining: daysRemainingInMonth);
-  }
 }
 
 /// Tạo lại (và tải lại) khi đổi người dùng; chưa đăng nhập thì không gọi API
@@ -38,11 +32,10 @@ final planningControllerProvider = StateNotifierProvider<PlanningController, Asy
   );
 });
 
-/// "Chi an toàn hôm nay": ưu tiên số của server (cùng nguồn với Trang chủ và widget); chưa có thì tính tại máy.
-BigInt effectiveDailySafeLimit(WidgetRef ref, PlanningState planning) {
+/// "Chi an toàn hôm nay": CHỈ số của server (cùng nguồn với Trang chủ và widget). Null = server không đưa số; máy không tự tính lại (BR-SAFE-02).
+BigInt? effectiveDailySafeLimit(WidgetRef ref) {
   final server = ref.watch(spendableProvider).valueOrNull?.safeTodayCents;
-  if (server != null) return server < BigInt.zero ? BigInt.zero : server;
-  return planning.dailySafeLimit;
+  return server != null && server < BigInt.zero ? BigInt.zero : server;
 }
 
 class PlanningController extends StateNotifier<AsyncValue<PlanningState>> {

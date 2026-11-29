@@ -300,7 +300,13 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   child: Row(
                     children: [
                       Expanded(child: Text('Chi an toàn hôm nay', style: GlassTypography.bodySm())),
-                      Text('${formatVnd(effectiveDailySafeLimit(ref, planning))} / ngày', style: GlassTypography.labelNumeric().copyWith(fontSize: 13)),
+                      Text(
+                        switch (effectiveDailySafeLimit(ref)) {
+                          final limit? => '${formatVnd(limit)} / ngày',
+                          null => 'Chưa đủ dữ liệu',
+                        },
+                        style: GlassTypography.labelNumeric().copyWith(fontSize: 13),
+                      ),
                     ],
                   ),
                 ),
