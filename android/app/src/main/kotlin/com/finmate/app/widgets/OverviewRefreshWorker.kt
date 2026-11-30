@@ -2,7 +2,6 @@ package com.finmate.app.widgets
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -22,7 +21,7 @@ import kotlinx.coroutines.withContext
 class OverviewRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val ok = OverviewSync.refresh(applicationContext)
-        OverviewWidget().updateAll(applicationContext)
+        OverviewWidget().redrawAll(applicationContext)
         if (ok) Result.success() else Result.retry()
     }
 

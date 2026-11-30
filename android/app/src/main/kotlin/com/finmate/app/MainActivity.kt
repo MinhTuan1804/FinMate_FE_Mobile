@@ -9,7 +9,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.glance.appwidget.updateAll
+import com.finmate.app.widgets.redrawAll
 import androidx.lifecycle.lifecycleScope
 import com.finmate.app.bubble.AssistantBubbleChannel
 import com.finmate.app.notifications.NotificationChannelHandler
@@ -133,7 +133,7 @@ class MainActivity : FlutterActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val ok = SafeSpendSync.refresh(this@MainActivity)
-                        SafeSpendWidget().updateAll(this@MainActivity)
+                        SafeSpendWidget().redrawAll(this@MainActivity)
                         Log.d(TAG_WIDGET_SYNC, "W1 refresh ok=$ok, updateAll done")
                     } catch (e: Exception) {
                         Log.e(TAG_WIDGET_SYNC, "W1 sync failed", e)
@@ -142,7 +142,7 @@ class MainActivity : FlutterActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val ok = OverviewSync.refresh(this@MainActivity)
-                        OverviewWidget().updateAll(this@MainActivity)
+                        OverviewWidget().redrawAll(this@MainActivity)
                         Log.d(TAG_WIDGET_SYNC, "W2 refresh ok=$ok, updateAll done")
                     } catch (e: Exception) {
                         Log.e(TAG_WIDGET_SYNC, "W2 sync failed", e)
@@ -151,7 +151,7 @@ class MainActivity : FlutterActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val ok = DetailSync.refresh(this@MainActivity)
-                        DetailWidget().updateAll(this@MainActivity)
+                        DetailWidget().redrawAll(this@MainActivity)
                         Log.d(TAG_WIDGET_SYNC, "4x4 refresh ok=$ok, updateAll done")
                     } catch (e: Exception) {
                         Log.e(TAG_WIDGET_SYNC, "4x4 sync failed", e)

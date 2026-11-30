@@ -51,18 +51,17 @@ import java.util.Locale
  */
 class SafeSpendWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = SafeSpendPrefs.read(context)
-        // Trạng thái vượt ngân sách: mở /planning qua ActionCallback thật (không qua Intent) — Intent
-        // extra đã bị nghi rơi mất qua lớp Background-Activity-Launch-workaround của Glance, cùng gốc
-        // với bug trampoline "Page Not Found" trước đó.
-        // Chạm vào thẻ = ghi một khoản chi ngay (việc làm nhiều nhất trong ngày); chưa có số liệu thì chỉ mở app.
-        val openAppAction = if (data != null && data.hasBudget) {
-            actionRunCallback<OpenQuickAddCallback>()
-        } else {
-            actionStartActivity(Intent(context, MainActivity::class.java))
-        }
-
         provideContent {
+            val data = freshOnRedraw { SafeSpendPrefs.read(context) }
+            // Trạng thái vượt ngân sách: mở /planning qua ActionCallback thật (không qua Intent) — Intent
+            // extra đã bị nghi rơi mất qua lớp Background-Activity-Launch-workaround của Glance, cùng gốc
+            // với bug trampoline "Page Not Found" trước đó.
+            // Chạm vào thẻ = ghi một khoản chi ngay (việc làm nhiều nhất trong ngày); chưa có số liệu thì chỉ mở app.
+            val openAppAction = if (data != null && data.hasBudget) {
+                actionRunCallback<OpenQuickAddCallback>()
+            } else {
+                actionStartActivity(Intent(context, MainActivity::class.java))
+            }
             GlanceTheme {
                 Box(
                     modifier = GlanceModifier
@@ -138,7 +137,7 @@ private fun SpendableContent(data: SafeSpendPrefs.Data) {
         data.overMonth -> "Vượt mức tháng này"
         over -> "Quá mức an toàn hôm nay"
         // Số lớn là phần CÒN LẠI; trong app số lớn là mức cả ngày, nên nhãn phải nói rõ
-        else -> "Còn lại hôm nay · đã dùng ${data.percentUsed.toInt()}%"
+        else -> "Còn lại hôm nay · đã dùng ${WidgetFigures.percent(data.percentUsed)}%"
     } + if (data.syncError) " · dữ liệu cũ" else ""
     val bigColor = when {
         over -> ColorProvider(Color(SafeSpendColors.OVER))

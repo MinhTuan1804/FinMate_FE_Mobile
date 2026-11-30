@@ -9,7 +9,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.glance.appwidget.updateAll
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
@@ -21,7 +20,7 @@ import kotlinx.coroutines.withContext
 class SafeSpendRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val ok = SafeSpendSync.refresh(applicationContext)
-        SafeSpendWidget().updateAll(applicationContext)
+        SafeSpendWidget().redrawAll(applicationContext)
         if (ok) Result.success() else Result.retry()
     }
 

@@ -48,9 +48,8 @@ import java.util.Locale
  */
 class OverviewWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = OverviewPrefs.read(context)
-
         provideContent {
+            val data = freshOnRedraw { OverviewPrefs.read(context) }
             GlanceTheme {
                 Box(
                     modifier = GlanceModifier

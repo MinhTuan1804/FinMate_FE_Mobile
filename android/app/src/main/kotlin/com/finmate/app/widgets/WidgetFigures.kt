@@ -1,6 +1,7 @@
 package com.finmate.app.widgets
 
 import java.util.Calendar
+import kotlin.math.roundToInt
 import org.json.JSONObject
 
 /** Những chỗ widget phải nói đúng như trong app: nguồn thu chi, ngày của con số dự báo, lý do chưa có mức chi an toàn. */
@@ -12,6 +13,9 @@ internal object WidgetFigures {
         val account = if (accountId != null) "&accountId=$accountId" else ""
         return "/api/v1/reports/monthly-summary?year=${now.get(Calendar.YEAR)}&month=${now.get(Calendar.MONTH) + 1}$account"
     }
+
+    /** Làm tròn như `round()` ở Trang chủ; `toInt()` cắt phần lẻ nên 8,75% ra 8 trong khi app ghi 9. */
+    fun percent(value: Float): Int = value.roundToInt()
 
     fun monthTotals(summary: JSONObject) = MonthTotals(summary.optLong("totalSpentCents", 0L), summary.optLong("totalIncomeCents", 0L))
 

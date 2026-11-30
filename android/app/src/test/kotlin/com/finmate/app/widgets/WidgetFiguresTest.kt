@@ -19,6 +19,13 @@ class WidgetFiguresTest {
     }
 
     @Test
+    fun `phan tram lam tron nhu Trang chu, khong cat phan le`() {
+        assertEquals(9, WidgetFigures.percent(8.75f))
+        assertEquals(8, WidgetFigures.percent(8.4f))
+        assertEquals(0, WidgetFigures.percent(0f))
+    }
+
+    @Test
     fun `nhan du bao ghi dung ngay ma con so du bao tinh toi`() {
         assertEquals("DỰ BÁO ĐẾN 31/12", WidgetFigures.forecastTitle("2026-12-31"))
         assertEquals("DỰ BÁO", WidgetFigures.forecastTitle(""))

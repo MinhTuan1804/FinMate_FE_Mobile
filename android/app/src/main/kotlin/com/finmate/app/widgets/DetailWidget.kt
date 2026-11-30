@@ -55,9 +55,8 @@ import java.util.Locale
  */
 class DetailWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = DetailPrefs.read(context)
-
         provideContent {
+            val data = freshOnRedraw { DetailPrefs.read(context) }
             GlanceTheme {
                 Box(
                     modifier = GlanceModifier
@@ -214,12 +213,12 @@ private fun BalanceCard(data: DetailPrefs.Data) {
                                 percent = data.percentUsed,
                                 trackColor = withAlpha(ringColor, 40),
                                 progressColor = ringColor,
-                                percentText = "${data.percentUsed.toInt()}%",
+                                percentText = "${WidgetFigures.percent(data.percentUsed)}%",
                                 subLabel = "hôm nay",
                                 subLabelColor = secondary,
                             ),
                         ),
-                        contentDescription = "${data.percentUsed.toInt()}% mức chi an toàn hôm nay đã dùng",
+                        contentDescription = "${WidgetFigures.percent(data.percentUsed)}% mức chi an toàn hôm nay đã dùng",
                         modifier = GlanceModifier.size(54.dp),
                     )
                 }
