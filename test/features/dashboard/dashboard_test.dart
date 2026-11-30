@@ -9,6 +9,7 @@ import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/auth/domain/entities/user_profile.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/dashboard/presentation/screens/home_screen.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/features/finance_methods/domain/finance_method.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
@@ -131,7 +132,10 @@ void main() {
       await pumpHome(tester, spendable: safeSpendable('incomplete', safe: {'missingGroups': ['debt', 'saving']}));
 
       expect(find.text('Bổ sung để biết mức chi an toàn: trả nợ, tiết kiệm'), findsOneWidget);
-      expect(find.text('Khai ngay'), findsOneWidget);
+      // Phải nhìn ra là nút bấm, không phải chữ thường
+      expect(find.widgetWithText(OutlinedButton, 'Khai ngay'), findsOneWidget);
+      // Chữ link đủ đậm trên nền sáng (xanh trời nhạt khó đọc)
+      expect(tester.widget<Text>(find.text('Xem tài sản ròng')).style?.color, GlassColors.slateAnchor);
       expect(
         find.descendant(of: find.byKey(const ValueKey('safe-spend-card')), matching: find.textContaining('₫')),
         findsNothing,

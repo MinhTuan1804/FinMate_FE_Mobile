@@ -13,6 +13,7 @@ import 'package:finmate/features/assistant/presentation/widgets/assistant_prompt
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_breakdown_sheet.dart';
+import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_prompt.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:finmate/features/transactions/presentation/widgets/create_transaction_bottom_sheet.dart';
@@ -265,10 +266,10 @@ class HomeScreen extends ConsumerWidget {
             child: TextButton.icon(
               onPressed: openNetWorth,
               iconAlignment: IconAlignment.end,
-              icon: Icon(LucideIcons.chevronRight, size: 16, color: GlassColors.accentSkyBlue),
+              icon: Icon(LucideIcons.chevronRight, size: 16, color: GlassColors.slateAnchor),
               label: Text(
                 'Xem tài sản ròng',
-                style: GlassTypography.bodyMd(color: GlassColors.accentSkyBlue),
+                style: GlassTypography.bodyMd(color: GlassColors.slateAnchor),
               ),
             ),
           ),
@@ -319,15 +320,8 @@ class HomeScreen extends ConsumerWidget {
         final safeToday = s.safeTodayCents;
         if (safeToday == null) {
           // BR-SAFE-10: không có con số "an toàn" thì nói việc cần làm
-          return switch (s.safeTodayBasis) {
-            'incomplete' => _safeSpendPrompt(
-                'Bổ sung để biết mức chi an toàn: ${safe?.missingLabel ?? ''}', 'Khai ngay', () => context.push('/cost-setup')),
-            'shortfall' when safe != null =>
-              _safeSpendPrompt(safe.shortfallLine, 'Xem cách tính', () => showSafeSpendBreakdown(context, safe)),
-            'no_income' => _safeSpendPrompt(
-                'Khai thu nhập để biết mức chi an toàn', 'Khai thu nhập', () => context.push('/profile')),
-            _ => const SizedBox.shrink(),
-          };
+          final prompt = SafeSpendPrompt.of(s);
+          return prompt == null ? const SizedBox.shrink() : _safeSpendPromptCard(prompt);
         }
         final notes = [
           if (safe?.limitedByBudget ?? false) 'Theo ngân sách bạn đặt',
@@ -391,7 +385,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _safeSpendPrompt(String message, String action, VoidCallback onPressed) {
+  Widget _safeSpendPromptCard(SafeSpendPrompt prompt) {
     return GlassCard(
       key: const ValueKey('safe-spend-card'),
       child: Column(
@@ -399,12 +393,7 @@ class HomeScreen extends ConsumerWidget {
         children: [
           Text('Chi an toàn hôm nay', style: GlassTypography.labelCaps()),
           const SizedBox(height: 6),
-          Text(message, style: GlassTypography.bodySm()),
-          TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: onPressed,
-            child: Text(action),
-          ),
+          prompt,
         ],
       ),
     );

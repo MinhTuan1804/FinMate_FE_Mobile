@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/core/widgets/glass/liquid_glass.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
@@ -170,7 +171,11 @@ class _CostSetupScreenState extends ConsumerState<CostSetupScreen> {
             spacing: 8,
             children: [
               for (final action in group.actions.entries)
-                TextButton(onPressed: () => _open(action.value), child: Text(action.key)),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: GlassColors.slateAnchor),
+                  onPressed: () => _open(action.value),
+                  child: Text(action.key),
+                ),
             ],
           ),
           // Material trong suốt: thẻ có màu nền sẽ che hiệu ứng chạm của ListTile

@@ -480,8 +480,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     AsyncValue<SafeToSpendEntity> async,
   ) {
     final scenario = _spendableScenario;
+    // BR-SAFE-21: chỉ gọi là "có thể chi" khi dữ liệu cho phép; còn đang tải hay chưa đủ thì dùng tên trung tính.
+    final canSpend = (scenario ?? async.valueOrNull)?.isEstimate == false;
+    final title = canSpend ? 'Số tiền có thể chi' : 'Số dư sau khoản phải trả';
     return _sectionCard(
-      title: scenario != null ? 'Số tiền có thể chi (kịch bản giả định)' : 'Số tiền có thể chi',
+      title: scenario != null ? '$title (kịch bản giả định)' : title,
       child: (scenario != null ? AsyncValue.data(scenario) : async).when(
         loading: () => const Padding(
           padding: EdgeInsets.all(16),

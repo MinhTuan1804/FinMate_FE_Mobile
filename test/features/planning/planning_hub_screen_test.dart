@@ -8,6 +8,17 @@ import 'package:finmate/features/planning/presentation/controllers/planning_cont
 import 'package:finmate/features/planning/presentation/screens/planning_hub_screen.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/features/recurring/presentation/controllers/recurring_items_controller.dart';
+import 'package:finmate/features/finance_methods/domain/finance_method.dart';
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+
+SpendableEntity _spendable(String status, {int? safeToday, List<String> missing = const []}) => SpendableEntity.fromJson({
+      'spentCents': 0,
+      'goalSetAsideCents': 0,
+      'goals': <dynamic>[],
+      'safeTodayCents': safeToday,
+      'safeTodayBasis': status,
+      'safeSpend': {'status': status, 'missingGroups': missing, 'daysInMonth': 30, 'daysLeft': 1, 'daysToIncome': 1, 'binding': 'plan'},
+    });
 
 class _FakePlanning extends StateNotifier<AsyncValue<PlanningState>> implements PlanningController {
   _FakePlanning(super.state);
@@ -40,6 +51,7 @@ Future<List<String>> _pump(
   WidgetTester tester, {
   required AsyncValue<PlanningState> planning,
   List<RecurringItemEntity> recurring = const [],
+  SpendableEntity? spendable,
   Size size = const Size(360, 1400),
 }) async {
   tester.view.physicalSize = size;
@@ -49,7 +61,7 @@ Future<List<String>> _pump(
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, __) => const PlanningHubScreen()),
-      for (final p in ['/planning/goals', '/planning/budgets', '/planning/budgets/form', '/planning/recurring', '/planning/loans'])
+      for (final p in ['/cost-setup', '/planning/goals', '/planning/budgets', '/planning/budgets/form', '/planning/recurring', '/planning/loans'])
         GoRoute(
           path: p,
           builder: (_, __) {
@@ -62,6 +74,7 @@ Future<List<String>> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       planningControllerProvider.overrideWith((ref) => _FakePlanning(planning)),
+      spendableProvider.overrideWith((ref) async => spendable ?? _spendable('incomplete', missing: ['debt'])),
       recurringItemsControllerProvider.overrideWith((ref) => _FakeRecurring(AsyncValue.data(recurring))),
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -93,21 +106,45 @@ void main() {
       expect(find.text('Sắp chạm ngưỡng'), findsOneWidget);
     });
 
-    testWidgets('chưa có ngân sách tổng: mời tạo, không hiện "0 ₫"', (tester) async {
-      final pushed = await _pump(
-        tester,
-        planning: const AsyncValue.data(PlanningState(
-          overallBudget: null,
-          categoryBudgets: [],
-          savingsGoals: [],
-          daysRemainingInMonth: 10,
-        )),
-      );
+    const noBudget = AsyncValue.data(
+        PlanningState(overallBudget: null, categoryBudgets: [], savingsGoals: [], daysRemainingInMonth: 10));
 
-      expect(find.text('Chi an toàn hôm nay'), findsNothing);
+    // BR-SAFE-02: chi an toàn tính từ thu nhập, không cần ngân sách; màn này phải hiện đúng số của server như Trang chủ
+    testWidgets('chưa có ngân sách tổng vẫn hiện chi an toàn của server; ngân sách chỉ là tùy chọn', (tester) async {
+      final pushed = await _pump(tester, planning: noBudget, spendable: _spendable('plan', safeToday: 566666));
+
+      expect(find.text('Chi an toàn hôm nay'), findsOneWidget);
+      expect(find.textContaining('566.666 ₫'), findsOneWidget);
+      expect(find.textContaining('Đặt hạn mức tổng để biết mỗi ngày'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('hub-create-total-budget')));
       await tester.pumpAndSettle();
       expect(pushed, contains('/planning/budgets/form'));
+    });
+
+    testWidgets('chưa khai đủ: cùng lời nhắc với Trang chủ, nút khai mở màn khai, không có số tiền', (tester) async {
+      final pushed = await _pump(tester, planning: noBudget, spendable: _spendable('incomplete', missing: ['debt', 'saving']));
+
+      expect(find.text('Bổ sung để biết mức chi an toàn: trả nợ, tiết kiệm'), findsOneWidget);
+      expect(find.textContaining(' ₫'), findsOneWidget, reason: 'chỉ còn dòng "Đã góp 0 ₫" của trụ cột mục tiêu');
+      await tester.tap(find.text('Khai ngay'));
+      await tester.pumpAndSettle();
+      expect(pushed, contains('/cost-setup'));
+    });
+
+    testWidgets('có ngân sách nhưng chưa khai đủ: cũng hiện lời nhắc thay vì "Chưa đủ dữ liệu"', (tester) async {
+      await _pump(
+        tester,
+        planning: AsyncValue.data(PlanningState(
+          overallBudget: _budget(limit: 1000000, spent: 100000),
+          categoryBudgets: const [],
+          savingsGoals: const [],
+          daysRemainingInMonth: 10,
+        )),
+        spendable: _spendable('incomplete', missing: ['fixed']),
+      );
+
+      expect(find.text('Bổ sung để biết mức chi an toàn: chi cố định'), findsOneWidget);
+      expect(find.text('Chưa đủ dữ liệu'), findsNothing);
     });
 
     testWidgets('bấm từng trụ cột mở đúng màn', (tester) async {

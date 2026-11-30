@@ -121,6 +121,9 @@ void main() {
             ? respondJson({'success': true, 'data': data})
             : _adapter().handler(o)));
         expect(find.text('Có thể chi'), findsNothing, reason: basis);
+        // BR-SAFE-21: cả tiêu đề mục cũng không được gọi là "có thể chi"
+        expect(find.textContaining('Số tiền có thể chi'), findsNothing, reason: basis);
+        expect(find.text('Số dư sau khoản phải trả'), findsOneWidget, reason: basis);
         expect(find.text('Còn lại sau khoản phải trả và dự phòng'), findsWidgets, reason: basis);
         return tester.widget<Text>(find.byKey(const ValueKey('spendable-per-day'))).data;
       }

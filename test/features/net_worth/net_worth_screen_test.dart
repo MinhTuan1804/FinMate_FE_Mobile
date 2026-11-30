@@ -140,6 +140,16 @@ void main() {
     expect(find.text('51.000.000 ₫'), findsOneWidget);
   });
 
+  // Thấy trên điện thoại 30/11/2026: số tiền đứng giữa thẻ thay vì sát lề phải.
+  testWidgets('số tiền của từng dòng canh sát lề phải của thẻ', (tester) async {
+    // màn đủ rộng để số tiền ngắn hơn nửa hàng (font thử nghiệm rất rộng, màn hẹp sẽ che mất lỗi)
+    await pump(tester, () async => NetWorthEntity.fromJson(netWorthJson()), size: const Size(800, 2400));
+
+    final amount = find.descendant(of: find.byKey(const ValueKey('loan-debt-l2')), matching: find.textContaining('₫'));
+    // lề danh sách 16, lề trong thẻ 16
+    expect(tester.getTopRight(amount.first).dx, closeTo(800 - 32, 2));
+  });
+
   testWidgets('màn hẹp 320 không tràn chữ', (tester) async {
     final big = netWorthJson({'netWorthCents': -999999999999, 'totalAssetsCents': 999999999999});
     (big['wallets'] as List).add({'id': 'w3', 'name': 'Tên ví rất dài ' * 6, 'accountType': 'Bank', 'balanceCents': 999999999999});

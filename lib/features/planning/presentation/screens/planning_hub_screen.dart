@@ -10,6 +10,8 @@ import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_prompt.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/features/recurring/presentation/controllers/recurring_items_controller.dart';
 import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
@@ -98,9 +100,11 @@ class _DailyLimitCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('HẠN MỨC THEO NGÀY', style: GlassTypography.labelCaps()),
-            const SizedBox(height: 8),
-            Text('Bạn chưa đặt ngân sách tháng này. Đặt hạn mức tổng để biết mỗi ngày nên chi bao nhiêu.', style: GlassTypography.bodyMd()),
             const SizedBox(height: 14),
+            const _SafeToday(),
+            const SizedBox(height: 14),
+            Text('Bạn chưa đặt ngân sách tháng này. Đặt thêm nếu bạn muốn giới hạn tổng chi.', style: GlassTypography.bodySm()),
+            const SizedBox(height: 10),
             GlassPrimaryButton(
               key: const ValueKey('hub-create-total-budget'),
               label: 'Đặt ngân sách tháng',
@@ -135,19 +139,7 @@ class _DailyLimitCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text('Chi an toàn hôm nay', style: GlassTypography.bodyMd()),
-          const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(
-              children: [
-                if (effectiveDailySafeLimit(ref) case final limit?) ...[
-                  TextSpan(text: formatVnd(limit), style: GlassTypography.displayHero()),
-                  TextSpan(text: '  còn lại khả dụng', style: GlassTypography.bodyMd()),
-                ] else
-                  TextSpan(text: 'Chưa đủ dữ liệu', style: GlassTypography.headlineLg()),
-              ],
-            ),
-          ),
+          const _SafeToday(),
           const SizedBox(height: 14),
           Semantics(
             label: 'Đã dùng ${overall.spendingPercentage.round()}% ngân sách tháng',
@@ -201,6 +193,36 @@ class _DailyLimitCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Chi an toàn hôm nay" (BR-SAFE-02): số hoặc lời nhắc đều lấy từ server, giống hệt Trang chủ; không phụ thuộc có ngân sách hay không.
+class _SafeToday extends ConsumerWidget {
+  const _SafeToday();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spendable = ref.watch(spendableProvider);
+    final limit = effectiveDailySafeLimit(ref);
+    final prompt = spendable.valueOrNull == null ? null : SafeSpendPrompt.of(spendable.value!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Chi an toàn hôm nay', style: GlassTypography.bodyMd()),
+        const SizedBox(height: 4),
+        if (limit != null)
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: formatVnd(limit), style: GlassTypography.displayHero()),
+                TextSpan(text: '  còn lại khả dụng', style: GlassTypography.bodyMd()),
+              ],
+            ),
+          )
+        else
+          prompt ?? Text(spendable.isLoading ? '—' : 'Chưa đủ dữ liệu', style: GlassTypography.headlineLg()),
+      ],
     );
   }
 }

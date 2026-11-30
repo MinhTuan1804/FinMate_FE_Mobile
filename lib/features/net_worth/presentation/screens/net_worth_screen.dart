@@ -167,9 +167,12 @@ class _Amount extends StatelessWidget {
 
   const _Amount(this.child);
 
+  // Không chia đôi hàng: số tiền chỉ lấy đúng bề rộng cần (tối đa 55% màn), nhãn chiếm phần còn lại nên số luôn sát lề phải.
   @override
-  Widget build(BuildContext context) =>
-      Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: child));
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.55),
+        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: child),
+      );
 }
 
 class _DuplicateWarning extends StatelessWidget {

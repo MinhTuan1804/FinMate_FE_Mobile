@@ -111,6 +111,9 @@ void main() {
       // Chỉ chi cố định có dữ liệu (5.000.000); ba nhóm còn lại trống.
       expect(find.text('Danh sách đã đủ'), findsOneWidget);
       expect(find.text('Tôi không có'), findsNWidgets(3));
+      // Các nút thêm dữ liệu phải nhìn ra là nút
+      expect(find.widgetWithText(OutlinedButton, 'Sổ vay'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Thêm trả góp'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('cost-confirm-debt')));
       await tester.tap(find.byKey(const ValueKey('cost-confirm-fixed')));
