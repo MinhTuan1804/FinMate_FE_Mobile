@@ -35,7 +35,7 @@ class ReportsRepository {
   }
 
   /// Tổng thu/chi trong [from]..[to] (2 đầu bao gồm, tính theo ngày) và kỳ liền trước dài bằng kỳ này,
-  /// do BE tính (GET /reports/period-summary, tối đa 1100 ngày). Dùng cho F1 tab Ngày/Tuần/Năm và
+  /// do BE tính (GET /reports/period-summary, tối đa 1100 ngày). Dùng cho F1 tab Ngày/Tuần/Quý/Năm và
   /// thẻ tổng của màn Lịch sử. Giờ trong [from]/[to] bị bỏ: BE chỉ nhận ngày.
   Future<MonthlySummary> getPeriodSummary({required DateTime from, required DateTime to, String? accountId}) async {
     final response = await apiClient.get(

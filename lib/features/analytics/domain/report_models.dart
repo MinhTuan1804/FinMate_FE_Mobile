@@ -13,6 +13,10 @@ class CashFlow {
   final BigInt refundSurplusCents;
   final BigInt reversalNetCents;
 
+  /// Tổng tiền vào / ra của kỳ (vào − ra = [netCents]); null khi BE bản cũ không trả: không tự tính, không hiện 0.
+  final BigInt? totalInflowCents;
+  final BigInt? totalOutflowCents;
+
   const CashFlow({
     required this.netCents,
     required this.loanOutflowCents,
@@ -23,6 +27,8 @@ class CashFlow {
     required this.transferInflowCents,
     required this.refundSurplusCents,
     required this.reversalNetCents,
+    this.totalInflowCents,
+    this.totalOutflowCents,
   });
 
   factory CashFlow.fromJson(Map<String, dynamic> json) => CashFlow(
@@ -35,7 +41,11 @@ class CashFlow {
         transferInflowCents: parseCents(json['transferInflowCents']),
         refundSurplusCents: parseCents(json['refundSurplusCents']),
         reversalNetCents: parseCents(json['reversalNetCents']),
+        totalInflowCents: json['totalInflowCents'] == null ? null : parseCents(json['totalInflowCents']),
+        totalOutflowCents: json['totalOutflowCents'] == null ? null : parseCents(json['totalOutflowCents']),
       );
+
+  static CashFlow? tryParse(Object? json) => json is Map<String, dynamic> ? CashFlow.fromJson(json) : null;
 
   /// Các phần ngoài thu/chi có tác động (khác 0), có dấu: dương = tiền vào ví. Để giải thích vì sao số dư đổi khác thu − chi.
   List<(String, BigInt)> get otherParts => [
@@ -64,8 +74,14 @@ class MonthlySummary {
   /// % thay đổi tổng thu so với kỳ liền trước; null khi kỳ trước không có thu.
   final double? incomeChangePercent;
 
-  /// Dòng tiền của kỳ; null khi BE không trả (period-summary, bản cũ).
+  /// Dòng tiền của kỳ; null khi BE không trả (bản cũ).
   final CashFlow? cashFlow;
+
+  /// BE có trả `savingRatePercent` không: phân biệt "không có thu" (hiện N/A) với BE bản cũ (không hiện gì).
+  final bool hasSavingRate;
+
+  /// Tỷ lệ tiết kiệm của kỳ, BE tính; null khi kỳ không có thu.
+  final double? savingRatePercent;
 
   const MonthlySummary({
     required this.totalSpentCents,
@@ -77,6 +93,8 @@ class MonthlySummary {
     this.prevMonthIncomeCents,
     this.incomeChangePercent,
     this.cashFlow,
+    this.hasSavingRate = false,
+    this.savingRatePercent,
   });
 
   static final empty = MonthlySummary(
@@ -96,10 +114,12 @@ class MonthlySummary {
         changePercent: (json['changePercent'] as num?)?.toDouble(),
         prevMonthIncomeCents: json['prevMonthIncomeCents'] == null ? null : parseCents(json['prevMonthIncomeCents']),
         incomeChangePercent: (json['incomeChangePercent'] as num?)?.toDouble(),
-        cashFlow: json['cashFlow'] is Map<String, dynamic> ? CashFlow.fromJson(json['cashFlow'] as Map<String, dynamic>) : null,
+        cashFlow: CashFlow.tryParse(json['cashFlow']),
+        hasSavingRate: json.containsKey('savingRatePercent'),
+        savingRatePercent: (json['savingRatePercent'] as num?)?.toDouble(),
       );
 
-  /// GET /reports/period-summary: kỳ này và kỳ liền trước dài bằng kỳ này (Ngày/Tuần/Năm).
+  /// GET /reports/period-summary: kỳ này và kỳ liền trước dài bằng kỳ này (Ngày/Tuần/Quý/Năm).
   factory MonthlySummary.fromPeriodJson(Map<String, dynamic> json) => MonthlySummary(
         totalSpentCents: parseCents(json['totalSpentCents']),
         totalIncomeCents: parseCents(json['totalIncomeCents']),
@@ -109,6 +129,9 @@ class MonthlySummary {
         changePercent: (json['spentChangePercent'] as num?)?.toDouble(),
         prevMonthIncomeCents: json['prevTotalIncomeCents'] == null ? null : parseCents(json['prevTotalIncomeCents']),
         incomeChangePercent: (json['incomeChangePercent'] as num?)?.toDouble(),
+        cashFlow: CashFlow.tryParse(json['cashFlow']),
+        hasSavingRate: json.containsKey('savingRatePercent'),
+        savingRatePercent: (json['savingRatePercent'] as num?)?.toDouble(),
       );
 }
 
