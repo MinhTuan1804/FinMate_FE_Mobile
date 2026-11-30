@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -63,6 +65,17 @@ class SafeSpendBreakdown extends StatelessWidget {
           if (data.warnings.contains('possible_duplicate_debt'))
             _warning('Một khoản vay trùng với một kỳ trả góp nên chỉ trừ một lần. Nếu là hai khoản khác nhau, hãy kiểm tra lại.'),
           if (data.warnings.contains('undated_loans')) _warning('Có khoản đi vay chưa đặt hạn trả nên chưa được trừ.'),
+          const SizedBox(height: 16),
+          // Có số rồi thì thẻ không còn nút khai: đây là đường quay lại sửa các câu trả lời
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(foregroundColor: GlassColors.slateAnchor),
+            onPressed: () {
+              final router = GoRouter.of(context); // lấy trước khi đóng bảng
+              Navigator.pop(context); // bảng giữ số cũ, không để lại phía sau màn khai
+              router.push('/cost-setup');
+            },
+            child: const Text('Sửa các khoản'),
+          ),
         ],
       ),
     );

@@ -148,6 +148,38 @@ void main() {
   });
 
   group('Bảng cách tính', () {
+    // Có số rồi thì thẻ không còn nút khai: đây là đường duy nhất quay lại sửa 4 câu
+    testWidgets('"Sửa các khoản" đóng bảng và mở lại màn khai', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSafeSpendBreakdown(context, SafeSpendEntity.fromJson(safeSpendJson())),
+                child: const Text('mở bảng'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(path: '/cost-setup', builder: (_, __) => const Scaffold(body: Text('màn khai'))),
+      ]);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.tap(find.text('mở bảng'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Sửa các khoản'));
+      await tester.pumpAndSettle();
+      expect(find.text('màn khai'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Cách tính chi an toàn'), findsNothing, reason: 'bảng mang số cũ phải đóng lại');
+    });
+
     testWidgets('hiện đủ các khoản, số ngày, mức đang chặn và tiết kiệm dự kiến (tham khảo)', (tester) async {
       await _pumpBreakdown(tester, const {});
 
