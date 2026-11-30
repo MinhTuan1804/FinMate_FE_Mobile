@@ -196,7 +196,9 @@ class HomeScreen extends ConsumerWidget {
         ? '—'
         : '-${formatVnd(summary.value!.totalSpentCents)}';
 
-    return GlassCard(
+    void openNetWorth() => context.push('/net-worth');
+
+    final card = GlassCard(
       level: 2,
       borderRadius: GlassRadius.roundedCardLarge,
       padding: const EdgeInsets.all(22),
@@ -257,9 +259,24 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: openNetWorth,
+              iconAlignment: IconAlignment.end,
+              icon: Icon(LucideIcons.chevronRight, size: 16, color: GlassColors.accentSkyBlue),
+              label: Text(
+                'Xem tài sản ròng',
+                style: GlassTypography.bodyMd(color: GlassColors.accentSkyBlue),
+              ),
+            ),
+          ),
         ],
       ),
     );
+    // Chạm cả thẻ cũng mở; trình đọc màn hình và bàn phím đi qua nút "Xem tài sản ròng" trong thẻ.
+    return GestureDetector(onTap: openNetWorth, excludeFromSemantics: true, child: card);
   }
 
   Widget _flowItem(String label, String value, IconData icon, Color color) {

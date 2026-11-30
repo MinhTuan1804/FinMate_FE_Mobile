@@ -32,6 +32,7 @@ import 'package:finmate/features/analytics/presentation/screens/f6_ai_summary_sc
 import 'package:finmate/features/profile/presentation/screens/profile_screen.dart';
 import 'package:finmate/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:finmate/features/survey/presentation/screens/survey_screen.dart';
+import 'package:finmate/features/net_worth/presentation/screens/net_worth_screen.dart';
 import 'package:finmate/features/safe_spend/presentation/screens/cost_setup_screen.dart';
 import 'package:finmate/features/support/presentation/screens/support_create_screen.dart';
 import 'package:finmate/features/support/presentation/screens/support_screen.dart';
@@ -232,6 +233,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/net-worth',
+        builder: (context, state) => const NetWorthScreen(),
       ),
       GoRoute(
         path: '/cost-setup',

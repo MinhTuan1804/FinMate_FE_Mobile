@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/analytics/domain/report_models.dart';
@@ -67,6 +68,7 @@ void main() {
     List<FinancialAccount>? accounts,
     Future<MonthlySummary> Function()? summary,
     SpendableEntity? spendable,
+    GoRouter? router,
   }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -81,7 +83,7 @@ void main() {
           accountsControllerProvider.overrideWith((ref) => MockAccountsController(AsyncValue.data(accounts ?? _accounts))),
           monthlySummaryProvider.overrideWith((ref) => (summary ?? () async => _summary)()),
         ],
-        child: const MaterialApp(home: HomeScreen()),
+        child: router == null ? const MaterialApp(home: HomeScreen()) : MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -163,6 +165,22 @@ void main() {
       expect(find.text('Kế hoạch'), findsOneWidget);
       expect(find.text('Báo cáo'), findsNothing);
       expect(find.text('Lịch sử'), findsNothing);
+    });
+
+    testWidgets('chạm thẻ tổng tài sản hoặc "Xem tài sản ròng" mở màn tài sản ròng', (tester) async {
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/net-worth', builder: (_, __) => const Scaffold(body: Text('màn tài sản ròng'))),
+      ]);
+      await pumpHome(tester, router: router);
+
+      for (final target in ['TỔNG TÀI SẢN KHẢ DỤNG', '34.955.000 ₫', 'Xem tài sản ròng']) {
+        await tester.tap(find.text(target));
+        await tester.pumpAndSettle();
+        expect(find.text('màn tài sản ròng'), findsOneWidget, reason: target);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('số dư = tổng số dư các tài khoản; thu/chi tháng lấy từ báo cáo (không số giả)', (tester) async {
