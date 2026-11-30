@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/config/app_config.dart';
 import 'package:finmate/core/config/app_config_controller.dart';
 import 'package:finmate/core/config/app_version.dart';
+import 'package:finmate/core/native/widget_refresh_bridge.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -44,6 +45,8 @@ class _AppConfigGateState extends ConsumerState<AppConfigGate> with WidgetsBindi
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(ref.read(appConfigProvider.notifier).refresh());
+    // Widget chỉ được nhìn khi đã rời app: đồng bộ ở đây bắt được mọi thay đổi, không phải nhớ gọi ở từng màn sửa dữ liệu.
+    if (state == AppLifecycleState.paused) unawaited(syncAllWidgets());
   }
 
   bool _mustUpdate(AppVersionConfig version) =>

@@ -74,7 +74,7 @@ class SafeSpendWidget : GlanceAppWidget() {
                 ) {
                     when {
                         data == null -> SyncingContent()
-                        !data.hasBudget -> NoBudgetContent()
+                        !data.hasBudget -> NoSafeSpendContent(data.basis)
                         else -> SpendableContent(data)
                     }
                 }
@@ -137,7 +137,8 @@ private fun SpendableContent(data: SafeSpendPrefs.Data) {
     val label = when {
         data.overMonth -> "Vượt mức tháng này"
         over -> "Quá mức an toàn hôm nay"
-        else -> "Hôm nay · đã dùng ${data.percentUsed.toInt()}%"
+        // Số lớn là phần CÒN LẠI; trong app số lớn là mức cả ngày, nên nhãn phải nói rõ
+        else -> "Còn lại hôm nay · đã dùng ${data.percentUsed.toInt()}%"
     } + if (data.syncError) " · dữ liệu cũ" else ""
     val bigColor = when {
         over -> ColorProvider(Color(SafeSpendColors.OVER))
@@ -168,15 +169,16 @@ private fun SpendableContent(data: SafeSpendPrefs.Data) {
 }
 
 @Composable
-private fun NoBudgetContent() {
+private fun NoSafeSpendContent(basis: String) {
+    val (title, hint) = WidgetFigures.noSafeSpendText(basis)
     Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "Chưa đặt ngân sách",
+            text = title,
             style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = SafeSpendColors.textPrimary),
             maxLines = 1,
         )
         Text(
-            text = "Đặt hạn mức để biết mỗi ngày chi bao nhiêu",
+            text = hint,
             style = TextStyle(fontSize = 10.sp, color = SafeSpendColors.textSecondary),
             maxLines = 1,
         )

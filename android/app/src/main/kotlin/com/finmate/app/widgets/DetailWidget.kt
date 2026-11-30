@@ -228,7 +228,7 @@ private fun BalanceCard(data: DetailPrefs.Data) {
     }
 }
 
-/** "Đã chi tháng này" và "Thu nhập dự kiến". */
+/** Chi và thu THẬT trong tháng, cùng số với thẻ ở Trang chủ (kể cả khi bằng 0). */
 @Composable
 private fun SpentLine(data: DetailPrefs.Data) {
     Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -238,13 +238,11 @@ private fun SpentLine(data: DetailPrefs.Data) {
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
-        if (data.incomeCents > 0) {
-            Text(
-                text = "Thu nhập: ${formatVnd(data.incomeCents)}",
-                style = TextStyle(fontSize = 10.sp, color = SafeSpendColors.textSecondary, textAlign = TextAlign.End),
-                maxLines = 1,
-            )
-        }
+        Text(
+            text = "Đã thu: ${formatVnd(data.incomeCents)}",
+            style = TextStyle(fontSize = 10.sp, color = SafeSpendColors.textSecondary, textAlign = TextAlign.End),
+            maxLines = 1,
+        )
     }
 }
 
@@ -263,7 +261,7 @@ private fun ForecastCard(data: DetailPrefs.Data) {
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "DỰ BÁO CUỐI THÁNG",
+                            text = WidgetFigures.forecastTitle(data.forecastTo),
                             style = TextStyle(fontSize = 9.sp, color = SafeSpendColors.textSecondary),
                             maxLines = 1,
                         )
@@ -287,7 +285,7 @@ private fun ForecastCard(data: DetailPrefs.Data) {
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 Image(
                     provider = ImageProvider(Sparkline.draw(data.forecastSeries, widthPx = 252, heightPx = 90, lineColor = 0xFF4F6FA8.toInt())),
-                    contentDescription = "Biểu đồ số dư dự kiến đến cuối tháng",
+                    contentDescription = "Biểu đồ số dư dự kiến",
                     modifier = GlanceModifier.size(84.dp, 30.dp),
                 )
             }

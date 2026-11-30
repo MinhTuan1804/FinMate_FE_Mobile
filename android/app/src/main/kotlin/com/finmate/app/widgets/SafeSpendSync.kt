@@ -23,6 +23,7 @@ object SafeSpendPrefs {
     private const val KEY_HAS_BUDGET = "w1_hasBudget"
     private const val KEY_LAST_SYNC_AT = "w1_lastSyncAtMillis"
     private const val KEY_SYNC_ERROR = "w1_syncError"
+    private const val KEY_BASIS = "w1_safeTodayBasis"
 
     data class Data(
         val perDayCents: Long,
@@ -34,6 +35,8 @@ object SafeSpendPrefs {
         val spentTodayCents: Long = 0L,
         val overMonth: Boolean = false,
         val monthOverCents: Long = 0L,
+        /** `safeTodayBasis` của server: vì sao chưa có số (`incomplete`, `shortfall`, `no_income`). */
+        val basis: String = "",
     ) {
         /** Báo đỏ khi tháng đã vượt mức hoặc riêng hôm nay đã chi quá mức an toàn (xem [DailySafeSpend.over]). */
         val over: Boolean get() = hasBudget && (overMonth || percentUsed >= 100f)
@@ -53,6 +56,7 @@ object SafeSpendPrefs {
             spentTodayCents = prefs.getLong(KEY_SPENT_TODAY_CENTS, 0L),
             overMonth = prefs.getBoolean(KEY_OVER_MONTH, false),
             monthOverCents = prefs.getLong(KEY_MONTH_OVER_CENTS, 0L),
+            basis = prefs.getString(KEY_BASIS, "") ?: "",
         )
     }
 
@@ -67,6 +71,7 @@ object SafeSpendPrefs {
             .putLong(KEY_SPENT_TODAY_CENTS, data.spentTodayCents)
             .putBoolean(KEY_OVER_MONTH, data.overMonth)
             .putLong(KEY_MONTH_OVER_CENTS, data.monthOverCents)
+            .putString(KEY_BASIS, data.basis)
             .commit()
     }
 
@@ -162,6 +167,7 @@ object SafeSpendSync {
             spentTodayCents = daily.spentTodayCents,
             overMonth = daily.overMonth,
             monthOverCents = daily.monthOverCents,
+            basis = if (json.isNull("safeTodayBasis")) "" else json.optString("safeTodayBasis"),
         )
     }
 }

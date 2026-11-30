@@ -33,6 +33,7 @@ object DetailPrefs {
     private const val KEY_UPCOMING_LIST = "w4x4_upcomingList"
     private const val KEY_FORECAST_SERIES = "w4x4_forecastSeries"
     private const val KEY_FORECAST_CONFIDENCE = "w4x4_forecastConfidence"
+    private const val KEY_FORECAST_TO = "w4x4_forecastTo"
     private const val KEY_RECENT_TRANSACTIONS = "w4x4_recentTransactions"
 
     /** 1 dòng trong "GIAO DỊCH VỪA GHI NHẬN" (xem design_reference/W_widgets/w_4x4_detail.png) —
@@ -92,6 +93,8 @@ object DetailPrefs {
         val forecastSeries: List<Long> = emptyList(),
         /** "high" | "medium" | "low" từ `/forecast/cashflow`; rỗng = không rõ. */
         val forecastConfidence: String = "",
+        /** Ngày "yyyy-MM-dd" mà [forecastEndBalanceCents] tính tới; rỗng = không rõ. */
+        val forecastTo: String = "",
     ) {
         /** Báo đỏ khi tháng đã vượt mức hoặc riêng hôm nay đã chi quá mức an toàn (xem [DailySafeSpend.over]). */
         val over: Boolean get() = hasBudget && (overMonth || percentUsed >= 100f)
@@ -120,6 +123,7 @@ object DetailPrefs {
             upcomingItems = readUpcoming(prefs),
             forecastSeries = (prefs.getString(KEY_FORECAST_SERIES, "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
             forecastConfidence = prefs.getString(KEY_FORECAST_CONFIDENCE, "") ?: "",
+            forecastTo = prefs.getString(KEY_FORECAST_TO, "") ?: "",
         )
     }
 
@@ -177,6 +181,7 @@ object DetailPrefs {
             .putString(KEY_UPCOMING_LIST, writeUpcoming(data.upcomingItems))
             .putString(KEY_FORECAST_SERIES, data.forecastSeries.joinToString(","))
             .putString(KEY_FORECAST_CONFIDENCE, data.forecastConfidence)
+            .putString(KEY_FORECAST_TO, data.forecastTo)
             .commit()
     }
 
@@ -216,8 +221,11 @@ object DetailSync {
             // cùng cách SafeSpendSync/OverviewSync đang gọi, nên KHÔNG truyền sourceAccountId ở đây
             // dù 3 call còn lại có lọc theo nó.
             var spendable = fetchJson(baseUrl, token, "/api/v1/me/spendable")
+            val summaryPath = WidgetFigures.monthlySummaryPath(Calendar.getInstance(), sourceAccountId)
+            var summary = fetchJson(baseUrl, token, summaryPath)
             if (accounts is FetchResult.Unauthorized || forecast is FetchResult.Unauthorized ||
-                transactions is FetchResult.Unauthorized || spendable is FetchResult.Unauthorized
+                transactions is FetchResult.Unauthorized || spendable is FetchResult.Unauthorized ||
+                summary is FetchResult.Unauthorized
             ) {
                 when (val r = runtime.refresher.refresh(token)) {
                     is RefreshResult.Ok -> {
@@ -226,11 +234,14 @@ object DetailSync {
                         forecast = fetchJson(baseUrl, token, forecastPath(sourceAccountId))
                         transactions = fetchJson(baseUrl, token, recentTransactionsPath(sourceAccountId))
                         spendable = fetchJson(baseUrl, token, "/api/v1/me/spendable")
+                        summary = fetchJson(baseUrl, token, summaryPath)
                     }
                     else -> { /* giữ nguyên kết quả 401 cũ, rơi vào nhánh lỗi bên dưới */ }
                 }
             }
-            if (accounts is FetchResult.Ok && forecast is FetchResult.Ok && transactions is FetchResult.Ok && spendable is FetchResult.Ok) {
+            if (accounts is FetchResult.Ok && forecast is FetchResult.Ok && transactions is FetchResult.Ok && spendable is FetchResult.Ok &&
+                summary is FetchResult.Ok
+            ) {
                 // Khoản sắp đến hạn chỉ là phần thêm: lỗi ở đây không được làm hỏng cả widget.
                 val recurring = try { fetchJson(baseUrl, token, "/api/v1/recurring-items?status=Active") } catch (e: Exception) { FetchResult.Failed }
                 DetailPrefs.write(
@@ -240,6 +251,7 @@ object DetailSync {
                         forecast = forecast.body as JSONObject,
                         transactions = transactions.body as JSONArray,
                         spendable = spendable.body as JSONObject,
+                        summary = summary.body as JSONObject,
                         sourceAccountId = sourceAccountId,
                         upcoming = (recurring as? FetchResult.Ok)?.body?.let { nextUpcoming(it as? JSONArray) } ?: emptyList(),
                     ),
@@ -342,6 +354,7 @@ object DetailSync {
         forecast: JSONObject,
         transactions: JSONArray,
         spendable: JSONObject,
+        summary: JSONObject,
         sourceAccountId: String?,
         upcoming: List<DetailPrefs.Upcoming>,
     ): DetailPrefs.Data {
@@ -357,9 +370,7 @@ object DetailSync {
 
         // Cùng công thức với Trang chủ và W1/W2 (xem [DailySafeSpend]): mức an toàn hôm nay do server tính, vòng tròn = đã chi hôm nay ÷ mức đó.
         val daily = DailySafeSpend.from(spendable)
-        val incomeCents = spendable.optLong("incomeCents", Long.MIN_VALUE)
-            .takeIf { !spendable.isNull("incomeCents") && it != Long.MIN_VALUE }
-        val spentCents = spendable.optLong("spentCents", 0L)
+        val month = WidgetFigures.monthTotals(summary)
 
         return DetailPrefs.Data(
             balanceCents = balanceCents,
@@ -370,8 +381,8 @@ object DetailSync {
             syncError = false,
             percentUsed = daily.percentUsed,
             hasBudget = daily.hasBudget,
-            spentCents = spentCents,
-            incomeCents = incomeCents ?: 0L,
+            spentCents = month.spentCents,
+            incomeCents = month.incomeCents,
             recentTransactions = extractRecentTransactions(transactions, accounts),
             spentTodayCents = daily.spentTodayCents,
             safeTodayCents = daily.safeTodayCents,
@@ -380,6 +391,7 @@ object DetailSync {
             upcomingItems = upcoming,
             forecastSeries = forecastSeries(forecast.optJSONArray("days")),
             forecastConfidence = forecast.optString("confidence", ""),
+            forecastTo = forecast.optString("to", ""),
         )
     }
 
