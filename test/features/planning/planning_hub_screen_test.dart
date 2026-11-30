@@ -124,9 +124,9 @@ void main() {
     testWidgets('chưa khai đủ: cùng lời nhắc với Trang chủ, nút khai mở màn khai, không có số tiền', (tester) async {
       final pushed = await _pump(tester, planning: noBudget, spendable: _spendable('incomplete', missing: ['debt', 'saving']));
 
-      expect(find.text('Bổ sung để biết mức chi an toàn: trả nợ, tiết kiệm'), findsOneWidget);
+      expect(find.text('Trả lời 2 câu để biết hôm nay nên tiêu bao nhiêu: trả nợ, tiết kiệm'), findsOneWidget);
       expect(find.textContaining(' ₫'), findsOneWidget, reason: 'chỉ còn dòng "Đã góp 0 ₫" của trụ cột mục tiêu');
-      await tester.tap(find.text('Khai ngay'));
+      await tester.tap(find.text('Trả lời ngay'));
       await tester.pumpAndSettle();
       expect(pushed, contains('/cost-setup'));
     });
@@ -143,7 +143,7 @@ void main() {
         spendable: _spendable('incomplete', missing: ['fixed']),
       );
 
-      expect(find.text('Bổ sung để biết mức chi an toàn: chi cố định'), findsOneWidget);
+      expect(find.text('Trả lời 1 câu để biết hôm nay nên tiêu bao nhiêu: chi cố định'), findsOneWidget);
       expect(find.text('Chưa đủ dữ liệu'), findsNothing);
     });
 

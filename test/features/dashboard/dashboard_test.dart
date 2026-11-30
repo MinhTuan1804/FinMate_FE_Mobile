@@ -131,11 +131,13 @@ void main() {
     testWidgets('chưa khai đủ thì không hiện số tiền nào, nêu nhóm còn thiếu và nút khai', (tester) async {
       await pumpHome(tester, spendable: safeSpendable('incomplete', safe: {'missingGroups': ['debt', 'saving']}));
 
-      expect(find.text('Bổ sung để biết mức chi an toàn: trả nợ, tiết kiệm'), findsOneWidget);
+      expect(find.text('Trả lời 2 câu để biết hôm nay nên tiêu bao nhiêu: trả nợ, tiết kiệm'), findsOneWidget);
       // Phải nhìn ra là nút bấm, không phải chữ thường
-      expect(find.widgetWithText(OutlinedButton, 'Khai ngay'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Trả lời ngay'), findsOneWidget);
       // Chữ link đủ đậm trên nền sáng (xanh trời nhạt khó đọc)
       expect(tester.widget<Text>(find.text('Xem tài sản ròng')).style?.color, GlassColors.slateAnchor);
+      // Người dùng không hiểu từ "tài sản ròng": giải nghĩa ngay cạnh link
+      expect(find.text('Số tiền thực sự của bạn sau khi trừ nợ'), findsOneWidget);
       expect(
         find.descendant(of: find.byKey(const ValueKey('safe-spend-card')), matching: find.textContaining('₫')),
         findsNothing,

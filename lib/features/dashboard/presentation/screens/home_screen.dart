@@ -273,6 +273,10 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text('Số tiền thực sự của bạn sau khi trừ nợ', style: GlassTypography.bodySm()),
+          ),
         ],
       ),
     );

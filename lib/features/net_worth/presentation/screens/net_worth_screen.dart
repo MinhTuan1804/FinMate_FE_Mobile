@@ -141,7 +141,7 @@ class _Hero extends StatelessWidget {
             child: Text(formatVnd(data.netWorthCents), style: GlassTypography.displayHero()),
           ),
           const SizedBox(height: 4),
-          Text('Tổng tài sản trừ tổng nợ', style: GlassTypography.bodySm()),
+          Text('Số tiền thực sự của bạn sau khi trừ nợ', style: GlassTypography.bodySm()),
           const SizedBox(height: 14),
           Divider(height: 1, color: GlassColors.glassBorder),
           const SizedBox(height: 14),

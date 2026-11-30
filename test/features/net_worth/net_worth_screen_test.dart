@@ -69,6 +69,7 @@ void main() {
   testWidgets('hiện tài sản ròng, tổng tài sản, tổng nợ và từng khoản', (tester) async {
     await pump(tester, () async => NetWorthEntity.fromJson(netWorthJson()));
 
+    expect(find.text('Số tiền thực sự của bạn sau khi trừ nợ'), findsOneWidget);
     expect(find.text('51.000.000 ₫'), findsOneWidget);
     expect(find.text('62.000.000 ₫'), findsOneWidget);
     expect(find.text('11.000.000 ₫'), findsOneWidget);

@@ -18,8 +18,11 @@ class SafeSpendPrompt extends StatelessWidget {
     if (spendable.safeTodayCents != null) return null;
     final safe = spendable.safeSpend;
     return switch (spendable.safeTodayBasis) {
+      // Mỗi nhóm còn thiếu là một câu trên màn khai; BR-SAFE-10 buộc nêu tên các nhóm đó
       'incomplete' => SafeSpendPrompt._(
-          'Bổ sung để biết mức chi an toàn: ${safe?.missingLabel ?? ''}', 'Khai ngay', (c) => c.push('/cost-setup')),
+          'Trả lời ${safe?.missingGroups.length ?? 'vài'} câu để biết hôm nay nên tiêu bao nhiêu: ${safe?.missingLabel ?? ''}',
+          'Trả lời ngay',
+          (c) => c.push('/cost-setup')),
       'shortfall' when safe != null =>
         SafeSpendPrompt._(safe.shortfallLine, 'Xem cách tính', (c) => showSafeSpendBreakdown(c, safe)),
       'no_income' => SafeSpendPrompt._('Khai thu nhập để biết mức chi an toàn', 'Khai thu nhập', (c) => c.push('/profile')),
