@@ -187,6 +187,8 @@ void main() {
         expect(find.textContaining('$amount ₫'), findsWidgets, reason: amount);
       }
       expect(find.textContaining('20 / 30 ngày'), findsOneWidget);
+      // BR-SAFE-12: luật chia đều áp dụng cho mọi người, bảng phải nói ra kể cả khi đã đủ dữ liệu
+      expect(find.text('Mỗi ngày không vượt quá phần chia đều cho cả tháng.'), findsOneWidget);
       expect(find.text('Đang tính theo phần tiền tự do chia theo ngày'), findsOneWidget);
       expect(find.text('Dự kiến để dành 4.500.000 ₫ (tham khảo)'), findsOneWidget);
       expect(find.textContaining('ít hơn mức bạn định để dành'), findsNothing);

@@ -43,8 +43,8 @@ class SafeSpendBreakdown extends StatelessWidget {
           _row('Trần theo số dư ví (${data.daysToIncome} ngày tới kỳ thu nhập)', data.cashCapCents),
           const SizedBox(height: 8),
           Text('Còn ${data.daysLeft} / ${data.daysInMonth} ngày trong tháng', style: GlassTypography.bodySm()),
-          if (!data.enoughHistory)
-            _note('Chưa đủ chi tiêu thật nên mỗi ngày không vượt quá phần chia đều cho cả tháng.'),
+          if (data.monthRemainingLine case final line?) _note(line),
+          if (data.status != 'shortfall') _note('Mỗi ngày không vượt quá phần chia đều cho cả tháng.'),
           if (data.binding == 'plan') _note('Đang tính theo phần tiền tự do chia theo ngày'),
           if (data.binding == 'cash') _note('Đang giới hạn theo số dư trong ví'),
           if (data.status == 'shortfall') ...[

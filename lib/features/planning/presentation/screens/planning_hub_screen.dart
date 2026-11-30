@@ -211,16 +211,17 @@ class _SafeToday extends ConsumerWidget {
       children: [
         Text('Chi an toàn hôm nay', style: GlassTypography.bodyMd()),
         const SizedBox(height: 4),
-        if (limit != null)
+        if (limit != null) ...[
           Text.rich(
             TextSpan(
               children: [
                 TextSpan(text: formatVnd(limit), style: GlassTypography.displayHero()),
-                TextSpan(text: '  còn lại khả dụng', style: GlassTypography.bodyMd()),
+                TextSpan(text: '  cho hôm nay', style: GlassTypography.bodyMd()),
               ],
             ),
-          )
-        else
+          ),
+          if (spendable.valueOrNull?.safeSpend?.monthRemainingLine case final line?) Text(line, style: GlassTypography.bodySm()),
+        ] else
           prompt ?? Text(spendable.isLoading ? '—' : 'Chưa đủ dữ liệu', style: GlassTypography.headlineLg()),
       ],
     );

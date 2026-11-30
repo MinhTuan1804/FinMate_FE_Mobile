@@ -328,6 +328,7 @@ class HomeScreen extends ConsumerWidget {
           return prompt == null ? const SizedBox.shrink() : _safeSpendPromptCard(prompt);
         }
         final notes = [
+          if (safe?.monthRemainingLine case final line?) line,
           if (safe?.limitedByBudget ?? false) 'Theo ngân sách bạn đặt',
           if (safe?.binding == 'cash') 'Đang giới hạn theo số dư',
         ];

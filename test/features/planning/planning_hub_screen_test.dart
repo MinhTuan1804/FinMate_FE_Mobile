@@ -17,7 +17,10 @@ SpendableEntity _spendable(String status, {int? safeToday, List<String> missing 
       'goals': <dynamic>[],
       'safeTodayCents': safeToday,
       'safeTodayBasis': status,
-      'safeSpend': {'status': status, 'missingGroups': missing, 'daysInMonth': 30, 'daysLeft': 1, 'daysToIncome': 1, 'binding': 'plan'},
+      'safeSpend': {
+        'status': status, 'missingGroups': missing, 'daysInMonth': 30, 'daysLeft': 1, 'daysToIncome': 1, 'binding': 'plan',
+        if (safeToday != null) 'monthRemainingCents': 900000,
+      },
     });
 
 class _FakePlanning extends StateNotifier<AsyncValue<PlanningState>> implements PlanningController {
@@ -115,6 +118,7 @@ void main() {
 
       expect(find.text('Chi an toàn hôm nay'), findsOneWidget);
       expect(find.textContaining('566.666 ₫'), findsOneWidget);
+      expect(find.text('Còn lại của tháng: 900.000 ₫'), findsOneWidget);
       expect(find.textContaining('Đặt hạn mức tổng để biết mỗi ngày'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('hub-create-total-budget')));
       await tester.pumpAndSettle();

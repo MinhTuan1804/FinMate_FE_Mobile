@@ -112,6 +112,17 @@ void main() {
       });
 
   group('Chi an toàn theo BR-SAFE', () {
+    // BR-SAFE-27: số của một ngày không gồm phần dồn cả tháng; phần đó là một dòng riêng
+    testWidgets('hiện riêng "Còn lại của tháng" của server; hết hoặc âm thì không hiện', (tester) async {
+      await pumpHome(tester, spendable: safeSpendable('plan', today: 333333, safe: {'monthRemainingCents': 3872000}));
+      expect(find.text('Còn lại của tháng: 3.872.000 ₫'), findsOneWidget);
+      expect(find.text('333.333 ₫'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, spendable: safeSpendable('plan', today: -5000, safe: {'monthRemainingCents': -5000}));
+      expect(find.textContaining('Còn lại của tháng'), findsNothing);
+    });
+
     testWidgets('có số thì hiện số và nút xem cách tính; ghi rõ khi bị ngân sách hoặc số dư chặn', (tester) async {
       await pumpHome(tester, spendable: safeSpendable('plan', today: 566666));
       expect(find.text('566.666 ₫'), findsOneWidget);

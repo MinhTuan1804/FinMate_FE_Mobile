@@ -33,8 +33,10 @@ class SafeSpendEntity {
   final BigInt? expectedSavingCents;
   final bool expectedSavingIsReference;
   final List<String> warnings;
+  final BigInt? monthRemainingCents;
 
   const SafeSpendEntity({
+    this.monthRemainingCents,
     required this.status,
     required this.missingGroups,
     required this.incomeCents,
@@ -69,6 +71,11 @@ class SafeSpendEntity {
 
   String get missingLabel => missingGroups.map((g) => costGroupLabels[g] ?? g).join(', ');
 
+  /// BR-SAFE-27: dòng riêng cạnh mức của ngày. Null khi server không đưa số (bản cũ) hoặc tháng đã hết tiền.
+  String? get monthRemainingLine => monthRemainingCents == null || monthRemainingCents! < BigInt.zero
+      ? null
+      : 'Còn lại của tháng: ${formatVnd(monthRemainingCents!)}';
+
   String get shortfallLine => 'Tháng này thiếu ${formatVnd(shortfallCents)} cho các khoản bắt buộc và tiết kiệm';
 
   factory SafeSpendEntity.fromJson(Map<String, dynamic> json) => SafeSpendEntity(
@@ -92,6 +99,7 @@ class SafeSpendEntity {
         expectedSavingCents: json['expectedSavingCents'] == null ? null : parseCents(json['expectedSavingCents']),
         expectedSavingIsReference: json['expectedSavingIsReference'] as bool? ?? false,
         warnings: (json['warnings'] as List? ?? const []).cast<String>(),
+        monthRemainingCents: json['monthRemainingCents'] == null ? null : parseCents(json['monthRemainingCents']),
       );
 }
 
