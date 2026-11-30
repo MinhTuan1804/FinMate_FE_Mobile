@@ -22,10 +22,10 @@ import 'package:finmate/features/analytics/presentation/widgets/cash_flow_card.d
 import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
 
-enum _Period { day, week, month, year }
+enum _Period { day, week, month, quarter, year }
 
 /// F1 — Tổng quan phân tích (Luồng 6, tab "Phân tích"). 2 thẻ Thu nhập/Chi tiêu đổi theo tab
-/// Ngày/Tuần/Tháng/Năm: Tháng dùng `/reports/monthly-summary`, Ngày/Tuần/Năm dùng
+/// Ngày/Tuần/Tháng/Quý/Năm: Tháng dùng `/reports/monthly-summary`, các tab còn lại dùng
 /// `/reports/period-summary`; cả hai trả %thay đổi chi và thu so với kỳ liền trước.
 ///
 /// Thêm 3 lối vào F3 (Dự báo dòng tiền)/F4 (Cảnh báo & bất thường)/F5 (Kiểm tra mua sắm) mà Stitch
@@ -58,6 +58,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           const Duration(days: 6, hours: 23, minutes: 59, seconds: 59),
         );
         return (monday, sunday);
+      case _Period.quarter:
+        return quarterRange(now);
       case _Period.year:
         return (DateTime(now.year), DateTime(now.year, 12, 31, 23, 59, 59));
       case _Period.month:
@@ -70,6 +72,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         _Period.day => 'hôm qua',
         _Period.week => 'tuần trước',
         _Period.month => 'tháng trước',
+        _Period.quarter => 'quý trước',
         _Period.year => 'năm trước',
       };
 
@@ -249,6 +252,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           pill('Ngày', _Period.day),
           pill('Tuần', _Period.week),
           pill('Tháng', _Period.month),
+          pill('Quý', _Period.quarter),
           pill('Năm', _Period.year),
         ],
       ),
@@ -312,13 +316,19 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ],
         ),
         );
-        // Dòng tiền chỉ có ở báo cáo tháng (BE Phase 90); tab Ngày/Tuần/Năm chưa có thì giữ như cũ.
+        // BE bản cũ không trả cashFlow (nhất là ở period-summary): giữ như cũ, không bịa số.
         final cashFlow = summary.cashFlow;
         if (cashFlow == null) return cards;
         return Column(children: [
           cards,
           const SizedBox(height: 12),
-          CashFlowCard(cashFlow: cashFlow, incomeCents: summary.totalIncomeCents, spentCents: summary.totalSpentCents),
+          CashFlowCard(
+            cashFlow: cashFlow,
+            incomeCents: summary.totalIncomeCents,
+            spentCents: summary.totalSpentCents,
+            hasSavingRate: summary.hasSavingRate,
+            savingRatePercent: summary.savingRatePercent,
+          ),
         ]);
       },
     );
@@ -396,6 +406,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ? 'Hôm nay: ${dd(from)} Th${from.month}, ${from.year}'
         : _period == _Period.year
         ? 'Chu kỳ: Năm ${from.year}'
+        : _period == _Period.quarter
+        ? 'Chu kỳ: Quý ${(from.month + 2) ~/ 3}, ${from.year}'
         : 'Chu kỳ: ${dd(from)} Th${from.month} – ${dd(to)} Th${to.month}, ${to.year}';
 
     final bars = daysAsync.valueOrNull == null
@@ -468,7 +480,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 : _SpendingBarChart(
                     key: ValueKey('$_period-${from.millisecondsSinceEpoch}'),
                     bars: bars!,
-                    yearly: _period == _Period.year,
+                    yearly: _byMonth,
                   ),
           ),
         ],
@@ -476,7 +488,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     );
   }
 
-  /// Gộp ngày thành cột: Ngày/Tuần/Tháng mỗi ngày một cột (kể cả ngày 0 đồng), Năm gộp theo tháng.
+  /// Quý và Năm gộp cột theo tháng (hơn 90 cột ngày không vừa màn hình).
+  bool get _byMonth => _period == _Period.quarter || _period == _Period.year;
+
+  /// Gộp ngày thành cột: Ngày/Tuần/Tháng mỗi ngày một cột (kể cả ngày 0 đồng), Quý/Năm gộp theo tháng.
   List<_Bar> _buildBars(
     List<TimelineDaySummary> days,
     DateTime from,
@@ -486,14 +501,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     for (final d in days) {
       final date = d.date;
       if (date == null) continue;
-      final key = _period == _Period.year
+      final key = _byMonth
           ? DateTime(date.year, date.month)
           : DateTime(date.year, date.month, date.day);
       byDay[key] = (byDay[key] ?? BigInt.zero) + d.totalSpentCents;
     }
-    if (_period == _Period.year) {
+    if (_byMonth) {
       return [
-        for (var m = 1; m <= 12; m++)
+        for (var m = from.month; m <= to.month; m++)
           _Bar(
             DateTime(from.year, m),
             byDay[DateTime(from.year, m)] ?? BigInt.zero,

@@ -206,10 +206,10 @@ void main() {
       expect(find.text('Thử lại'), findsWidgets);
     });
 
-    testWidgets('bộ chọn kỳ: có đủ Ngày/Tuần/Tháng/Năm, bấm "Ngày" chuyển kỳ và không còn báo sắp có', (tester) async {
+    testWidgets('bộ chọn kỳ: có đủ Ngày/Tuần/Tháng/Quý/Năm, bấm "Ngày" chuyển kỳ và không còn báo sắp có', (tester) async {
       await pump(tester, summary: _summary(), breakdown: _breakdown(const []), forecast: _forecast());
 
-      for (final label in ['Ngày', 'Tuần', 'Tháng', 'Năm']) {
+      for (final label in ['Ngày', 'Tuần', 'Tháng', 'Quý', 'Năm']) {
         expect(find.text(label), findsOneWidget);
       }
       await tester.tap(find.text('Ngày'));

@@ -26,11 +26,17 @@ final monthlySummaryForAccountProvider = FutureProvider.family<MonthlySummary, S
   return ref.watch(reportsRepositoryProvider).getMonthlySummary(year: now.year, month: now.month, accountId: accountId);
 });
 
-/// Khoảng ngày cho F1 tab Ngày/Tuần/Năm — [from]/[to] bao gồm cả 2 đầu, giờ local.
+/// Khoảng ngày cho F1 tab Ngày/Tuần/Quý/Năm — [from]/[to] bao gồm cả 2 đầu, giờ local.
 typedef DateRange = (DateTime from, DateTime to);
 
-/// Thu/chi cộng dồn trong 1 khoảng ngày tùy ý (GET /reports/timeline, phân trang) — dùng cho F1 tab
-/// Ngày/Tuần/Năm; tab Tháng vẫn dùng [monthlySummaryProvider] (monthly-summary), không qua đây.
+/// Quý dương lịch chứa [now] (01–03, 04–06, 07–09, 10–12). BE hiểu hai ngày này theo giờ Việt Nam.
+DateRange quarterRange(DateTime now) {
+  final first = (now.month - 1) ~/ 3 * 3 + 1;
+  return (DateTime(now.year, first), DateTime(now.year, first + 3, 0, 23, 59, 59));
+}
+
+/// Thu/chi cộng dồn trong 1 khoảng ngày tùy ý (GET /reports/period-summary) — dùng cho F1 tab
+/// Ngày/Tuần/Quý/Năm; tab Tháng vẫn dùng [monthlySummaryProvider] (monthly-summary), không qua đây.
 final periodSummaryProvider = FutureProvider.autoDispose.family<MonthlySummary, DateRange>((ref, range) {
   if (ref.watch(currentUserIdProvider) == null) return MonthlySummary.empty;
   return ref.watch(reportsRepositoryProvider).getPeriodSummary(from: range.$1, to: range.$2);
