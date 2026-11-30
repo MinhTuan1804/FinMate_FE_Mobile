@@ -201,6 +201,12 @@ void main() {
 
       await _pumpBreakdown(tester, const {'expectedSavingCents': null});
       expect(find.textContaining('Dự kiến để dành'), findsNothing);
+
+      // Không đặt mức để dành thì không so sánh: "ít hơn mức bạn định để dành (0 ₫)" là câu vô nghĩa
+      await tester.pumpWidget(const SizedBox());
+      await _pumpBreakdown(tester, const {'savingCents': 0, 'expectedSavingCents': -1803000});
+      expect(find.textContaining('Dự kiến thiếu 1.803.000 ₫'), findsOneWidget);
+      expect(find.textContaining('ít hơn mức bạn định để dành'), findsNothing);
     });
 
     testWidgets('thiếu tiền thì nêu khoản lớn nhất; thiếu vì ngân sách thì nói rõ', (tester) async {

@@ -59,7 +59,7 @@ class SafeSpendBreakdown extends StatelessWidget {
               '${data.expectedSavingIsReference ? ' (tham khảo)' : ''}',
               style: GlassTypography.labelNumeric(),
             ),
-            if (saving < data.savingCents)
+            if (data.savingCents > BigInt.zero && saving < data.savingCents)
               _warning('Con số này ít hơn mức bạn định để dành (${formatVnd(data.savingCents)}).'),
           ],
           if (data.warnings.contains('possible_duplicate_debt'))
