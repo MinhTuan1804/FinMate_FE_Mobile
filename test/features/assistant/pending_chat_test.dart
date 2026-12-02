@@ -117,6 +117,52 @@ void main() {
     expect(await store.all(), isEmpty);
   });
 
+  test('gửi tay lại đúng câu đang giữ: dùng lại mã cũ, không tự gửi thêm lần nữa', () async {
+    repo.down = true;
+    final c = controller();
+    await c.send('ăn phở 45k');
+    final held = (await store.all()).single;
+    repo.down = false;
+
+    await c.send('ăn phở 45k');
+    await c.retryPending();
+
+    expect(repo.chatted, ['ăn phở 45k'], reason: 'chỉ gửi một lần');
+    expect(repo.requestIds, [held.id], reason: 'mã cũ: server đã nhận lần đầu thì cũng không tạo trùng');
+    expect(await store.all(), isEmpty);
+    expect(c.state.messages.whereType<SavedCard>(), hasLength(1));
+  });
+
+  test('gửi lại câu đang giữ khi VẪN mất mạng: giữ cả hai, không mất khoản chi thứ hai có thật', () async {
+    repo.down = true;
+    final c = controller();
+    await c.send('cà phê 35k');
+    await c.send('cà phê 35k');
+
+    expect(await store.all(), hasLength(2));
+    repo.down = false;
+    await c.retryPending();
+    expect(repo.chatted, ['cà phê 35k', 'cà phê 35k']);
+    expect(repo.requestIds.toSet(), hasLength(2));
+  });
+
+  test('giao dịch vừa tự lưu có Hoàn tác: xóa đúng giao dịch đó một lần', () async {
+    final deleted = <String>[];
+    final c = AssistantController(
+      repository: repo, pending: store, retryEvery: null, onDataChanged: () => dataChanged++, deleteTransaction: (id) async => deleted.add(id));
+    await c.send('ăn phở 45k');
+    final card = c.state.messages.whereType<SavedCard>().single;
+
+    expect(c.canUndoSaved, isTrue);
+    await c.undoSaved(card.id);
+    await c.undoSaved(card.id);
+
+    expect(deleted, [card.tx.id]);
+    expect(c.state.messages.whereType<SavedCard>(), isEmpty);
+    expect(c.state.messages.whereType<AssistantText>().last.text, contains('Đã hoàn tác'));
+    expect(dataChanged, 2);
+  });
+
   test('giọng nói khi mất mạng: giữ cả tệp ghi âm; có mạng lại thì gửi bản đã giữ và hiện câu nghe được', () async {
     final recorded = File('${dir.path}/rec.m4a')..writeAsBytesSync([9, 9]);
     repo.down = true;

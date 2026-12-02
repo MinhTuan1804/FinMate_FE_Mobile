@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/core/config/brand_logo.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
@@ -25,19 +26,7 @@ class WelcomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Spacer(flex: 2),
-                Center(
-                  child: Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: GlassColors.ink,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Center(
-                      child: Icon(LucideIcons.wallet, size: 36, color: GlassColors.onInk),
-                    ),
-                  ),
-                ),
+                const Center(child: BrandLogo(size: 96)),
                 const SizedBox(height: 24),
                 Text('FinMate', textAlign: TextAlign.center, style: GlassTypography.displayHero()),
                 const SizedBox(height: 8),

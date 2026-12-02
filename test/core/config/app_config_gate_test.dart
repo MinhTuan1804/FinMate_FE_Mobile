@@ -177,10 +177,13 @@ void main() {
           child: MaterialApp(theme: AppTheme.darkTheme, home: const Scaffold(body: Center(child: BrandLogo()))),
         ));
 
+    Finder imageOf<T extends ImageProvider>() => find.byWidgetPredicate((w) => w is Image && w.image is T);
+
     await pumpLogo(const AppConfig());
-    expect(find.byType(Image), findsNothing);
+    expect(imageOf<AssetImage>(), findsOneWidget);
+    expect(imageOf<NetworkImage>(), findsNothing);
 
     await pumpLogo(const AppConfig(theme: ThemeConfig(logoUrl: 'https://cdn.example.com/logo.png')));
-    expect(find.byType(Image), findsOneWidget);
+    expect(imageOf<NetworkImage>(), findsOneWidget);
   });
 }

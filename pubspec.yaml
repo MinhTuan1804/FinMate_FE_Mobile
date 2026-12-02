@@ -57,6 +57,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/images/logo.png
+
   # Font đóng gói sẵn (SIL OFL 1.1, giấy phép ở assets/fonts/*-OFL.txt): chữ đúng ngay lần mở đầu và khi offline.
   # Be Vietnam Pro cho mọi chữ; Inter (variable, trục wght) chỉ cho số tiền — xem AppTypography.
   fonts:

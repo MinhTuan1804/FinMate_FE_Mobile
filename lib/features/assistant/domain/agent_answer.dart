@@ -4,6 +4,9 @@ import 'package:finmate/core/format/money.dart';
 /// `confidence` là độ đầy đủ × độ mới, KHÔNG phải xác suất: không hiển thị dạng phần trăm.
 class AgentEvidence {
   final String id;
+
+  /// `knowledge` = đoạn lấy từ kho tri thức; bằng chứng khác (số liệu, giả định kinh tế) mang key riêng
+  final String key;
   final String text;
   final BigInt? valueVnd;
   final String unit;
@@ -16,6 +19,7 @@ class AgentEvidence {
 
   const AgentEvidence({
     required this.id,
+    this.key = '',
     required this.text,
     this.valueVnd,
     this.unit = '',
@@ -27,6 +31,7 @@ class AgentEvidence {
 
   factory AgentEvidence.fromJson(Map<String, dynamic> json) => AgentEvidence(
         id: json['id'] as String? ?? '',
+        key: json['key'] as String? ?? '',
         text: json['text'] as String? ?? '',
         valueVnd: json['valueVnd'] == null ? null : parseCents(json['valueVnd']),
         unit: json['unit'] as String? ?? '',
@@ -35,6 +40,8 @@ class AgentEvidence {
         asOf: json['asOf'] == null ? null : DateTime.tryParse(json['asOf'].toString())?.toLocal(),
         confidence: (json['confidence'] as num?)?.toDouble() ?? 0,
       );
+
+  bool get isKnowledge => key == 'knowledge';
 }
 
 /// Một mệnh đề của câu trả lời; mọi `evidenceIds` nằm trong `evidence` của chính lượt này.

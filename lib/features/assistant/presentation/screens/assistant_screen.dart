@@ -572,7 +572,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     UserText m => UserBubble(text: m.text, time: _timeOf(m.id)),
     ImageNote m => ImageBubble(path: m.path),
     AssistantText m => AiRow(child: AssistantBubble(text: m.text)),
-    SavedCard m => AiRow(child: SavedCardView(tx: m.tx)),
+    SavedCard m => AiRow(child: SavedCardView(tx: m.tx, messageId: m.id)),
     SummaryCard m => AiRow(child: SummaryCardView(summary: m.summary)),
     DraftCard m => AiRow(child: DraftCardView(card: m)),
     DraftBatchCard m => AiRow(child: DraftBatchCardView(card: m)),

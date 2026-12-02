@@ -19,6 +19,7 @@ import 'package:finmate/features/planning/presentation/controllers/planning_cont
 import 'package:finmate/features/recurring/data/recurring_items_repository.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/features/recurring/presentation/controllers/recurring_items_controller.dart';
+import 'package:finmate/features/transactions/data/transaction_repository.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
@@ -358,6 +359,7 @@ final assistantControllerProvider =
             : null,
         saver: DraftSaver.fromRef(ref),
         pending: ref.watch(pendingMessageStoreProvider),
+        deleteTransaction: (id) => ref.read(transactionRepositoryProvider).deleteTransaction(id),
         createGoal: (name, target, deadline) => ref
             .read(planningControllerProvider.notifier)
             .createSavingsGoal(
@@ -747,6 +749,31 @@ class AssistantController extends StateNotifier<AssistantState> {
   /// Ghi một lần trả nợ vào khoản vay có sẵn (`POST /loans/{id}/repayments`) rồi trả câu báo kết quả; null = app không ghi được
   final Future<String> Function(ChatItemDraft item)? repayLoan;
 
+  /// Xóa một giao dịch: dùng cho "Hoàn tác" của giao dịch vừa tự lưu. null thì thẻ không có nút đó.
+  final Future<void> Function(String id)? deleteTransaction;
+
+  bool get canUndoSaved => deleteTransaction != null;
+
+  Future<void> undoSaved(int messageId) async {
+    final card = state.messages.whereType<SavedCard>().where((m) => m.id == messageId).firstOrNull;
+    final delete = deleteTransaction;
+    if (card == null || delete == null || !_undoingSaved.add(messageId)) return;
+    try {
+      await delete(card.tx.id);
+      if (!mounted) return;
+      // Thay thẻ bằng dòng chữ: không để lại thẻ "đã ghi" kèm số dư cũ của một giao dịch đã xóa.
+      final label = card.tx.description.isNotEmpty ? card.tx.description : (card.tx.merchantName ?? 'giao dịch');
+      state = state.copyWith(messages: [for (final m in state.messages) m.id == messageId ? AssistantText(messageId, 'Đã hoàn tác: $label.') : m]);
+      onDataChanged?.call();
+    } catch (e) {
+      if (mounted) _add(AssistantText(_nextId++, 'Chưa hoàn tác được: ${errorMessage(e)}'));
+    } finally {
+      _undoingSaved.remove(messageId);
+    }
+  }
+
+  final Set<int> _undoingSaved = {};
+
   /// Tìm trong dữ liệu CỦA NGƯỜI DÙNG các mục khớp tên mà câu "xóa ngân sách ăn uống" / "đổi khoản Netflix thành 300k" nói tới; null = app không tìm được
   final Future<List<NamedItem>> Function(ChatItemDraft op)? findItems;
   final Map<int, NamedItem> _pendingDelete = {};
@@ -791,6 +818,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     this.createItem,
     this.repayLoan,
     this.findItems,
+    this.deleteTransaction,
     Duration? retryEvery = const Duration(seconds: 30),
   }) : super(const AssistantState()) {
     if (pending != null && retryEvery != null) {
@@ -832,7 +860,24 @@ class AssistantController extends StateNotifier<AssistantState> {
         : askedItem != null && trimmed.length <= _maxFollowUpLength && !trimmed.contains('?')
         ? '$askedItem, $trimmed'
         : trimmed;
-    if (await _deliver(outgoing, const Uuid().v4(), source)) {
+    // Gửi tay đúng câu đang được giữ vì mất mạng: dùng lại mã cũ (server đã nhận lần đầu thì cũng không tạo trùng) và bỏ bản đang giữ,
+    // nếu không nó tự gửi thêm lần nữa. Vẫn mất mạng thì giữ cả hai: hai lần mua giống nhau là chuyện có thật.
+    final store = pending;
+    final held = store == null
+        ? null
+        : (await store.all()).where((m) => m.kind == PendingKind.text && m.content == outgoing && _heldThisSession.contains(m.id)).firstOrNull;
+    final reached = await _deliver(outgoing, held?.id ?? const Uuid().v4(), source, fromQueue: held != null);
+    if (held != null) {
+      if (reached) {
+        await store!.remove(held.id);
+      } else {
+        final extra = const Uuid().v4();
+        await store!.addText(extra, outgoing, source);
+        _heldThisSession.add(extra);
+        _add(AssistantText(_nextId++, _heldNotice));
+      }
+    }
+    if (reached) {
       unawaited(retryPending());
     }
   }
@@ -1607,7 +1652,7 @@ class AssistantController extends StateNotifier<AssistantState> {
         final cents = op.operation == 'add' ? last.draft.amountCents + op.amountCents : op.amountCents;
         final summary = await update(cents);
         last.draft = last.draft.withAmount(cents);
-        if (card != null) _replace(card.copyWith(summary: summary));
+        // Chỉ thêm tin mới: viết đè thẻ cũ làm lịch sử chat sai thứ tự.
         _add(AssistantText(_nextId++, summary));
       }
       onDataChanged?.call();

@@ -163,9 +163,12 @@ void main() {
     final c = controller(repo);
 
     await c.send('đặt ngân sách ăn uống 2 triệu');
+    final createdSummary = c.state.messages.whereType<ItemCard>().single.summary;
     await c.send('đổi thành 3 triệu');
     await c.send('thêm 500k nữa');
     expect(updated, [BigInt.from(3000000), BigInt.from(3500000)]); // cộng thêm tính trên số đã sửa
+    expect(c.state.messages.whereType<ItemCard>().single.summary, createdSummary, reason: 'không viết đè thẻ cũ: lịch sử chat phải đúng thứ tự');
+    expect(c.state.messages.whereType<AssistantText>().last.text, contains('3500000'));
 
     await c.send('xóa cái đó');
     expect(undone, hasLength(1));

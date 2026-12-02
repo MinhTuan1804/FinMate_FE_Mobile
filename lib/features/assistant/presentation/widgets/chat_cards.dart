@@ -237,7 +237,10 @@ class AssistantBubble extends StatelessWidget {
 /// Thẻ "Đã ghi giao dịch" khi chatbot tự lưu: lời xác nhận + thẻ giao dịch (Figma E1)
 class SavedCardView extends ConsumerWidget {
   final TransactionEntity tx;
-  const SavedCardView({super.key, required this.tx});
+
+  /// Mã tin nhắn của thẻ trong chat; null (xem lẻ) thì không có nút "Hoàn tác"
+  final int? messageId;
+  const SavedCardView({super.key, required this.tx, this.messageId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -415,16 +418,24 @@ class SavedCardView extends ConsumerWidget {
                   ),
                 ),
               ],
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => context.push('/transactions'),
-                  icon: const Icon(LucideIcons.receipt, size: 14),
-                  label: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('Xem giao dịch', maxLines: 1),
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  if (messageId != null && ref.read(assistantControllerProvider.notifier).canUndoSaved)
+                    TextButton(
+                      key: const ValueKey('saved-undo'),
+                      onPressed: () => ref.read(assistantControllerProvider.notifier).undoSaved(messageId!),
+                      child: const Text('Hoàn tác'),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => context.push('/transactions'),
+                    icon: const Icon(LucideIcons.receipt, size: 14),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Xem giao dịch', maxLines: 1),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -1073,7 +1084,7 @@ class ItemCardView extends ConsumerWidget {
                 FilledButton(
                   key: const ValueKey('repay-confirm'),
                   onPressed: () => controller.confirmRepayment(card.id),
-                  child: const Text('Ghi lần trả'),
+                  child: Text(card.item.operation == 'delete_named' ? 'Xóa' : 'Ghi lần trả'),
                 ),
               ],
             ),
@@ -1370,7 +1381,8 @@ class AgentCardView extends ConsumerWidget {
       _sourceLabel(e.source),
       if (e.sourceName != null && e.sourceName!.isNotEmpty) e.sourceName!,
       if (e.asOf != null) DateFormat('dd/MM/yyyy').format(e.asOf!),
-      'độ tin cậy ${e.confidence.toStringAsFixed(2).replaceAll('.', ',')}',
+      // Đoạn tri thức luôn mang 1,0 (đã duyệt, đang hiệu lực) chứ không đo độ liên quan: hiện ra chỉ gây hiểu nhầm
+      if (!e.isKnowledge) 'độ tin cậy ${e.confidence.toStringAsFixed(2).replaceAll('.', ',')}',
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -1694,7 +1706,7 @@ class AgentCardView extends ConsumerWidget {
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: EdgeInsets.zero,
                   title: Text(
-                    'Chi tiết số liệu',
+                    answer.evidence.every((e) => e.isKnowledge) ? 'Nguồn tham khảo' : 'Chi tiết số liệu',
                     style: AppTypography.bodyMedium(
                       context,
                     ).copyWith(fontWeight: FontWeight.w600),
@@ -1769,8 +1781,8 @@ class AgentCardView extends ConsumerWidget {
             ),
           const SizedBox(height: 8),
           Text(
-            // Ghi chú sơ bộ đã nói "chỉ để tham khảo" rồi: không lặp lại ý đó
-            answer.preliminaryNote != null
+            // "Dải dự báo" chỉ đúng với câu đánh giá có kết luận. Ghi chú sơ bộ đã nói "chỉ để tham khảo" rồi: không lặp lại ý đó
+            answer.preliminaryNote != null || answer.verdict == null
                 ? 'Mình không đưa lời khuyên đầu tư và không tự thay đổi dữ liệu của bạn.'
                 : 'Dải dự báo, chỉ để tham khảo. Mình không đưa lời khuyên đầu tư và không tự thay đổi dữ liệu của bạn.',
             style: AppTypography.caption(context),

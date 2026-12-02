@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:finmate/core/config/brand_logo.dart';
 import 'package:finmate/features/assistant/presentation/screens/assistant_screen.dart';
 import 'package:finmate/features/assistant/presentation/screens/transaction_review_screen.dart';
 import 'package:finmate/features/auth/domain/entities/user_profile.dart';
@@ -172,7 +173,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: _splashPath,
-        builder: (context, state) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (context, state) => const Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [BrandLogo(size: 96), SizedBox(height: 24), CircularProgressIndicator()],
+            ),
+          ),
+        ),
       ),
       GoRoute(
         path: '/',

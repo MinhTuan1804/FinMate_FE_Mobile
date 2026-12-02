@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/config/app_config_controller.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 
@@ -38,16 +37,13 @@ class _DefaultMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    // Nền luôn trắng: thân ví màu navy sẽ chìm trên nền tối.
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.15),
-        borderRadius: AppSpacing.roundedLarge,
-        border: Border.all(color: primary.withValues(alpha: 0.3)),
-      ),
-      child: Center(child: Icon(LucideIcons.wallet, size: size / 2, color: primary)),
+      padding: EdgeInsets.all(size * 0.12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.28)),
+      child: Image.asset('assets/images/logo.png', semanticLabel: 'Logo FinMate'),
     );
   }
 }

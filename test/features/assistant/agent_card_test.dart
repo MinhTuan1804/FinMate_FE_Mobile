@@ -486,6 +486,27 @@ void main() {
       expect(find.textContaining('%'), findsNothing);
     });
 
+    testWidgets('câu kiến thức: khung đề "Nguồn tham khảo", đoạn tài liệu không gắn độ tin cậy', (tester) async {
+      await pump(tester, {
+        'status': 'answered',
+        'claims': [
+          {'text': 'Theo tài liệu, nên đợi 4 ngày.', 'evidenceIds': ['kb:1']},
+        ],
+        'evidence': [
+          {'id': 'kb:1', 'key': 'knowledge', 'valueVnd': null, 'text': 'Quy tắc đợi 4 ngày', 'unit': 'text', 'source': 'document', 'asOf': '2026-12-01T10:00:00+07:00', 'confidence': 1.0, 'sourceName': 'FinMate'},
+        ],
+        'suggestedActions': [],
+      });
+
+      expect(find.text('Nguồn tham khảo'), findsOneWidget);
+      expect(find.text('Chi tiết số liệu'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('agent-why')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('theo tài liệu · FinMate · 01/12/2026'), findsOneWidget);
+      expect(find.textContaining('độ tin cậy'), findsNothing);
+    });
+
     testWidgets('dự báo mục tiêu chưa khả thi: kết luận trước, lý do ngắn, số chính nổi bật, gợi ý kéo dài thời hạn; chi tiết số liệu không lộ mã kỹ thuật', (tester) async {
       Map<String, dynamic> ev(String id, int? value, String text, {String source = 'estimated'}) =>
           {'id': id, 'key': id, 'valueVnd': value, 'text': text, 'unit': value == null ? 'label' : 'VND', 'source': source, 'asOf': '2026-11-26T10:00:00+07:00', 'confidence': 0.7};
@@ -614,6 +635,38 @@ void main() {
 
       await pump(tester, _answeredJson);
       expect(find.byKey(const ValueKey('agent-preliminary-note')), findsNothing);
+    });
+
+    testWidgets('chú thích "Dải dự báo" chỉ có ở câu đánh giá có kết luận; câu số liệu hay kiến thức thì không', (tester) async {
+      await pump(tester, _answeredJson);
+      expect(find.textContaining('Dải dự báo, chỉ để tham khảo'), findsOneWidget);
+
+      await pump(tester, {..._answeredJson, 'verdict': null});
+      expect(find.textContaining('Dải dự báo'), findsNothing);
+      expect(find.textContaining('không đưa lời khuyên đầu tư'), findsOneWidget);
+    });
+
+    testWidgets('thẻ xác nhận dùng chung: xóa thì nút là "Xóa", trả nợ thì nút là "Ghi lần trả"', (tester) async {
+      Future<void> pumpConfirm(String operation, String question) async {
+        final item = ChatReply.fromJson({
+          'action': 'item',
+          'item': {'kind': 'loan', 'amountCents': 500000, 'name': 'An', 'operation': operation},
+        }).item!;
+        final c = controller(_Repo(_answeredJson));
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [assistantControllerProvider.overrideWith((ref) => c)],
+          child: MaterialApp(home: Scaffold(body: ItemCardView(card: ItemCard(1, item, status: ItemCardStatus.needsConfirm, question: question)))),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      await pumpConfirm('delete_named', 'Xóa ngân sách Ăn uống?');
+      expect(find.widgetWithText(FilledButton, 'Xóa'), findsOneWidget);
+      expect(find.text('Ghi lần trả'), findsNothing);
+
+      await pumpConfirm('repay', 'Bạn An trả bạn 500.000 ₫. Ghi lần trả này?');
+      expect(find.widgetWithText(FilledButton, 'Ghi lần trả'), findsOneWidget);
     });
 
     testWidgets('không có câu trả lời (từ chối, hỏi lại, thiếu dữ liệu): chỉ hiện lời nhắn của backend', (tester) async {
