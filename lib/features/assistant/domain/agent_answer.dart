@@ -64,6 +64,7 @@ class AgentSuggestedAction {
   static const setBudgetLimit = 'set_budget_limit';
   static const createGoal = 'create_goal';
   static const changeGoalDeadline = 'change_goal_deadline';
+  static const repayLoan = 'repay_loan';
 
   final String kind;
   final String title;
@@ -72,8 +73,11 @@ class AgentSuggestedAction {
   final String? categorySlug;
   final String? categoryName;
 
-  /// Id đối tượng bị tác động (mục tiêu của `change_goal_deadline`)
+  /// Id đối tượng bị tác động (mục tiêu của `change_goal_deadline`, khoản vay của `repay_loan`)
   final String? targetId;
+
+  /// Tên mục tiêu của thẻ `create_goal` (vd "Quỹ khẩn cấp"); null = dùng tên mặc định
+  final String? name;
 
   /// Mã các bằng chứng làm căn cứ cho thẻ (nằm trong `evidence` của chính lượt này); phương án kéo dài thời hạn có mã bắt đầu bằng `alt_`
   final List<String> evidenceIds;
@@ -86,6 +90,7 @@ class AgentSuggestedAction {
     this.categorySlug,
     this.categoryName,
     this.targetId,
+    this.name,
     this.evidenceIds = const [],
   });
 
@@ -101,6 +106,7 @@ class AgentSuggestedAction {
         setBudgetLimit => categorySlug != null && _hasAmount,
         createGoal => _hasAmount && date != null,
         changeGoalDeadline => (targetId ?? '').isNotEmpty && date != null,
+        repayLoan => (targetId ?? '').isNotEmpty,
         lowerAmountTo => _hasAmount,
         waitUntil => date != null,
         _ => false,
@@ -109,6 +115,7 @@ class AgentSuggestedAction {
   String get applyLabel => switch (kind) {
         createGoal => 'Tạo mục tiêu',
         changeGoalDeadline => 'Đổi hạn',
+        repayLoan => 'Ghi trả nợ',
         lowerAmountTo => 'Kiểm tra lại',
         waitUntil => 'Nhắc tôi',
         _ => 'Đặt hạn mức',
@@ -117,6 +124,7 @@ class AgentSuggestedAction {
   String get busyLabel => switch (kind) {
         createGoal => 'Đang tạo...',
         changeGoalDeadline => 'Đang đổi...',
+        repayLoan => 'Đang mở...',
         lowerAmountTo => 'Đang kiểm tra...',
         waitUntil => 'Đang hẹn...',
         _ => 'Đang đặt...',
@@ -125,6 +133,7 @@ class AgentSuggestedAction {
   String get doneLabel => switch (kind) {
         createGoal => 'Đã tạo',
         changeGoalDeadline => 'Đã đổi hạn',
+        repayLoan => 'Ghi trả nợ',
         lowerAmountTo => 'Đã kiểm tra',
         waitUntil => 'Đã hẹn',
         _ => 'Đã đặt',
@@ -138,7 +147,21 @@ class AgentSuggestedAction {
         categorySlug: json['categorySlug'] as String?,
         categoryName: json['categoryName'] as String?,
         targetId: json['targetId'] as String?,
+        name: json['name'] as String?,
         evidenceIds: [for (final e in (json['evidenceIds'] as List? ?? const [])) e.toString()],
+      );
+}
+
+/// Một kế hoạch bấm một lần: các nút ở vị trí [actionIndexes] trong `suggestedActions`, chạy theo thứ tự đó.
+class AgentBundle {
+  final String title;
+  final List<int> actionIndexes;
+
+  const AgentBundle({required this.title, required this.actionIndexes});
+
+  factory AgentBundle.fromJson(Map<String, dynamic> json) => AgentBundle(
+        title: json['title'] as String? ?? '',
+        actionIndexes: [for (final i in (json['actionIndexes'] as List? ?? const [])) (i as num).toInt()],
       );
 }
 
@@ -159,6 +182,9 @@ class AgentAnswer {
   final bool usedTemplate;
   final List<AgentSuggestedAction> suggestedActions;
 
+  /// Kế hoạch bấm một lần (rỗng khi backend không gửi)
+  final List<AgentBundle> bundles;
+
   const AgentAnswer({
     required this.status,
     this.message,
@@ -167,6 +193,7 @@ class AgentAnswer {
     this.verdict,
     this.usedTemplate = false,
     this.suggestedActions = const [],
+    this.bundles = const [],
   });
 
   bool get isAnswered => status == answered;
@@ -192,5 +219,6 @@ class AgentAnswer {
         suggestedActions: [
           for (final a in (json['suggestedActions'] as List? ?? const [])) AgentSuggestedAction.fromJson(a as Map<String, dynamic>),
         ],
+        bundles: [for (final b in (json['bundles'] as List? ?? const [])) AgentBundle.fromJson(b as Map<String, dynamic>)],
       );
 }

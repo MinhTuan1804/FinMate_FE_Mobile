@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/routes/app_router.dart';
+import 'package:finmate/features/accounts/data/accounts_repository.dart';
+import 'package:finmate/features/assistant/domain/chat_lookup.dart';
 import 'package:uuid/uuid.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -147,8 +150,21 @@ class NamedItem {
   final Future<String> Function(BigInt cents)? update;
   final Future<void> Function() delete;
 
-  const NamedItem({required this.kind, required this.label, required this.amountCents, this.update, required this.delete});
+  /// Việc khác theo `operation` của câu lệnh (contribute_named, reschedule_named, pause_named, resume_named, recategorize_named): trả câu báo kết quả
+  /// và cách hoàn tác (null = không hoàn tác được; những việc đó app hỏi xác nhận trước). Thiếu khóa = mục này chưa làm được việc đó từ chat.
+  final Map<String, Future<NamedDone> Function(ChatItemDraft op)> actions;
+
+  const NamedItem({required this.kind, required this.label, required this.amountCents, this.update, required this.delete, this.actions = const {}});
 }
+
+/// Kết quả một việc trên mục đã có: câu báo và cách hoàn tác (null = không hoàn tác được).
+typedef NamedDone = ({String summary, Future<void> Function()? undo});
+
+/// Việc chờ người dùng xác nhận trên thẻ (xóa theo tên, góp tiền vào mục tiêu): chạy rồi trả câu báo; [declined] là câu khi người dùng từ chối.
+typedef _PendingConfirm = ({Future<String> Function() run, String declined});
+
+/// Việc trên mục đã có mà app hỏi xác nhận trước vì không hoàn tác được.
+const _confirmFirst = {'contribute_named'};
 
 /// Việc vừa tạo trong phiên này: để hiểu câu nối tiếp ("xóa cái đó", "đổi thành 3 triệu", "còn di chuyển 1 triệu"). Chỉ nằm trong bộ nhớ của phiên, mất khi đóng app hoặc đăng xuất.
 class _RecentItem {
@@ -275,12 +291,16 @@ class AgentCard extends ChatMessage {
   final int? applying;
   final String? error;
 
+  /// Gói kế hoạch (vị trí trong `answer.bundles`) đã áp dụng cả gói: thẻ hiện "Hoàn tác cả gói"
+  final Set<int> appliedBundles;
+
   const AgentCard(
     super.id,
     this.answer, {
     this.applied = const {},
     this.applying,
     this.error,
+    this.appliedBundles = const {},
   });
 
   AgentCard copyWith({
@@ -289,14 +309,19 @@ class AgentCard extends ChatMessage {
     bool clearApplying = false,
     String? error,
     bool clearError = false,
+    Set<int>? appliedBundles,
   }) => AgentCard(
     id,
     answer,
     applied: applied ?? this.applied,
     applying: clearApplying ? null : (applying ?? this.applying),
     error: clearError ? null : (error ?? this.error),
+    appliedBundles: appliedBundles ?? this.appliedBundles,
   );
 }
+
+/// Cách hoàn tác một việc vừa làm từ thẻ đề xuất của agent.
+typedef ActionUndo = Future<void> Function();
 
 class ErrorNote extends ChatMessage {
   final String message;
@@ -368,6 +393,7 @@ final assistantControllerProvider =
               targetDate: deadline,
             ),
         deleteGoal: (id) => ref.read(planningControllerProvider.notifier).cancelSavingsGoal(id),
+        openLoan: (id) => ref.read(routerProvider).push('/planning/loans/$id'),
         // Thẻ `change_goal_deadline` của agent: giữ tên và số tiền, chỉ đổi hạn
         changeGoalDeadline: (id, deadline) async {
           final planning = ref.read(planningControllerProvider.notifier);
@@ -379,7 +405,9 @@ final assistantControllerProvider =
             goal = goals.where((g) => g.id == id).firstOrNull;
           }
           if (goal == null) throw StateError('Không tìm thấy mục tiêu này (có thể bạn đã xóa), hãy tạo lại mục tiêu.');
-          await planning.updateGoal(id: id, name: goal.title, targetCents: goal.targetAmountCents, deadline: deadline);
+          final before = goal;
+          await planning.updateGoal(id: id, name: before.title, targetCents: before.targetAmountCents, deadline: deadline);
+          return () => planning.updateGoal(id: id, name: before.title, targetCents: before.targetAmountCents, deadline: before.targetDate);
         },
         // Thẻ đề xuất `set_budget_limit` của agent: đổi mã nhóm (slug) sang nhóm của chính người dùng rồi tạo/sửa hạn mức tháng
         setBudgetLimit: (slug, limitCents) async {
@@ -388,9 +416,18 @@ final assistantControllerProvider =
           if (category == null) {
             throw StateError('Bạn chưa có nhóm này (hoặc đã ẩn), hãy bật lại nhóm rồi thử lại.');
           }
-          await ref
-              .read(planningControllerProvider.notifier)
-              .createOrUpdateBudget(categoryId: category.id, limitAmountCents: limitCents);
+          final planning = ref.read(planningControllerProvider.notifier);
+          BigInt? previous() =>
+              ref.read(planningControllerProvider).valueOrNull?.categoryBudgets.where((b) => b.categoryId == category.id).firstOrNull?.limitAmountCents;
+          if (ref.read(planningControllerProvider).valueOrNull == null) await planning.loadPlanningData(silent: true);
+          final before = previous();
+          await planning.createOrUpdateBudget(categoryId: category.id, limitAmountCents: limitCents);
+          // Hoàn tác: trả hạn mức cũ, hoặc xóa hạn mức nếu trước đó nhóm chưa có
+          return () async {
+            if (before != null) return planning.createOrUpdateBudget(categoryId: category.id, limitAmountCents: before);
+            final made = ref.read(planningControllerProvider).valueOrNull?.categoryBudgets.where((b) => b.categoryId == category.id).firstOrNull;
+            if (made != null) await planning.deleteBudget(made.id);
+          };
         },
         findItems: (op) => _findNamedItems(ref, op),
         repayLoan: (item) async {
@@ -410,6 +447,7 @@ final assistantControllerProvider =
           ChatItemDraft.recurring => _createRecurringItem(ref, item),
           ChatItemDraft.loan => _createLoanItem(ref, item),
           ChatItemDraft.budgetTotal => _createBudgetTotalItem(ref, item),
+          ChatItemDraft.transfer => _createTransferItem(ref, item),
           _ => throw StateError('Loại này app chưa tạo được từ chat.'),
         },
         onDataChanged: () {
@@ -423,26 +461,13 @@ final assistantControllerProvider =
       return controller;
     });
 
-/// So tên không phân biệt hoa thường và dấu: người dùng gõ "thu cung" vẫn khớp nhóm "Thú cưng".
-String _foldName(String text) {
-  const from = 'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ';
-  const to = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
-  final buffer = StringBuffer();
-  for (final unit in text.toLowerCase().trim().runes) {
-    final char = String.fromCharCode(unit);
-    final index = from.indexOf(char);
-    buffer.write(index < 0 ? char : to[index]);
-  }
-  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ');
-}
-
 /// Đặt hạn mức tháng cho một nhóm của CHÍNH tài khoản này (mỗi tài khoản có danh mục riêng): ưu tiên khớp theo tên người dùng nói, rồi theo nhóm mặc định hệ thống nhận ra.
 /// Chưa có nhóm thì ném [MissingCategory] để hỏi người dùng; đồng ý ([createCategory]) thì tạo nhóm rồi đặt ngân sách (hoàn tác xóa cả hai).
 /// Nhóm đã có ngân sách thì đổi hạn mức (hoàn tác trả về mức cũ).
 Future<ItemOutcome> _createBudgetItem(Ref ref, ChatItemDraft item, {bool createCategory = false}) async {
   final all = (await ref.read(allCategoriesProvider.future)).where((c) => c.kind == 'expense').toList();
   final said = item.name;
-  var category = said == null ? null : all.where((c) => _foldName(c.name) == _foldName(said)).firstOrNull;
+  var category = said == null ? null : all.where((c) => foldName(c.name) == foldName(said)).firstOrNull;
   category ??= item.categorySlug == null ? null : all.where((c) => c.slug == item.categorySlug).firstOrNull;
   if (category != null && category.isHidden) {
     throw StateError('Bạn đã ẩn nhóm "${category.name}", hãy bật lại nhóm rồi thử lại.');
@@ -507,6 +532,39 @@ Future<ItemOutcome> _createRecurringItem(Ref ref, ChatItemDraft item) async {
 }
 
 /// Ghi một khoản vay/nợ ("bạn An nợ tôi 700k" = mình cho vay); hoàn tác xóa khoản đó.
+/// Chuyển tiền giữa hai ví CỦA người dùng theo tên ví trong câu; mỗi đầu phải khớp đúng một ví, không thì báo lý do (không đoán). Hoàn tác xóa giao dịch chuyển.
+Future<ItemOutcome> _createTransferItem(Ref ref, ChatItemDraft item) async {
+  final picked = pickWallets(await ref.read(accountsRepositoryProvider).getAccounts(), item.name ?? '', item.targetName ?? '');
+  if (picked.problem != null) throw StateError(picked.problem!);
+  final from = picked.from!, to = picked.to!;
+  final repository = ref.read(transactionRepositoryProvider);
+  final moved = await repository.transferInternal(
+    amountCents: item.amountCents,
+    fromAccountId: from.id,
+    toAccountId: to.id,
+    description: 'Chuyển từ ${from.name} sang ${to.name}',
+    date: DateTime.now(),
+  );
+  return ItemOutcome(
+    'Đã chuyển ${formatVnd(item.amountCents)} từ ${from.name} sang ${to.name}.',
+    () => repository.deleteTransaction(moved.id),
+  );
+}
+
+/// Sửa một giao dịch đã ghi qua `PATCH /transactions/{id}`, giữ nguyên mọi trường khác.
+Future<void> _patchTransaction(TransactionRepository repository, TransactionEntity t, {BigInt? amountCents, String? categoryId}) => repository.updateDraft(
+      id: t.id,
+      accountId: t.accountId,
+      categoryId: categoryId ?? t.categoryId,
+      amountCents: amountCents ?? t.amountCents,
+      type: t.type,
+      date: t.date,
+      merchantName: t.merchantName,
+      description: t.description,
+    );
+
+DateTime _endOfDay(DateTime day) => DateTime(day.year, day.month, day.day, 23, 59, 59);
+
 Future<ItemOutcome> _createLoanItem(Ref ref, ChatItemDraft item) async {
   final who = item.counterparty;
   if (who == null || who.isEmpty) throw StateError('Thiếu tên người trong khoản vay nợ.');
@@ -540,12 +598,6 @@ Future<ItemOutcome> _createLoanItem(Ref ref, ChatItemDraft item) async {
 }
 
 /// Khớp tên không phân biệt hoa thường và dấu; một tên chứa tên kia cũng khớp ("Netflix" với "Gói Netflix").
-bool _nameMatches(String candidate, String said) {
-  final a = _foldName(candidate);
-  final b = _foldName(said);
-  return b.isNotEmpty && a.isNotEmpty && (a == b || a.contains(b) || b.contains(a));
-}
-
 /// Các mục đã có của CHÍNH người dùng khớp tên trong câu sửa/xóa: ngân sách nhóm, khoản định kỳ đang chạy, khoản vay nợ (theo loại câu nói; `any` thì tìm cả ba).
 Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
   final said = op.name ?? '';
@@ -562,7 +614,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
     final categories = await ref.read(allCategoriesProvider.future);
     final slugId = op.categorySlug == null ? null : categories.where((c) => c.slug == op.categorySlug).firstOrNull?.id;
     for (final b in budgets) {
-      if (_nameMatches(b.category, said) || (slugId != null && b.categoryId == slugId)) {
+      if (nameMatches(b.category, said) || (slugId != null && b.categoryId == slugId)) {
         found.add(
           NamedItem(
             kind: ChatItemDraft.budget,
@@ -579,12 +631,99 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
     }
   }
 
+  if (op.kind == ChatItemDraft.goal) {
+    final planning = ref.read(planningControllerProvider.notifier);
+    var goals = ref.read(planningControllerProvider).valueOrNull?.savingsGoals ?? const [];
+    if (goals.isEmpty) {
+      await planning.loadPlanningData(silent: true);
+      goals = ref.read(planningControllerProvider).valueOrNull?.savingsGoals ?? const [];
+    }
+    for (final g in goals.where((g) => !g.isCancelled && !g.isDraft && !g.isCompleted)) {
+      if (!nameMatches(g.title, said)) continue;
+      final label = 'mục tiêu "${g.title}"';
+      found.add(
+        NamedItem(
+          kind: ChatItemDraft.goal,
+          label: label,
+          amountCents: g.targetAmountCents,
+          update: (cents) async {
+            await planning.updateGoal(id: g.id, name: g.title, targetCents: cents, deadline: g.targetDate);
+            return 'Đã đổi $label thành ${formatVnd(cents)}.';
+          },
+          delete: () => planning.cancelGoal(g.id),
+          actions: {
+            // Góp tiền không có API gỡ: thẻ hỏi xác nhận trước (xem _confirmFirst)
+            'contribute_named': (op) async {
+              await planning.contributeToGoal(g.id, op.amountCents);
+              return (summary: 'Đã góp ${formatVnd(op.amountCents)} vào $label.', undo: null);
+            },
+            'reschedule_named': (op) async {
+              final due = op.deadline;
+              if (due == null) throw StateError('Mình chưa rõ hạn mới của $label.');
+              await planning.updateGoal(id: g.id, name: g.title, targetCents: g.targetAmountCents, deadline: _endOfDay(due));
+              return (
+                summary: 'Đã dời hạn $label tới ${DateFormat('dd/MM/yyyy').format(due)}.',
+                undo: () => planning.updateGoal(id: g.id, name: g.title, targetCents: g.targetAmountCents, deadline: g.targetDate),
+              );
+            },
+          },
+        ),
+      );
+    }
+  }
+
+  if (op.kind == ChatItemDraft.transaction && op.dateFrom != null && op.dateTo != null) {
+    final repository = ref.read(transactionRepositoryProvider);
+    final day = DateFormat('dd/MM');
+    // ponytail: một trang 100 giao dịch trong khoảng ngày; khoảng dài hơn thế hiếm, cần thì phân trang
+    final page = await repository.getTransactions(fromDate: op.dateFrom, toDate: _endOfDay(op.dateTo!), limit: 100);
+    for (final t in matchTransactions(page.items, said)) {
+      final what = t.description.isNotEmpty ? t.description : (t.merchantName ?? 'giao dịch');
+      final label = 'giao dịch "$what" ${formatVnd(t.amountCents)} ngày ${day.format(t.date)}';
+      found.add(
+        NamedItem(
+          kind: ChatItemDraft.transaction,
+          label: label,
+          amountCents: t.amountCents,
+          update: (cents) async {
+            await _patchTransaction(repository, t, amountCents: cents);
+            return 'Đã sửa giao dịch "$what" thành ${formatVnd(cents)}.';
+          },
+          delete: () => repository.deleteTransaction(t.id),
+          actions: {
+            'recategorize_named': (op) async {
+              final categories = await ref.read(allCategoriesProvider.future);
+              final category = categories.where((c) => c.slug == op.categorySlug).firstOrNull;
+              if (category == null) throw StateError('Bạn chưa có nhóm này (hoặc đã ẩn), hãy bật lại nhóm rồi thử lại.');
+              await _patchTransaction(repository, t, categoryId: category.id);
+              return (summary: 'Đã chuyển giao dịch "$what" sang nhóm ${category.name}.', undo: () => _patchTransaction(repository, t));
+            },
+          },
+        ),
+      );
+    }
+  }
+
   if (all || op.kind == ChatItemDraft.recurring) {
     final repository = ref.read(recurringItemsRepositoryProvider);
-    for (final r in await repository.getItems(status: RecurringStatus.active)) {
-      if (_nameMatches(r.name, said)) {
+    final resuming = op.operation == 'resume_named';
+    for (final r in await repository.getItems(status: resuming ? RecurringStatus.paused : RecurringStatus.active)) {
+      if (nameMatches(r.name, said)) {
+        Future<NamedDone> toggle(bool pause) async {
+          await (pause ? repository.pause(r.id) : repository.resume(r.id));
+          ref.invalidate(recurringItemsControllerProvider);
+          return (
+            summary: pause ? 'Đã tạm dừng khoản định kỳ "${r.name}".' : 'Đã bật lại khoản định kỳ "${r.name}".',
+            undo: () async {
+              await (pause ? repository.resume(r.id) : repository.pause(r.id));
+              ref.invalidate(recurringItemsControllerProvider);
+            },
+          );
+        }
+
         found.add(
           NamedItem(
+            actions: {'pause_named': (_) => toggle(true), 'resume_named': (_) => toggle(false)},
             kind: ChatItemDraft.recurring,
             label: 'khoản định kỳ "${r.name}" ${formatVnd(r.amountCents)} ${r.cadence.label.toLowerCase()}',
             amountCents: r.amountCents,
@@ -606,7 +745,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
   if (all || op.kind == ChatItemDraft.loan) {
     final repository = ref.read(loansRepositoryProvider);
     for (final l in await repository.getLoans()) {
-      if (_nameMatches(l.counterparty, said) || _nameMatches(l.title, said)) {
+      if (nameMatches(l.counterparty, said) || nameMatches(l.title, said)) {
         found.add(
           NamedItem(
             kind: ChatItemDraft.loan,
@@ -734,14 +873,17 @@ class AssistantController extends StateNotifier<AssistantState> {
   /// Hủy mục tiêu vừa tạo (nút "Hoàn tác"); null = không hoàn tác được
   final Future<void> Function(String goalId)? deleteGoal;
 
+  /// Mở màn khoản vay [loanId] để người dùng ghi trả nợ (thẻ `repay_loan` của agent); null = thẻ không áp dụng được
+  final void Function(String loanId)? openLoan;
+
   /// Đổi hạn một mục tiêu đã có sang [deadline] (thẻ `change_goal_deadline` của agent); null = thẻ không áp dụng được
-  final Future<void> Function(String goalId, DateTime deadline)? changeGoalDeadline;
+  final Future<ActionUndo?> Function(String goalId, DateTime deadline)? changeGoalDeadline;
 
   /// Câu lệnh đặt mục tiêu ĐỦ số tiền và hạn thì tạo ngay rồi tư vấn khả thi (người dùng đã ra lệnh rõ, hoàn tác được); thiếu một trong hai thì vẫn hiện thẻ xác nhận để người dùng điền nốt
   final bool autoCreateGoals;
 
   /// Đặt hạn mức tháng của một nhóm (theo slug) khi người dùng bấm thẻ đề xuất của agent; null = thẻ đề xuất không áp dụng được
-  final Future<void> Function(String categorySlug, BigInt limitCents)? setBudgetLimit;
+  final Future<ActionUndo?> Function(String categorySlug, BigInt limitCents)? setBudgetLimit;
 
   /// Tạo ngân sách / khoản định kỳ / khoản vay nợ mà câu chat đã nói đủ thông tin; null = app không tạo được (trả lời hướng dẫn thêm ở tab Kế hoạch)
   final Future<ItemOutcome> Function(ChatItemDraft item, {bool createCategory})? createItem;
@@ -776,7 +918,7 @@ class AssistantController extends StateNotifier<AssistantState> {
 
   /// Tìm trong dữ liệu CỦA NGƯỜI DÙNG các mục khớp tên mà câu "xóa ngân sách ăn uống" / "đổi khoản Netflix thành 300k" nói tới; null = app không tìm được
   final Future<List<NamedItem>> Function(ChatItemDraft op)? findItems;
-  final Map<int, NamedItem> _pendingDelete = {};
+  final Map<int, _PendingConfirm> _pendingConfirm = {};
   final Map<int, Future<void> Function()> _itemUndo = {};
 
   /// Các việc vừa tạo (tối đa [_maxRecentItems]), mới nhất ở cuối; việc mới nhất được gửi kèm mỗi tin chat làm ngữ cảnh
@@ -813,6 +955,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     this.createGoal,
     this.deleteGoal,
     this.changeGoalDeadline,
+    this.openLoan,
     this.autoCreateGoals = true,
     this.setBudgetLimit,
     this.createItem,
@@ -1193,7 +1336,8 @@ class AssistantController extends StateNotifier<AssistantState> {
   /// Việc phía sau nút của một thẻ đề xuất; null nếu app không làm được loại này (thiếu hàm, hoặc loại lạ). Mỗi loại một việc:
   /// đặt hạn mức tháng; mở thẻ mục tiêu để người dùng sửa và xác nhận; kiểm tra lại khoản mua với giá thấp hơn; hẹn nhắc đúng ngày.
   /// Không việc nào tự ghi tiền: thẻ mục tiêu vẫn cần bấm "Tạo mục tiêu", kiểm tra mua chỉ đọc.
-  Future<void> Function()? _actionRunner(AgentSuggestedAction a) {
+  /// Việc trả về cách hoàn tác của chính nó (null = không hoàn tác được); gói kế hoạch dùng nó để gỡ phần đã chạy khi một bước lỗi.
+  Future<ActionUndo?> Function()? _actionRunner(AgentSuggestedAction a) {
     switch (a.kind) {
       case AgentSuggestedAction.setBudgetLimit:
         final setLimit = setBudgetLimit;
@@ -1204,31 +1348,43 @@ class AssistantController extends StateNotifier<AssistantState> {
         return () async {
           final due = a.date!;
           final goal = GoalDraft(
-            name: 'Mục tiêu tiết kiệm',
-            nameIsDefault: true,
+            name: a.name ?? 'Mục tiêu tiết kiệm',
+            nameIsDefault: a.name == null,
             targetCents: a.amountVnd!,
             deadline: DateTime(due.year, due.month, due.day, 23, 59, 59),
           );
           // Người dùng đã bấm nút nên tạo luôn (không bắt xác nhận lần hai); thẻ "Đã tạo" kèm "Hoàn tác" hiện trong chat
           final goalId = await create(goal.name, goal.targetCents, goal.deadline);
           _add(GoalDraftCard(_nextId++, goal, status: GoalCardStatus.created, goalId: goalId));
+          final delete = deleteGoal;
+          return goalId == null || delete == null ? null : () => delete(goalId);
         };
       case AgentSuggestedAction.changeGoalDeadline:
         final change = changeGoalDeadline;
         if (change == null) return null;
         return () async {
           final due = a.date!;
-          await change(a.targetId!, DateTime(due.year, due.month, due.day, 23, 59, 59));
+          return change(a.targetId!, DateTime(due.year, due.month, due.day, 23, 59, 59));
         };
+      case AgentSuggestedAction.repayLoan:
+        final open = openLoan;
+        return open == null
+            ? null
+            : () async {
+                open(a.targetId!);
+                return null;
+              };
       case AgentSuggestedAction.lowerAmountTo:
         return () async {
           final id = _nextId++;
           _add(PurchaseCard(id, PurchaseDraft(amountCents: a.amountVnd!)));
           unawaited(assessPurchase(id));
+          return null;
         };
       case AgentSuggestedAction.waitUntil:
         return () async {
           await repository.schedulePurchaseReminder(a.date!);
+          return null;
         };
       default:
         return null;
@@ -1245,15 +1401,110 @@ class AssistantController extends StateNotifier<AssistantState> {
     if (run == null) return;
     _replace(card.copyWith(applying: index, clearError: true));
     try {
-      await run();
+      final undo = await run();
+      // Hoàn tác riêng cho nút đặt hạn mức và đổi hạn. Nút tạo mục tiêu đã có thẻ "Đã tạo" kèm Hoàn tác trong chat; nút trong gói dùng "Hoàn tác cả gói".
+      if (undo != null && _undoablePerButton.contains(action.kind)) _actionUndo['$messageId:$index'] = undo;
       if (!mounted) return;
       final latest = _agentCard(messageId) ?? card;
-      _replace(latest.copyWith(applied: {...latest.applied, index}, clearApplying: true));
+      // Nút trả nợ chỉ mở màn khoản vay (số tiền nhập ở đó): giữ nút để bấm lại khi quay về
+      final done = action.kind == AgentSuggestedAction.repayLoan ? latest.applied : {...latest.applied, index};
+      _replace(latest.copyWith(applied: done, clearApplying: true));
     } catch (e) {
       if (!mounted) return;
       final latest = _agentCard(messageId) ?? card;
       _replace(latest.copyWith(clearApplying: true, error: e is StateError ? e.message : errorMessage(e)));
     }
+  }
+
+  /// Loại nút lẻ có Hoàn tác ngay trên thẻ agent.
+  static const _undoablePerButton = {AgentSuggestedAction.setBudgetLimit, AgentSuggestedAction.changeGoalDeadline};
+
+  /// Cách hoàn tác của từng nút lẻ đã áp dụng, khóa `messageId:index`.
+  final Map<String, ActionUndo> _actionUndo = {};
+
+  /// Nút [index] đã áp dụng lẻ và còn hoàn tác được.
+  bool canUndoAction(AgentCard card, int index) => card.applied.contains(index) && _actionUndo.containsKey('${card.id}:$index');
+
+  /// "Hoàn tác" một nút lẻ: trả lại như trước khi bấm rồi mở lại nút. Lỗi thì giữ trạng thái đã áp dụng kèm lý do để bấm lại.
+  Future<void> undoAgentAction(int messageId, int index) async {
+    final card = _agentCard(messageId);
+    final undo = _actionUndo['$messageId:$index'];
+    if (card == null || undo == null || card.applying != null || !card.applied.contains(index)) return;
+    try {
+      await undo();
+    } catch (e) {
+      if (mounted) _replace(card.copyWith(error: e is StateError ? e.message : errorMessage(e)));
+      return;
+    }
+    _actionUndo.remove('$messageId:$index');
+    onDataChanged?.call();
+    if (!mounted) return;
+    final latest = _agentCard(messageId) ?? card;
+    _replace(latest.copyWith(applied: latest.applied.difference({index}), clearError: true));
+  }
+
+  /// Cách hoàn tác của từng gói đã áp dụng, khóa `messageId:bundleIndex`, theo thứ tự đã chạy.
+  final Map<String, List<ActionUndo>> _bundleUndo = {};
+
+  /// Gói [bundleIndex] của thẻ bấm được: mọi chỉ số nằm trong danh sách nút, mỗi nút áp dụng được và chưa bấm, app làm được loại đó. Không thì chỉ còn các nút lẻ.
+  bool bundleAvailable(AgentCard card, int bundleIndex) {
+    final bundles = card.answer.bundles;
+    if (bundleIndex < 0 || bundleIndex >= bundles.length || card.appliedBundles.contains(bundleIndex)) return false;
+    final actions = card.answer.suggestedActions;
+    final indexes = bundles[bundleIndex].actionIndexes;
+    return indexes.length >= 2 &&
+        indexes.every((i) => i >= 0 && i < actions.length && !card.applied.contains(i) && actions[i].canApply && _actionRunner(actions[i]) != null);
+  }
+
+  /// Bấm "Áp dụng cả kế hoạch": chạy từng nút theo thứ tự; một nút lỗi thì hoàn tác các nút đã chạy (thứ tự ngược) và báo lý do, không đánh dấu gì.
+  Future<void> applyAgentBundle(int messageId, int bundleIndex) async {
+    final card = _agentCard(messageId);
+    if (card == null || card.applying != null || !bundleAvailable(card, bundleIndex)) return;
+    final indexes = card.answer.bundles[bundleIndex].actionIndexes;
+    _replace(card.copyWith(applying: indexes.first, clearError: true));
+    final done = <ActionUndo>[];
+    try {
+      for (final i in indexes) {
+        final undo = await _actionRunner(card.answer.suggestedActions[i])!();
+        if (undo != null) done.add(undo);
+      }
+    } catch (e) {
+      for (final undo in done.reversed) {
+        try {
+          await undo();
+        } catch (_) {} // gỡ tiếp phần còn lại; lỗi chính mới là điều người dùng cần biết
+      }
+      if (!mounted) return;
+      final latest = _agentCard(messageId) ?? card;
+      _replace(latest.copyWith(clearApplying: true, error: e is StateError ? e.message : errorMessage(e)));
+      return;
+    }
+    _bundleUndo['$messageId:$bundleIndex'] = done;
+    onDataChanged?.call();
+    if (!mounted) return;
+    final latest = _agentCard(messageId) ?? card;
+    _replace(latest.copyWith(applied: {...latest.applied, ...indexes}, appliedBundles: {...latest.appliedBundles, bundleIndex}, clearApplying: true));
+  }
+
+  /// "Hoàn tác cả gói": gỡ các việc của gói theo thứ tự ngược rồi mở lại các nút.
+  Future<void> undoAgentBundle(int messageId, int bundleIndex) async {
+    final card = _agentCard(messageId);
+    final undos = _bundleUndo['$messageId:$bundleIndex'];
+    if (card == null || undos == null || !card.appliedBundles.contains(bundleIndex)) return;
+    try {
+      for (final undo in undos.reversed) {
+        await undo();
+      }
+    } catch (e) {
+      if (mounted) _replace(card.copyWith(error: e is StateError ? e.message : errorMessage(e)));
+      return;
+    }
+    _bundleUndo.remove('$messageId:$bundleIndex');
+    onDataChanged?.call();
+    if (!mounted) return;
+    final latest = _agentCard(messageId) ?? card;
+    final indexes = card.answer.bundles[bundleIndex].actionIndexes.toSet();
+    _replace(latest.copyWith(applied: latest.applied.difference(indexes), appliedBundles: latest.appliedBundles.difference({bundleIndex}), clearError: true));
   }
 
   void _replace(ChatMessage updated) {
@@ -1444,7 +1695,9 @@ class AssistantController extends StateNotifier<AssistantState> {
             await _presentItem(reply.item!);
           case 'repay':
             _askRepay(reply.item!);
-          case 'update_named' || 'delete_named':
+          case 'transfer':
+            await _presentItem(reply.item!);
+          case 'update_named' || 'delete_named' || 'contribute_named' || 'reschedule_named' || 'pause_named' || 'resume_named' || 'recategorize_named':
             await _applyNamed(reply.item!);
           default:
             await _applyItemOperation(reply.item!);
@@ -1537,7 +1790,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     try {
       final found = await finder(op);
       if (found.isEmpty) {
-        _add(AssistantText(_nextId++, 'Mình không thấy mục nào tên "$said" trong ngân sách, khoản định kỳ hay khoản vay nợ của bạn.'));
+        _add(AssistantText(_nextId++, _notFound(op)));
         return;
       }
       if (found.length > 1) {
@@ -1547,8 +1800,32 @@ class AssistantController extends StateNotifier<AssistantState> {
       final item = found.single;
       final id = _nextId++;
       if (op.operation == 'delete_named') {
-        _pendingDelete[id] = item;
+        _pendingConfirm[id] = (
+          run: () async {
+            await item.delete();
+            return 'Đã xóa ${item.label}.';
+          },
+          declined: 'Mình không xóa gì cả.',
+        );
         _add(ItemCard(id, op, status: ItemCardStatus.needsConfirm, question: 'Xóa ${item.label}?'));
+        return;
+      }
+      if (op.operation != 'update_named') {
+        final action = item.actions[op.operation];
+        if (action == null) {
+          _add(AssistantText(_nextId++, 'Việc này với ${item.label} mình chưa làm được từ chat. Bạn làm giúp mình trong app nhé.'));
+          return;
+        }
+        if (_confirmFirst.contains(op.operation)) {
+          _pendingConfirm[id] = (run: () async => (await action(op)).summary, declined: 'Mình không làm gì cả.');
+          _add(ItemCard(id, op, status: ItemCardStatus.needsConfirm, question: 'Góp ${formatVnd(op.amountCents)} vào ${item.label}?'));
+          return;
+        }
+        final done = await action(op);
+        final undo = done.undo;
+        if (undo != null) _itemUndo[id] = undo;
+        _add(ItemCard(id, op, status: ItemCardStatus.created, summary: done.summary));
+        onDataChanged?.call();
         return;
       }
       final update = item.update;
@@ -1566,6 +1843,20 @@ class AssistantController extends StateNotifier<AssistantState> {
     } catch (e) {
       _add(AssistantText(_nextId++, 'Chưa làm được: ${e is StateError ? e.message : errorMessage(e)}'));
     }
+  }
+
+  /// Câu "không thấy" theo đúng loại mục người dùng nói.
+  String _notFound(ChatItemDraft op) {
+    final said = op.name ?? '';
+    String day(DateTime d) => DateFormat('dd/MM').format(d);
+    return switch (op.kind) {
+      ChatItemDraft.goal => 'Mình không thấy mục tiêu nào tên "$said" đang hoạt động.',
+      ChatItemDraft.transaction => op.dateFrom != null && op.dateTo != null
+          ? 'Mình không thấy giao dịch nào tên "$said" từ ${day(op.dateFrom!)} đến ${day(op.dateTo!)}.'
+          : 'Mình không thấy giao dịch nào tên "$said".',
+      ChatItemDraft.recurring when op.operation == 'pause_named' || op.operation == 'resume_named' => 'Mình không thấy khoản định kỳ nào tên "$said".',
+      _ => 'Mình không thấy mục nào tên "$said" trong ngân sách, khoản định kỳ hay khoản vay nợ của bạn.',
+    };
   }
 
   /// Câu trả nợ khớp một khoản vay có sẵn: hỏi xác nhận trước khi ghi (lần trả không hoàn tác được và ghi cả giao dịch ví).
@@ -1590,15 +1881,15 @@ class AssistantController extends StateNotifier<AssistantState> {
   Future<void> confirmRepayment(int messageId) async {
     final card = state.messages.whereType<ItemCard>().where((m) => m.id == messageId).firstOrNull;
     final repay = repayLoan;
-    final pendingDelete = _pendingDelete[messageId];
-    if (card == null || card.status != ItemCardStatus.needsConfirm || (repay == null && pendingDelete == null)) return;
+    final pending = _pendingConfirm[messageId];
+    if (card == null || card.status != ItemCardStatus.needsConfirm || (repay == null && pending == null)) return;
     _replace(card.copyWith(status: ItemCardStatus.saving));
-    if (pendingDelete != null) {
+    if (pending != null) {
       try {
-        await pendingDelete.delete();
-        _pendingDelete.remove(messageId);
+        final summary = await pending.run();
+        _pendingConfirm.remove(messageId);
         if (!mounted) return;
-        _replace(card.copyWith(status: ItemCardStatus.undone, summary: 'Đã xóa ${pendingDelete.label}.'));
+        _replace(card.copyWith(status: ItemCardStatus.undone, summary: summary));
         onDataChanged?.call();
       } catch (e) {
         if (mounted) _replace(card.copyWith(status: ItemCardStatus.needsConfirm, error: e is StateError ? e.message : errorMessage(e)));
@@ -1618,8 +1909,8 @@ class AssistantController extends StateNotifier<AssistantState> {
   void declineRepayment(int messageId) {
     final card = state.messages.whereType<ItemCard>().where((m) => m.id == messageId).firstOrNull;
     if (card != null && card.status == ItemCardStatus.needsConfirm) {
-      final isDelete = _pendingDelete.remove(messageId) != null;
-      _replace(card.copyWith(status: ItemCardStatus.declined, summary: isDelete ? 'Mình không xóa gì cả.' : 'Mình không ghi lần trả này.'));
+      final pending = _pendingConfirm.remove(messageId);
+      _replace(card.copyWith(status: ItemCardStatus.declined, summary: pending?.declined ?? 'Mình không ghi lần trả này.'));
     }
   }
 

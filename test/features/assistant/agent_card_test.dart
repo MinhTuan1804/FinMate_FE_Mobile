@@ -103,12 +103,17 @@ void main() {
   late List<(String, BigInt)> limits;
   late List<(String, BigInt, DateTime?)> createdGoals;
   late List<(String, DateTime)> changedDeadlines;
+  late List<String> openedLoans;
+  late List<String> undoLog;
   Object? limitFails;
   Object? changeFails;
+  var undoFails = false;
 
   AssistantController controller(_Repo repo, {bool withLimit = true}) => AssistantController(
         repository: repo,
         retryEvery: null,
+        openLoan: openedLoans.add,
+        deleteGoal: (id) async => undoLog.add('deleteGoal:$id'),
         createGoal: (name, target, deadline) async {
           createdGoals.add((name, target, deadline));
           return 'goal-${createdGoals.length}';
@@ -116,11 +121,16 @@ void main() {
         changeGoalDeadline: (id, deadline) async {
           if (changeFails != null) throw changeFails!;
           changedDeadlines.add((id, deadline));
+          return () async => undoLog.add('deadline:$id');
         },
         setBudgetLimit: withLimit
             ? (slug, cents) async {
                 if (limitFails != null) throw limitFails!;
                 limits.add((slug, cents));
+                return () async {
+                  if (undoFails) throw StateError('không hoàn tác được');
+                  undoLog.add('limit:$slug');
+                };
               }
             : null,
       );
@@ -129,8 +139,11 @@ void main() {
     limits = [];
     createdGoals = [];
     changedDeadlines = [];
+    openedLoans = [];
+    undoLog = [];
     limitFails = null;
     changeFails = null;
+    undoFails = false;
   });
 
   group('đọc phản hồi', () {
@@ -667,6 +680,11 @@ void main() {
 
       await pumpConfirm('repay', 'Bạn An trả bạn 500.000 ₫. Ghi lần trả này?');
       expect(find.widgetWithText(FilledButton, 'Ghi lần trả'), findsOneWidget);
+
+      // thử trên điện thoại 03/12: thẻ góp tiền vào mục tiêu từng hiện nút "Ghi lần trả"
+      await pumpConfirm('contribute_named', 'Góp 500.000 ₫ vào mục tiêu "Mua laptop"?');
+      expect(find.widgetWithText(FilledButton, 'Góp'), findsOneWidget);
+      expect(find.text('Ghi lần trả'), findsNothing);
     });
 
     testWidgets('không có câu trả lời (từ chối, hỏi lại, thiếu dữ liệu): chỉ hiện lời nhắn của backend', (tester) async {
@@ -677,6 +695,229 @@ void main() {
         expect(find.byKey(const ValueKey('agent-verdict')), findsNothing);
         expect(find.byKey(const ValueKey('agent-why')), findsNothing);
       }
+    });
+  });
+
+  group('thẻ có tên mục tiêu và thẻ trả nợ', () {
+    Future<(AssistantController, int)> asked(List<Map<String, dynamic>> actions) async {
+      final c = controller(_Repo({..._answeredJson, 'suggestedActions': actions}));
+      await c.send('Tôi đủ sống mấy tháng nếu mất việc?');
+      return (c, c.state.messages.whereType<AgentCard>().single.id);
+    }
+
+    test('create_goal có name thì tạo mục tiêu đúng tên', () async {
+      final (c, id) = await asked([
+        {'kind': 'create_goal', 'title': 'Tạo quỹ khẩn cấp', 'amountVnd': 30000000, 'date': '2027-12-03', 'name': 'Quỹ khẩn cấp'},
+      ]);
+
+      await c.applyAgentAction(id, 0);
+
+      expect(createdGoals.single.$1, 'Quỹ khẩn cấp');
+    });
+
+    test('create_goal không name giữ tên mặc định', () async {
+      final (c, id) = await asked([
+        {'kind': 'create_goal', 'title': 'Tạo mục tiêu', 'amountVnd': 30000000, 'date': '2027-12-03'},
+      ]);
+
+      await c.applyAgentAction(id, 0);
+
+      expect(createdGoals.single.$1, 'Mục tiêu tiết kiệm');
+    });
+
+    test('repay_loan mở đúng khoản vay và nút vẫn bấm lại được', () async {
+      final (c, id) = await asked([
+        {'kind': 'repay_loan', 'title': 'Ghi trả khoản nợ còn 1.000.000 đ', 'amountVnd': 1000000, 'targetId': 'loan-7'},
+      ]);
+
+      await c.applyAgentAction(id, 0);
+
+      expect(openedLoans, ['loan-7']);
+      expect(c.state.messages.whereType<AgentCard>().single.applied, isEmpty);
+    });
+  });
+
+  group('gói kế hoạch', () {
+    Map<String, dynamic> planJson(List<int> indexes) => {
+          ..._answeredJson,
+          'suggestedActions': [
+            {'kind': 'create_goal', 'title': 'Tạo mục tiêu 3 năm', 'amountVnd': 600000000, 'date': '2029-12-03'},
+            {'kind': 'set_budget_limit', 'title': 'Đặt hạn mức Ăn uống', 'amountVnd': 2700000, 'categorySlug': 'food', 'categoryName': 'Ăn uống'},
+          ],
+          'bundles': [
+            {'title': 'Áp dụng cả kế hoạch: tạo mục tiêu và đặt hạn mức', 'actionIndexes': indexes},
+          ],
+        };
+
+    Future<(AssistantController, int)> asked(List<int> indexes) async {
+      final c = controller(_Repo(planJson(indexes)));
+      await c.send('Mua xe 600 triệu trong 3 năm được không?');
+      return (c, c.state.messages.whereType<AgentCard>().single.id);
+    }
+
+    AgentCard card(AssistantController c) => c.state.messages.whereType<AgentCard>().single;
+
+    test('đọc gói từ phản hồi', () {
+      final a = AgentAnswer.fromJson(planJson([0, 1]));
+
+      expect(a.bundles.single.title, 'Áp dụng cả kế hoạch: tạo mục tiêu và đặt hạn mức');
+      expect(a.bundles.single.actionIndexes, [0, 1]);
+      expect(AgentAnswer.fromJson(_answeredJson).bundles, isEmpty);
+    });
+
+    test('gói chạy lần lượt và đánh dấu mọi nút đã áp dụng', () async {
+      final (c, id) = await asked([0, 1]);
+      expect(c.bundleAvailable(card(c), 0), isTrue);
+
+      await c.applyAgentBundle(id, 0);
+
+      expect(createdGoals, hasLength(1));
+      expect(limits, [('food', BigInt.from(2700000))]);
+      expect(card(c).applied, {0, 1});
+      expect(card(c).appliedBundles, {0});
+    });
+
+    test('bước 2 lỗi thì hoàn tác bước 1, báo lý do, không nút nào bị đánh dấu', () async {
+      final (c, id) = await asked([0, 1]);
+      limitFails = StateError('Bạn chưa có nhóm này');
+
+      await c.applyAgentBundle(id, 0);
+
+      expect(undoLog, ['deleteGoal:goal-1']);
+      expect(card(c).applied, isEmpty);
+      expect(card(c).appliedBundles, isEmpty);
+      expect(card(c).error, contains('Bạn chưa có nhóm này'));
+    });
+
+    test('hoàn tác cả gói chạy ngược thứ tự', () async {
+      final (c, id) = await asked([0, 1]);
+      await c.applyAgentBundle(id, 0);
+
+      await c.undoAgentBundle(id, 0);
+
+      expect(undoLog, ['limit:food', 'deleteGoal:goal-1']);
+      expect(card(c).applied, isEmpty);
+      expect(card(c).appliedBundles, isEmpty);
+    });
+
+    test('chỉ số ngoài danh sách thì không có nút gói; nút lẻ vẫn bấm được', () async {
+      final (c, id) = await asked([0, 5]);
+
+      expect(c.bundleAvailable(card(c), 0), isFalse);
+      await c.applyAgentBundle(id, 0);
+      expect(createdGoals, isEmpty);
+      await c.applyAgentAction(id, 1);
+      expect(limits, hasLength(1));
+    });
+
+    test('một nút của gói đã bấm lẻ thì không còn nút gói', () async {
+      final (c, id) = await asked([0, 1]);
+      await c.applyAgentAction(id, 0);
+
+      expect(c.bundleAvailable(card(c), 0), isFalse);
+    });
+  });
+
+  group('Hoàn tác nút lẻ', () {
+    final actions = [
+      {'kind': 'set_budget_limit', 'title': 'Đặt hạn mức Ăn uống', 'amountVnd': 2700000, 'categorySlug': 'food', 'categoryName': 'Ăn uống'},
+      {'kind': 'change_goal_deadline', 'title': 'Kéo dài thành 3 năm', 'amountVnd': 1000000, 'date': '2029-12-03', 'targetId': 'goal-9'},
+      {'kind': 'create_goal', 'title': 'Tạo mục tiêu', 'amountVnd': 600000000, 'date': '2029-12-03'},
+    ];
+
+    Future<(AssistantController, int)> asked() async {
+      final c = controller(_Repo({..._answeredJson, 'suggestedActions': actions}));
+      await c.send('Mua xe 600 triệu trong 3 năm được không?');
+      return (c, c.state.messages.whereType<AgentCard>().single.id);
+    }
+
+    AgentCard card(AssistantController c) => c.state.messages.whereType<AgentCard>().single;
+
+    test('đặt hạn mức xong có thể hoàn tác: trả hạn mức cũ, nút Đặt hạn mức bấm lại được', () async {
+      final (c, id) = await asked();
+      expect(c.canUndoAction(card(c), 0), isFalse);
+
+      await c.applyAgentAction(id, 0);
+      expect(c.canUndoAction(card(c), 0), isTrue);
+
+      await c.undoAgentAction(id, 0);
+      expect(undoLog, ['limit:food']);
+      expect(card(c).applied, isEmpty);
+      expect(c.canUndoAction(card(c), 0), isFalse);
+
+      await c.applyAgentAction(id, 0);
+      expect(limits, hasLength(2));
+    });
+
+    test('đổi hạn xong có thể hoàn tác', () async {
+      final (c, id) = await asked();
+      await c.applyAgentAction(id, 1);
+
+      await c.undoAgentAction(id, 1);
+
+      expect(undoLog, ['deadline:goal-9']);
+      expect(card(c).applied, isEmpty);
+    });
+
+    test('tạo mục tiêu chỉ có Hoàn tác trên thẻ mục tiêu riêng, không nhân đôi nút trên thẻ agent', () async {
+      final (c, id) = await asked();
+      await c.applyAgentAction(id, 2);
+
+      expect(c.canUndoAction(card(c), 2), isFalse);
+    });
+
+    test('hoàn tác lỗi thì giữ trạng thái đã áp dụng và báo lý do', () async {
+      final (c, id) = await asked();
+      await c.applyAgentAction(id, 0);
+      undoFails = true;
+
+      await c.undoAgentAction(id, 0);
+
+      expect(card(c).applied, {0});
+      expect(card(c).error, contains('không hoàn tác được'));
+      expect(c.canUndoAction(card(c), 0), isTrue);
+    });
+
+    testWidgets('trên màn hình: bấm Đặt hạn mức thì hiện "Hoàn tác"; bấm Hoàn tác thì nút Đặt hạn mức hiện lại', (tester) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (c, _) = await asked();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [assistantControllerProvider.overrideWith((ref) => c)],
+        child: Consumer(builder: (context, ref, _) {
+          final card = ref.watch(assistantControllerProvider).messages.whereType<AgentCard>().single;
+          return MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AgentCardView(card: card))));
+        }),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('agent-action-undo-0')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('agent-action-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã đặt'), findsOneWidget);
+      expect(find.byKey(const ValueKey('agent-action-undo-0')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('agent-action-undo-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã đặt'), findsNothing);
+      expect(find.byKey(const ValueKey('agent-action-0')), findsOneWidget);
+    });
+
+    test('nút trong gói không có Hoàn tác lẻ (đã có Hoàn tác cả gói)', () async {
+      final c = controller(_Repo({
+        ..._answeredJson,
+        'suggestedActions': actions.take(2).toList(),
+        'bundles': [
+          {'title': 'Gói', 'actionIndexes': [0, 1]},
+        ],
+      }));
+      await c.send('Mua xe 600 triệu trong 3 năm được không?');
+      final id = c.state.messages.whereType<AgentCard>().single.id;
+
+      await c.applyAgentBundle(id, 0);
+
+      expect(c.canUndoAction(card(c), 0), isFalse);
     });
   });
 }

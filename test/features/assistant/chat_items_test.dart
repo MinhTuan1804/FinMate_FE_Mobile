@@ -366,4 +366,130 @@ void main() {
 
     expect(repo.sent, ['gia hạn Claude Pro 600k', 'tháng này mình tiêu bao nhiêu?', 'hằng tháng']);
   });
+
+  group('lệnh trên mục tiêu, khoản định kỳ, ví và giao dịch (plan 2026-12-03)', () {
+    late List<String> log;
+
+    NamedItem goal(String label) => NamedItem(
+          kind: 'goal',
+          label: label,
+          amountCents: BigInt.from(50000000),
+          delete: () async => log.add('cancel'),
+          actions: {
+            'contribute_named': (op) async {
+              log.add('contribute:${op.amountCents}');
+              return (summary: 'Đã góp vào $label.', undo: null);
+            },
+            'reschedule_named': (op) async {
+              log.add('reschedule:${op.deadline}');
+              return (summary: 'Đã dời hạn $label.', undo: () async => log.add('reschedule:back'));
+            },
+          },
+        );
+
+    NamedItem recurring(String label) => NamedItem(
+          kind: 'recurring',
+          label: label,
+          amountCents: BigInt.from(200000),
+          delete: () async => log.add('delete'),
+          actions: {
+            'pause_named': (op) async {
+              log.add('pause');
+              return (summary: 'Đã tạm dừng $label.', undo: () async => log.add('resume'));
+            },
+          },
+        );
+
+    Map<String, dynamic> reply(String kind, String operation, {int cents = 0, String name = 'Mua xe', Map<String, dynamic> extra = const {}}) => {
+          'action': 'item',
+          'intent': 'create_item',
+          'item': {'kind': kind, 'amountCents': cents, 'name': name, 'operation': operation, ...extra},
+        };
+
+    setUp(() => log = []);
+
+    test('góp tiền vào mục tiêu: hỏi xác nhận trước, đồng ý mới góp đúng một lần', () async {
+      found = [goal('mục tiêu "Mua xe"')];
+      final c = controller(_Repo([reply('goal', 'contribute_named', cents: 500000)]));
+
+      await c.send('góp 500k vào mục tiêu mua xe');
+      final card = c.state.messages.whereType<ItemCard>().single;
+      expect(card.status, ItemCardStatus.needsConfirm);
+      expect(card.question, allOf(contains('500.000'), contains('Mua xe')));
+      expect(log, isEmpty);
+
+      await c.confirmRepayment(card.id);
+      await c.confirmRepayment(card.id);
+      expect(log, ['contribute:500000']);
+      expect(c.state.messages.whereType<ItemCard>().single.summary, 'Đã góp vào mục tiêu "Mua xe".');
+    });
+
+    test('dời hạn mục tiêu: làm ngay (hạn mới đọc từ JSON), Hoàn tác trả về hạn cũ', () async {
+      found = [goal('mục tiêu "Mua xe"')];
+      final c = controller(_Repo([reply('goal', 'reschedule_named', extra: {'deadline': '2027-12-31'})]));
+
+      await c.send('dời mục tiêu mua xe đến tháng 12 năm 2027');
+      final card = c.state.messages.whereType<ItemCard>().single;
+      expect(card.status, ItemCardStatus.created);
+      expect(log, ['reschedule:${DateTime(2027, 12, 31)}']);
+      await c.undoItem(card.id);
+      expect(log.last, 'reschedule:back');
+    });
+
+    test('tạm dừng khoản định kỳ: làm ngay, Hoàn tác bật lại', () async {
+      found = [recurring('khoản định kỳ "Netflix"')];
+      final c = controller(_Repo([reply('recurring', 'pause_named', name: 'Netflix')]));
+
+      await c.send('tạm dừng khoản Netflix');
+      await c.undoItem(c.state.messages.whereType<ItemCard>().single.id);
+
+      expect(log, ['pause', 'resume']);
+    });
+
+    test('hai mục tiêu khớp tên thì liệt kê, không làm gì', () async {
+      found = [goal('mục tiêu "Mua xe máy"'), goal('mục tiêu "Mua xe hơi"')];
+      final c = controller(_Repo([reply('goal', 'contribute_named', cents: 500000)]));
+
+      await c.send('góp 500k vào mục tiêu mua xe');
+
+      expect(c.state.messages.whereType<AssistantText>().last.text, allOf(contains('Mua xe máy'), contains('Mua xe hơi')));
+      expect(c.state.messages.whereType<ItemCard>(), isEmpty);
+      expect(log, isEmpty);
+    });
+
+    test('không thấy mục tiêu thì nói đúng loại', () async {
+      found = [];
+      final c = controller(_Repo([reply('goal', 'contribute_named', cents: 500000)]));
+
+      await c.send('góp 500k vào mục tiêu mua xe');
+
+      expect(c.state.messages.whereType<AssistantText>().last.text, contains('không thấy mục tiêu nào tên "Mua xe"'));
+    });
+
+    test('loại việc mục này chưa làm được thì nói rõ, không gọi gì', () async {
+      found = [recurring('khoản định kỳ "Netflix"')];
+      final c = controller(_Repo([reply('recurring', 'resume_named', name: 'Netflix')]));
+
+      await c.send('bật lại khoản Netflix');
+
+      expect(c.state.messages.whereType<AssistantText>().last.text, contains('chưa làm được'));
+      expect(log, isEmpty);
+    });
+
+    test('chuyển giữa hai ví đi qua createItem như các mục khác (có Hoàn tác)', () async {
+      final c = controller(_Repo([reply('transfer', 'transfer', cents: 2000000, name: 'Tiền mặt', extra: {'targetName': 'Vietcombank'})]));
+
+      await c.send('chuyển 2 triệu từ tiền mặt sang Vietcombank');
+
+      expect((created.single.kind, created.single.name, created.single.targetName), ('transfer', 'Tiền mặt', 'Vietcombank'));
+      await c.undoItem(c.state.messages.whereType<ItemCard>().single.id);
+      expect(undone, hasLength(1));
+    });
+
+    test('JSON giao dịch mang khoảng ngày tìm', () {
+      final item = ChatItemDraft.fromJson({'kind': 'transaction', 'amountCents': 60000, 'name': 'Phở', 'operation': 'update_named', 'dateFrom': '2026-12-02', 'dateTo': '2026-12-02'});
+
+      expect((item.dateFrom, item.dateTo), (DateTime(2026, 12, 2), DateTime(2026, 12, 2)));
+    });
+  });
 }

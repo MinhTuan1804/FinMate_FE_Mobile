@@ -1084,7 +1084,11 @@ class ItemCardView extends ConsumerWidget {
                 FilledButton(
                   key: const ValueKey('repay-confirm'),
                   onPressed: () => controller.confirmRepayment(card.id),
-                  child: Text(card.item.operation == 'delete_named' ? 'Xóa' : 'Ghi lần trả'),
+                  child: Text(switch (card.item.operation) {
+                    'delete_named' => 'Xóa',
+                    'contribute_named' => 'Góp',
+                    _ => 'Ghi lần trả',
+                  }),
                 ),
               ],
             ),
@@ -1570,6 +1574,30 @@ class AgentCardView extends ConsumerWidget {
     );
   }
 
+  /// Nút "áp dụng cả kế hoạch" của gói [b]; đã áp dụng thì thành "Hoàn tác cả gói". Gói không bấm được (thiếu nút, đã bấm lẻ) thì không hiện gì.
+  Widget _bundle(WidgetRef ref, int b) {
+    final controller = ref.read(assistantControllerProvider.notifier);
+    final done = card.appliedBundles.contains(b);
+    if (!done && !controller.bundleAvailable(card, b)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: done
+            ? TextButton(
+                key: ValueKey('agent-bundle-undo-$b'),
+                onPressed: () => controller.undoAgentBundle(card.id, b),
+                child: const Text('Hoàn tác cả gói'),
+              )
+            : FilledButton(
+                key: ValueKey('agent-bundle-$b'),
+                onPressed: card.applying != null ? null : () => controller.applyAgentBundle(card.id, b),
+                child: Text(card.answer.bundles[b].title),
+              ),
+      ),
+    );
+  }
+
   Widget _action(
     BuildContext context,
     WidgetRef ref,
@@ -1611,6 +1639,12 @@ class AgentCardView extends ConsumerWidget {
               style: AppTypography.caption(
                 context,
               ).copyWith(color: AppColors.safe),
+            ),
+          if (controller.canUndoAction(card, index))
+            TextButton(
+              key: ValueKey('agent-action-undo-$index'),
+              onPressed: card.applying != null ? null : () => controller.undoAgentAction(card.id, index),
+              child: const Text('Hoàn tác'),
             ),
         ],
       ),
@@ -1743,6 +1777,7 @@ class AgentCardView extends ConsumerWidget {
           ],
           for (var i = 0; i < answer.suggestedActions.length; i++)
             _action(context, ref, i, answer.suggestedActions[i]),
+          for (var b = 0; b < answer.bundles.length; b++) _bundle(ref, b),
           if (card.error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

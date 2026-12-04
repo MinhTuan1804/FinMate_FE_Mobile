@@ -16,6 +16,9 @@ enum DraftKind { expense, transfer }
 
 const _genericReply = 'Mình chưa hiểu phản hồi này. Bạn thử lại nhé.';
 
+/// Lệnh trên mục đã có không cần số tiền (xóa, dời hạn, tạm dừng / bật lại, đổi nhóm): số tiền 0 vẫn hợp lệ.
+const _operationsWithoutAmount = {'delete', 'delete_named', 'reschedule_named', 'pause_named', 'resume_named', 'recategorize_named'};
+
 DateTime? _parseDate(Object? value) =>
     value == null ? null : DateTime.tryParse(value.toString())?.toLocal();
 
@@ -638,6 +641,15 @@ class ChatItemDraft {
   /// Sửa/xóa theo tên mà câu không nói rõ loại: app tìm trong ngân sách, khoản định kỳ và khoản vay nợ
   static const any = 'any';
 
+  /// Mục tiêu tiết kiệm đã có (góp tiền, đổi số tiền, dời hạn, hủy theo tên)
+  static const goal = 'goal';
+
+  /// Giao dịch đã ghi (sửa số tiền, đổi nhóm, xóa theo tên trong khoảng [dateFrom]..[dateTo])
+  static const transaction = 'transaction';
+
+  /// Chuyển tiền giữa hai ví của mình: [name] là ví nguồn, [targetName] là ví đích
+  static const transfer = 'transfer';
+
   /// budget | recurring | loan
   final String kind;
   final BigInt amountCents;
@@ -663,6 +675,12 @@ class ChatItemDraft {
   final BigInt? remainingCents;
   final String? accountId;
 
+  /// transfer: ví đích; transaction: khoảng ngày tìm; goal + reschedule_named: hạn mới
+  final String? targetName;
+  final DateTime? dateFrom;
+  final DateTime? dateTo;
+  final DateTime? deadline;
+
   const ChatItemDraft({
     required this.kind,
     required this.amountCents,
@@ -676,6 +694,10 @@ class ChatItemDraft {
     this.loanId,
     this.remainingCents,
     this.accountId,
+    this.targetName,
+    this.dateFrom,
+    this.dateTo,
+    this.deadline,
   });
 
   ChatItemDraft withAmount(BigInt cents) => ChatItemDraft(
@@ -713,6 +735,10 @@ class ChatItemDraft {
     loanId: json['loanId'] as String?,
     remainingCents: json['remainingCents'] == null ? null : parseCents(json['remainingCents']),
     accountId: json['financialAccountId'] as String?,
+    targetName: json['targetName'] as String?,
+    dateFrom: _parseDate(json['dateFrom']),
+    dateTo: _parseDate(json['dateTo']),
+    deadline: _parseDate(json['deadline']),
   );
 }
 
@@ -822,7 +848,7 @@ class ChatReply {
           final item = json['item'];
           if (item is! Map<String, dynamic>) return generic();
           final draft = ChatItemDraft.fromJson(item);
-          if (draft.kind.isEmpty || (draft.amountCents <= BigInt.zero && draft.operation != 'delete' && draft.operation != 'delete_named')) return generic();
+          if (draft.kind.isEmpty || (draft.amountCents <= BigInt.zero && !_operationsWithoutAmount.contains(draft.operation))) return generic();
           return ChatReply(
             action: ChatAction.item,
             intent: intent,
