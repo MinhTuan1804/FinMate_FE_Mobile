@@ -943,6 +943,12 @@ class PurchaseCheckEntity {
   final PurchasePlanImpactEntity plan;
   final List<PurchaseLineEntity> lines;
 
+  /// Tiền tự do còn lại của tháng (chi an toàn); null khi chưa có số.
+  final BigInt? monthFreeRemainingCents;
+
+  /// Cách chọn kỳ xét: next_income (tới kỳ lương kế tiếp) | user_chosen (mốc người dùng chọn) | default_horizon (cố định, ít nhất 30 ngày).
+  final String? periodBasis;
+
   const PurchaseCheckEntity({
     required this.status,
     required this.verdict,
@@ -955,7 +961,17 @@ class PurchaseCheckEntity {
     required this.budget,
     required this.plan,
     required this.lines,
+    this.monthFreeRemainingCents,
+    this.periodBasis,
   });
+
+  /// Nhãn kỳ xét. `default_horizon` KHÔNG có nghĩa "chưa biết ngày lương": server xét một kỳ cố định ít nhất 30 ngày.
+  String? get periodLabel => switch (periodBasis) {
+        'next_income' => 'Tới kỳ lương kế tiếp',
+        'user_chosen' => 'Theo mốc bạn chọn',
+        'default_horizon' => 'Xét 30 ngày tới',
+        _ => null,
+      };
 
   factory PurchaseCheckEntity.fromJson(Map<String, dynamic> json) => PurchaseCheckEntity(
         status: json['status'] as String,
@@ -969,6 +985,8 @@ class PurchaseCheckEntity {
         budget: PurchaseBudgetImpactEntity.fromJson(json['budget'] as Map<String, dynamic>),
         plan: PurchasePlanImpactEntity.fromJson(json['plan'] as Map<String, dynamic>),
         lines: (json['lines'] as List? ?? const []).map((e) => PurchaseLineEntity.fromJson(e as Map<String, dynamic>)).toList(),
+        monthFreeRemainingCents: json['monthFreeRemainingCents'] == null ? null : parseCents(json['monthFreeRemainingCents']),
+        periodBasis: json['period'] is Map ? (json['period'] as Map)['basis'] as String? : null,
       );
 }
 

@@ -74,8 +74,8 @@ class SavingsGoalEntity {
   }
 
   Color statusColor({DateTime? asOf}) {
-    if (isCompleted) return AppColors.safe;
-    if (isOverdue(asOf: asOf)) return AppColors.danger;
+    if (isCompleted) return AppColors.safeFg;
+    if (isOverdue(asOf: asOf)) return AppColors.dangerFg;
     return AppColors.primary;
   }
 

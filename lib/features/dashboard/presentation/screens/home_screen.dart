@@ -12,6 +12,7 @@ import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/assistant/presentation/widgets/assistant_prompt_bar.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_breakdown_sheet.dart';
 import 'package:finmate/features/safe_spend/presentation/widgets/safe_spend_prompt.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
@@ -327,6 +328,10 @@ class HomeScreen extends ConsumerWidget {
           final prompt = SafeSpendPrompt.of(s);
           return prompt == null ? const SizedBox.shrink() : _safeSpendPromptCard(prompt);
         }
+        // Ngân sách chưa tải xong thì coi như đã có, để khỏi nhắc nhầm trong lúc chờ.
+        final planning = ref.watch(planningControllerProvider).valueOrNull;
+        final hasBudgets = planning == null || planning.overallBudget != null || planning.categoryBudgets.isNotEmpty;
+        final applyPlan = SafeSpendPrompt.applyPlan(s, hasBudgets: hasBudgets);
         final notes = [
           if (safe?.monthRemainingLine case final line?) line,
           if (safe?.limitedByBudget ?? false) 'Theo ngân sách bạn đặt',
@@ -373,6 +378,10 @@ class HomeScreen extends ConsumerWidget {
                         onPressed: () => showSafeSpendBreakdown(context, safe),
                         child: const Text('Xem cách tính'),
                       ),
+                    if (applyPlan != null) ...[
+                      const SizedBox(height: 8),
+                      KeyedSubtree(key: const ValueKey('safe-spend-apply-plan'), child: applyPlan),
+                    ],
                   ],
                 ),
               ),

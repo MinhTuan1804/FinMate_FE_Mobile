@@ -261,7 +261,7 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.backgroundLight,
       fontFamily: fontFamily,
       extensions: const <ThemeExtension<dynamic>>[LiquidGlassTheme.light],
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme.light(
         primary: AppColors.primary, // #111827 Deep Ink Charcoal
         onPrimary: AppColors.surfaceLightElevated,
         secondary: AppColors.secondary, // #7CA9D6 Serene Sky Blue
@@ -443,11 +443,11 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppSpacing.roundedMedium,
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppSpacing.roundedMedium,
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.5),
         ),
         hintStyle: const TextStyle(color: AppColors.textMutedLight, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondaryLight, fontSize: 14),
@@ -466,7 +466,13 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.backgroundDark,
       fontFamily: fontFamily,
       extensions: const <ThemeExtension<dynamic>>[LiquidGlassTheme.dark],
-      colorScheme: const ColorScheme.dark(
+      // Công tắc tối: rãnh tắt và núm tắt phải tách nhau và tách khỏi thẻ (≥3:1).
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? null : const Color(0xFFB4C0D4)),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? null : const Color(0xFF2A3650)),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : const Color(0xFF8A99B1)),
+      ),
+      colorScheme: ColorScheme.dark(
         primary: AppColors.secondary, // #7CA9D6 Serene Sky Blue nổi bật trên nền tối
         onPrimary: AppColors.primary,
         secondary: AppColors.secondary,
@@ -477,7 +483,7 @@ class AppTheme {
         surfaceContainerHighest: AppColors.surfaceDarkElevated,
         onSurfaceVariant: AppColors.textSecondaryDark,
         outline: AppColors.borderDark,
-        error: AppColors.danger,
+        error: const Color(0xFFF87171),
         onError: AppColors.textPrimaryDark,
       ),
       textTheme: baseTextTheme,
@@ -648,11 +654,11 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppSpacing.roundedMedium,
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+          borderSide: BorderSide(color: const Color(0xFFF87171), width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppSpacing.roundedMedium,
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+          borderSide: BorderSide(color: const Color(0xFFF87171), width: 1.5),
         ),
         hintStyle: const TextStyle(color: AppColors.textMutedDark, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),

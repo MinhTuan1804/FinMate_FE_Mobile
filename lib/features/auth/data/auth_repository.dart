@@ -22,7 +22,8 @@ abstract class IAuthRepository {
   Future<UserProfile> updateProfile({required String displayName, int? monthlyIncomeCents});
 
   /// POST /users/me/consents: ghi đồng ý với đúng phiên bản câu chữ app đang hiển thị (server 409 nếu đã khác)
-  Future<UserProfile> acceptConsent(ConsentKind kind);
+  /// [version] là bắt buộc với [ConsentKind.terms]: số phiên bản của văn bản máy chủ mà người dùng vừa đọc.
+  Future<UserProfile> acceptConsent(ConsentKind kind, {int? version});
 
   /// DELETE /users/me/consents/{kind}: rút lại đồng ý AI hoặc đồng ý đóng góp dữ liệu (rút đóng góp thì server xóa dữ liệu đã đóng góp)
   Future<UserProfile> withdrawConsent(ConsentKind kind);
@@ -35,8 +36,12 @@ abstract class IAuthRepository {
   /// POST /auth/change-password: BE thu hồi mọi phiên cũ nên token cục bộ bị xóa theo, người dùng phải đăng nhập lại.
   Future<void> changePassword({required String currentPassword, required String newPassword});
 
-  /// DELETE /auth/account: BE khóa tài khoản ngay và xóa hẳn dữ liệu sau 30 ngày. Token cục bộ bị xóa theo.
-  Future<void> deleteAccount({required String password});
+  /// POST /auth/account/deletion-otp: gửi mã 6 số qua email cho tài khoản không có mật khẩu (chỉ Google).
+  Future<void> requestAccountDeletionOtp();
+
+  /// DELETE /auth/account: BE khóa tài khoản ngay, xóa hẳn dữ liệu vào ngày trả về (`scheduledHardDeleteAt`, theo cấu hình server).
+  /// Xác thực bằng [password] hoặc, với tài khoản chỉ có Google, [otp]. Token cục bộ bị xóa theo.
+  Future<DateTime?> deleteAccount({String? password, String? otp});
   Future<bool> isAuthenticated();
 }
 
@@ -161,10 +166,13 @@ class AuthRepository implements IAuthRepository {
   }
 
   @override
-  Future<UserProfile> acceptConsent(ConsentKind kind) async {
+  Future<UserProfile> acceptConsent(ConsentKind kind, {int? version}) async {
+    // Điều khoản + Chính sách: phiên bản do Admin xuất bản ở máy chủ, nên lấy từ chính văn bản vừa hiển thị (không có số cứng trong app).
+    final sent = kind == ConsentKind.terms ? version : ConsentVersions.of(kind);
+    if (sent == null) throw ArgumentError('Đồng ý Điều khoản cần số phiên bản của văn bản đã hiển thị.');
     final response = await apiClient.post(
       '/api/v1/users/me/consents',
-      data: {'kind': kind.name, 'version': ConsentVersions.of(kind)},
+      data: {'kind': kind.name, 'version': sent},
       fromJsonT: (json) => UserProfile.fromJson(json as Map<String, dynamic>),
     );
     return response.data!;
@@ -219,9 +227,19 @@ class AuthRepository implements IAuthRepository {
   }
 
   @override
-  Future<void> deleteAccount({required String password}) async {
-    await apiClient.delete('/api/v1/auth/account', data: {'password': password});
+  Future<void> requestAccountDeletionOtp() async {
+    await apiClient.post('/api/v1/auth/account/deletion-otp', fromJsonT: (json) => json);
+  }
+
+  @override
+  Future<DateTime?> deleteAccount({String? password, String? otp}) async {
+    final response = await apiClient.deleteWithResult<Map<String, dynamic>>(
+      '/api/v1/auth/account',
+      data: {if (password != null) 'password': password, if (otp != null) 'otp': otp},
+      fromJsonT: (json) => json is Map<String, dynamic> ? json : <String, dynamic>{},
+    );
     await tokenStorage.clearTokens();
+    return DateTime.tryParse(response.data?['scheduledHardDeleteAt'] as String? ?? '');
   }
 
   @override

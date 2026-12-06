@@ -8,7 +8,9 @@ import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
+import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
+import 'package:finmate/features/categories/presentation/category_picker_sheet.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/features/recurring/presentation/controllers/recurring_items_controller.dart';
 import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
@@ -225,7 +227,10 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                                       label: d.label,
                                       selected: _direction == d,
                                       expand: true,
-                                      onTap: () => setState(() => _direction = d),
+                                      onTap: () => setState(() {
+                                        _direction = d;
+                                        _categoryId = categoryIdIfKind(categories, _categoryId, d == RecurringDirection.inflow ? 'income' : 'expense');
+                                      }),
                                     ),
                                   ),
                                 ],
@@ -283,7 +288,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                               icon: LucideIcons.tag,
                               title: categories.where((c) => c.id == categoryValue).map((c) => c.name).firstOrNull ?? 'Không chọn danh mục',
                               onTap: () async {
-                                final r = await _pick(context, 'Chọn danh mục', [for (final c in categories) (c.id, c.name)], categoryValue);
+                                final r = await showCategoryPickerSheet(context, all: categories, kind: _direction == RecurringDirection.inflow ? 'income' : 'expense', selectedId: categoryValue);
                                 if (r != null) setState(() => _categoryId = r.$1);
                               },
                             ),

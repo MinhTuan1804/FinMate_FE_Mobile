@@ -23,9 +23,9 @@ String _statusLabel(String s) => switch (s) {
     };
 
 Color _statusColor(String s) => switch (s) {
-      'Paid' => AppColors.safe,
-      'Pending' => AppColors.warning,
-      'NeedsReview' => AppColors.danger,
+      'Paid' => AppColors.safeFg,
+      'Pending' => AppColors.warningFg,
+      'NeedsReview' => AppColors.dangerFg,
       _ => AppColors.textMutedDark,
     };
 

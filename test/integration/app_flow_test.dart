@@ -180,6 +180,14 @@ class _FakeBackend {
         return ok({'transcript': 'ăn phở 45k', 'chat': _chat({'text': 'ăn phở 45k'})});
       case ('POST', '/transactions/scan-receipt'):
         return ok(fixtureData(scanFixture));
+      case ('GET', '/legal/terms'):
+      case ('GET', '/legal/privacy'):
+        // Văn bản Admin đã xuất bản: app đồng ý đúng số phiên bản này (không có số cứng trong app).
+        return ok({
+          'version': 6,
+          'updatedAt': '2026-12-01T00:00:00Z',
+          'sections': [{'title': 'Mục từ máy chủ', 'body': 'Nội dung từ máy chủ.'}],
+        });
       case ('POST', '/users/me/consents'):
         final body = o.data as Map;
         consentCalls.add('accept:${body['kind']}:${body['version']}');
@@ -323,7 +331,7 @@ void main() {
 
     // Không còn màn AI riêng: chỉ ghi Điều khoản (server tự bật AI), đóng góp dữ liệu huấn luyện không được ghi vì công tắc mặc định tắt
     expect(find.text('Trợ lý AI của bạn'), findsNothing);
-    expect(backend.consentCalls, ['accept:terms:4']);
+    expect(backend.consentCalls, ['accept:terms:6'], reason: 'số phiên bản của văn bản máy chủ vừa hiển thị');
     expect(backend.aiConsent, isTrue);
     expect(find.textContaining('Thiết lập ban đầu'), findsOneWidget);
   });

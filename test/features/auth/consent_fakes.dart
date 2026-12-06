@@ -19,6 +19,9 @@ UserProfile consentTestUser({bool terms = false, bool ai = false, bool training 
 class ConsentRepo implements IAuthRepository {
   UserProfile user;
   final List<String> calls = [];
+
+  /// Số phiên bản app gửi kèm mỗi lần đồng ý (null với các loại không gửi số từ văn bản).
+  final List<int?> versions = [];
   bool failNext = false;
 
   ConsentRepo(this.user);
@@ -37,8 +40,9 @@ class ConsentRepo implements IAuthRepository {
   Future<UserProfile> getMe() async => user;
 
   @override
-  Future<UserProfile> acceptConsent(ConsentKind kind) async {
+  Future<UserProfile> acceptConsent(ConsentKind kind, {int? version}) async {
     calls.add('accept:${kind.name}');
+    versions.add(version);
     _maybeFail();
     return user = user.copyWith(
       termsAccepted: kind == ConsentKind.terms ? true : null,

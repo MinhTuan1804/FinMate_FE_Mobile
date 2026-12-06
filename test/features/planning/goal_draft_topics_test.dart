@@ -231,6 +231,11 @@ void main() {
       final mock = await pump(tester, topics: [_gold]);
 
       await fill(tester, 'Quỹ');
+      // Mục tiêu không nhắc tới chủ đề nào thì ô chọn chưa bày ra, chỉ có nút mở.
+      expect(find.byKey(const ValueKey('market-topic')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('show-market-topic')));
+      await tester.tap(find.byKey(const ValueKey('show-market-topic')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('market-topic')));
       await tester.tap(find.byKey(const ValueKey('market-topic')));
       await tester.pumpAndSettle();

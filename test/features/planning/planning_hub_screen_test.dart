@@ -151,6 +151,35 @@ void main() {
       expect(find.text('Chưa đủ dữ liệu'), findsNothing);
     });
 
+    // Flow 3: khoản lặp lại hệ thống phát hiện đang chờ khách xác nhận phải thấy được ngay ở thẻ, không cần vào màn định kỳ
+    testWidgets('thẻ Chi phí định kỳ: huy hiệu đếm khoản chờ xác nhận; không có thì giữ huy hiệu số khoản', (tester) async {
+      RecurringItemEntity item(String id, RecurringStatus status) => RecurringItemEntity(
+            id: id,
+            direction: RecurringDirection.outflow,
+            name: 'Netflix $id',
+            amountCents: BigInt.from(260000),
+            cadence: RecurringCadence.monthly,
+            nextDueDate: DateTime(2026, 12, 15),
+            status: status,
+          );
+      const noBudget = AsyncValue.data(PlanningState(overallBudget: null, categoryBudgets: [], savingsGoals: [], daysRemainingInMonth: 10));
+
+      await _pump(tester, planning: noBudget, recurring: [item('a', RecurringStatus.active), item('b', RecurringStatus.suggested), item('c', RecurringStatus.suggested)]);
+      expect(find.text('2 chờ xác nhận'), findsOneWidget);
+      expect(find.text('1 khoản'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, planning: noBudget, recurring: [item('b', RecurringStatus.suggested)]);
+      expect(find.text('1 chờ xác nhận'), findsOneWidget);
+      expect(find.text('Có khoản chờ bạn xác nhận'), findsOneWidget);
+      expect(find.text('Chưa có khoản định kỳ nào'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, planning: noBudget, recurring: [item('a', RecurringStatus.active)]);
+      expect(find.text('1 khoản'), findsOneWidget);
+      expect(find.textContaining('chờ xác nhận'), findsNothing);
+    });
+
     testWidgets('bấm từng trụ cột mở đúng màn', (tester) async {
       final pushed = await _pump(
         tester,

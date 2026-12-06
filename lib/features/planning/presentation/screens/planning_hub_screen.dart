@@ -238,6 +238,8 @@ class _PillarsSection extends ConsumerWidget {
     final recurring = ref.watch(recurringItemsControllerProvider).valueOrNull ?? const <RecurringItemEntity>[];
     final activeRecurring = recurring.where((r) => r.status == RecurringStatus.active).toList()
       ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+    // Khoản hệ thống phát hiện lặp lại, đang chờ khách xác nhận: không thấy nếu không vào màn định kỳ nên báo ngay ở thẻ.
+    final pendingRecurring = recurring.where((r) => r.status == RecurringStatus.suggested).length;
 
     final goals = planning.savingsGoals.where((g) => !g.isCancelled).toList();
     final running = goals.where((g) => !g.isCompleted).length;
@@ -281,8 +283,13 @@ class _PillarsSection extends ConsumerWidget {
         key: const ValueKey('hub-pillar-recurring'),
         icon: LucideIcons.calendarClock,
         title: 'Chi phí định kỳ',
-        subtitle: activeRecurring.isEmpty ? 'Chưa có khoản định kỳ nào' : 'Kỳ tới: ${DateFormat('dd/MM').format(activeRecurring.first.nextDueDate)}',
-        badge: activeRecurring.isEmpty ? null : '${activeRecurring.length} khoản',
+        subtitle: activeRecurring.isNotEmpty
+            ? 'Kỳ tới: ${DateFormat('dd/MM').format(activeRecurring.first.nextDueDate)}'
+            : pendingRecurring > 0
+                ? 'Có khoản chờ bạn xác nhận'
+                : 'Chưa có khoản định kỳ nào',
+        badge: pendingRecurring > 0 ? '$pendingRecurring chờ xác nhận' : (activeRecurring.isEmpty ? null : '${activeRecurring.length} khoản'),
+        badgeColor: pendingRecurring > 0 ? GlassColors.warning : null,
         footLabel: activeRecurring.isEmpty ? null : 'Sắp đến hạn',
         footTitle: activeRecurring.isEmpty ? null : activeRecurring.first.name,
         footValue: activeRecurring.isEmpty ? null : formatVnd(activeRecurring.first.amountCents),

@@ -97,6 +97,6 @@ class SafeSpendBreakdown extends StatelessWidget {
 
   Widget _warning(String text) => Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: GlassTypography.bodySm(color: AppColors.danger)),
+        child: Text(text, style: GlassTypography.bodySm(color: AppColors.dangerFg)),
       );
 }

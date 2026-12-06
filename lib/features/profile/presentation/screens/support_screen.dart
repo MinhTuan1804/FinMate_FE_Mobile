@@ -161,8 +161,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   Color _statusColor(TicketStatus status) {
     return switch (status) {
       TicketStatus.open => AppColors.secondary,
-      TicketStatus.inProgress => AppColors.warning,
-      TicketStatus.closed => AppColors.safe,
+      TicketStatus.inProgress => AppColors.warningFg,
+      TicketStatus.closed => AppColors.safeFg,
     };
   }
 

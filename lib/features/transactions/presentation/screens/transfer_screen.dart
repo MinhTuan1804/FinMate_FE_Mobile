@@ -210,9 +210,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.alertCircle,
-                                  color: AppColors.danger,
+                                  color: AppColors.dangerFg,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 10),
@@ -221,7 +221,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                                     _errorMessage!,
                                     style: AppTypography.caption(context)
                                         .copyWith(
-                                          color: AppColors.danger,
+                                          color: AppColors.dangerFg,
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),
@@ -639,7 +639,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                 enough ? LucideIcons.sparkles : LucideIcons.triangleAlert,
                 size: 16,
                 // Icon cùng màu nền nhạt: tương phản đủ ở cả sáng lẫn tối (trước là chữ trắng trên nền xanh nhạt ở giao diện tối).
-                color: enough ? AppColors.slateOn(context) : AppColors.warning,
+                color: enough ? AppColors.slateOn(context) : AppColors.warningFg,
               ),
             ),
             const SizedBox(width: 12),

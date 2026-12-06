@@ -141,7 +141,7 @@ class DraftTransactionTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.copy, size: 16, color: AppColors.warning),
+          Icon(LucideIcons.copy, size: 16, color: AppColors.warningFg),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

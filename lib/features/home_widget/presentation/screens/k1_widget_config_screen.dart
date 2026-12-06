@@ -8,7 +8,13 @@ import 'package:finmate/features/accounts/data/accounts_repository.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/finance_methods/domain/finance_method.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/analytics/presentation/reports_providers.dart';
+import 'package:finmate/features/forecast/domain/forecast.dart';
 import 'package:finmate/features/forecast/presentation/controllers/forecast_controller.dart';
+import 'package:finmate/features/recurring/data/recurring_items_repository.dart';
+import 'package:finmate/features/recurring/domain/recurring_item.dart';
+import 'package:finmate/features/transactions/data/transaction_repository.dart';
+import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/home_widget/data/widget_config_bridge.dart';
 import 'package:finmate/features/home_widget/domain/widget_config.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
@@ -17,6 +23,22 @@ import 'package:finmate/core/widgets/async_action_builder.dart';
 final _accountsProvider = FutureProvider<List<FinancialAccount>>(
   (ref) => ref.watch(accountsRepositoryProvider).getAccounts(),
 );
+
+/// Giao dịch gần nhất cho khung 4×4 (cùng nguồn `GET /transactions` mới nhất trước như DetailSync.kt).
+final _recentTransactionsProvider = FutureProvider<List<TransactionEntity>>((ref) async {
+  final page = await ref.watch(transactionRepositoryProvider).getTransactions(limit: 4);
+  return page.items;
+});
+
+/// Khoản chi định kỳ sắp đến hạn (Outflow, chưa quá hạn, gần nhất trước) — cùng luật `nextUpcoming` của DetailSync.kt.
+final _upcomingProvider = FutureProvider<List<RecurringItemEntity>>((ref) async {
+  final items = await ref.watch(recurringItemsRepositoryProvider).getItems(status: RecurringStatus.active);
+  final today = DateTime.now();
+  final start = DateTime(today.year, today.month, today.day);
+  final list = items.where((i) => i.direction == RecurringDirection.outflow && !i.nextDueDate.isBefore(start)).toList()
+    ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+  return list;
+});
 
 /// Dữ liệu xem trước đã tính từ số liệu thật của người dùng — cùng công thức với các lớp *Sync.kt và Trang chủ
 /// (DailySafeSpend.kt): mức an toàn hôm nay do server tính (`safeTodayCents`), vòng tròn = đã chi hôm nay ÷ mức đó,
@@ -486,7 +508,7 @@ class _PreviewSection extends ConsumerWidget {
       body = switch (kind) {
         HomeWidgetKind.safeSpend => _SafeSpendPreview(data: data, config: config),
         HomeWidgetKind.overview => _OverviewPreview(data: data, config: config),
-        HomeWidgetKind.detail => _DetailPreview(data: data, config: config),
+        HomeWidgetKind.detail => _DetailPreview(data: data, config: config, forecast: forecast?.valueOrNull),
       };
     }
 
@@ -507,8 +529,6 @@ class _PreviewSection extends ConsumerWidget {
 }
 
 String _vnd(BigInt? v) => v == null ? '—' : formatVnd(v);
-
-TextStyle _muted([double size = 11]) => TextStyle(fontSize: size, color: GlassColors.textSecondary);
 
 /// Khung hiển thị 1 trạng thái không có số (đang tải / lỗi) trong vùng xem trước.
 class _PreviewMessage extends StatelessWidget {
@@ -539,52 +559,35 @@ class _PreviewMessage extends StatelessWidget {
   }
 }
 
-/// Nhãn nhỏ báo khung này chưa có số thật (người dùng chưa có dữ liệu) — không hiển thị số bịa.
-class _EmptyNote extends StatelessWidget {
-  const _EmptyNote(this.text);
+/// Bảng màu thẻ widget thật (SafeSpendColors): sáng/tối theo hệ thống, không phải màu kính của app.
+class _WidgetPalette {
+  _WidgetPalette() : dark = GlassColors.dark;
 
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: Text(text, style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: GlassColors.textSecondary)),
-      );
+  final bool dark;
+  Color _p(int day, int night) => Color(dark ? night : day);
+  late final cardBg = _p(0xFFF8FAFC, 0xFF1E293B);
+  late final textPrimary = _p(0xFF0F172A, 0xFFF1F5F9);
+  late final textSecondary = _p(0xFF64748B, 0xFF94A3B8);
+  late final chipBg = _p(0xFFE2E8F0, 0xFF334155);
+  late final onPrimary = _p(0xFFF8FAFC, 0xFF0F172A);
+  static const caution = Color(0xFFF59E0B);
+  static const over = Color(0xFFDC2626);
 }
 
-/// Hai nút thao tác của widget — chỉ minh họa, không bấm được. "Quét QR" là nút chính (nền tối).
-class _ActionButtons extends StatelessWidget {
-  const _ActionButtons();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget pill(String label, {required bool filled}) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-            decoration: BoxDecoration(
-              color: filled ? GlassColors.ink : GlassColors.secondarySurface,
-              borderRadius: AppSpacing.roundedMedium,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: filled ? GlassColors.onInk : GlassColors.textPrimary),
-            ),
-          ),
-        );
-    return ExcludeSemantics(
-      child: Row(children: [
-        pill('Chat', filled: false),
-        const SizedBox(width: AppSpacing.sm),
-        pill('Quét QR', filled: true),
-      ]),
-    );
+/// Số tiền rút gọn như `formatVndShort` của SafeSpendWidget.kt: từ 1 triệu ghi "10,9 tr" / "2,3 tỷ", dưới đó ghi đủ.
+String _vndShort(BigInt v) {
+  final abs = v.abs();
+  String one(double x) {
+    final t = x.toStringAsFixed(1);
+    return (t.endsWith('.0') ? t.substring(0, t.length - 2) : t).replaceAll('.', ',');
   }
+
+  if (abs >= BigInt.from(1000000000)) return '${one(v.toDouble() / 1e9)} tỷ';
+  if (abs >= BigInt.from(1000000)) return '${one(v.toDouble() / 1e6)} tr';
+  return formatVnd(v);
 }
 
-/// W1 "Hôm nay" (2×1) — bản Flutter đơn giản hoá của SafeSpendWidget.kt.
+/// W1 "Hôm nay" (2×1) — dựng lại SafeSpendWidget.kt.
 class _SafeSpendPreview extends StatelessWidget {
   const _SafeSpendPreview({required this.data, required this.config});
 
@@ -593,55 +596,60 @@ class _SafeSpendPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _WidgetPalette();
     final over = data.over;
-    final percent = data.percentUsed ?? 0;
-    final label = !data.hasBudget
-        ? 'Chưa đặt ngân sách'
-        : data.overMonth
-            ? 'Vượt mức tháng này'
-            : over
-                ? 'Quá mức an toàn hôm nay'
-                : 'Hôm nay · đã dùng $percent%';
-    final big = !data.hasBudget
-        ? '—'
-        : data.overMonth
-            ? ((data.monthOver ?? BigInt.zero) > BigInt.zero ? 'Vượt ${_vnd(data.monthOver)}' : 'Hết mức')
-            : _vnd(data.remainingToday);
+    final caution = !over && (data.percentUsed ?? 0) >= 80;
+    final Widget body;
+    if (!data.hasBudget) {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Chưa có mức chi an toàn', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.textPrimary)),
+          Text('Mở app để xem', maxLines: 1, style: TextStyle(fontSize: 10, color: c.textSecondary)),
+        ],
+      );
+    } else {
+      final label = data.overMonth
+          ? 'Vượt mức tháng này'
+          : over
+              ? 'Quá mức an toàn hôm nay'
+              : 'Còn lại hôm nay · đã dùng ${data.percentUsed ?? 0}%';
+      final big = data.overMonth
+          ? ((data.monthOver ?? BigInt.zero) > BigInt.zero ? 'Vượt ${_vndShort(data.monthOver!)}' : 'Hết mức')
+          : _vndShort(data.remainingToday);
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(over ? LucideIcons.triangleAlert : LucideIcons.shieldCheck, size: 12, color: c.textSecondary),
+            const SizedBox(width: 4),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: c.textSecondary))),
+          ]),
+          Text(
+            big,
+            maxLines: 1,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: over ? _WidgetPalette.over : (caution ? _WidgetPalette.caution : c.textPrimary)),
+          ),
+        ],
+      );
+    }
     return Align(
       alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: 220,
-        child: _Panel(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(over ? LucideIcons.triangleAlert : LucideIcons.shieldCheck, size: 12, color: GlassColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _muted())),
-                ],
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  big,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: over ? GlassColors.danger : GlassColors.textPrimary),
-                ),
-              ),
-              if (!data.hasBudget) const _EmptyNote('Chưa có dữ liệu — khung xem trước, không phải số thật.'),
-            ],
-          ),
-        ),
+      child: Container(
+        width: 170,
+        height: 74,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(color: c.cardBg, borderRadius: BorderRadius.circular(20)),
+        child: ExcludeSemantics(child: body),
       ),
     );
   }
 }
 
-/// W2 "Ghi nhanh" (4×2) — số dư các ví + ba nút thao tác, theo OverviewWidget.kt.
+/// W2 "Ghi nhanh" (4×2) — dựng lại OverviewWidget.kt: đầu thẻ, số dư các ví, hai nút Chat / Quét QR và giờ cập nhật.
 class _OverviewPreview extends StatelessWidget {
   const _OverviewPreview({required this.data, required this.config});
 
@@ -650,122 +658,389 @@ class _OverviewPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _WidgetPalette();
     final hasAccount = data.balance != null;
-    return _Panel(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(LucideIcons.sparkles, size: 14, color: GlassColors.textSecondary),
+    Widget pill(String label, {required bool filled}) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: filled ? c.textPrimary : c.chipBg, borderRadius: BorderRadius.circular(10)),
+            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: filled ? c.onPrimary : c.textPrimary)),
+          ),
+        );
+    final now = TimeOfDay.now();
+    final time = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.cardBg, borderRadius: BorderRadius.circular(20)),
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [
+              Icon(LucideIcons.sparkles, size: 14, color: c.textSecondary),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  'FinMate • ${data.accountLabel ?? 'Tất cả tài khoản'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: GlassColors.textSecondary),
-                ),
+                child: Text('FinMate • ${data.accountLabel ?? 'Tất cả tài khoản'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: c.textSecondary)),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text('SỐ DƯ CÁC VÍ', style: TextStyle(fontSize: 12, color: GlassColors.textSecondary, letterSpacing: 0.5)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(_vnd(data.balance), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: GlassColors.textPrimary)),
-          ),
-          if (!hasAccount) const _EmptyNote('Chưa có tài khoản — khung xem trước, không phải số thật.'),
-          const SizedBox(height: AppSpacing.md),
-          const _ActionButtons(),
-        ],
+            ]),
+            const SizedBox(height: 6),
+            Text('SỐ DƯ CÁC VÍ', style: TextStyle(fontSize: 10, color: c.textSecondary)),
+            Text(_vnd(data.balance), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c.textPrimary)),
+            if (!hasAccount) Text('Chưa có tài khoản — khung xem trước, không phải số thật.', style: TextStyle(fontSize: 9, fontStyle: FontStyle.italic, color: c.textSecondary)),
+            const SizedBox(height: 12),
+            Row(children: [pill('Chat', filled: false), const SizedBox(width: 8), pill('Quét QR', filled: true)]),
+            const SizedBox(height: 4),
+            Text('Cập nhật $time', style: TextStyle(fontSize: 9, color: c.textSecondary)),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Widget "Tổng quan" (4×4) — còn chi được hôm nay, số dư, đã chi tháng này, dự báo cuối tháng, theo DetailWidget.kt.
-/// Giao dịch gần nhất và khoản sắp đến hạn của widget thật không dựng ở đây (xem ghi chú dưới thẻ).
-class _DetailPreview extends StatelessWidget {
-  const _DetailPreview({required this.data, required this.config});
+/// Widget "Tổng quan" (4×4) — dựng lại đúng bố cục DetailWidget.kt (Glance): đầu thẻ, thẻ số dư + vòng tròn, dòng đã chi/đã thu,
+/// thẻ dự báo có biểu đồ, giao dịch vừa ghi nhận, sắp đến hạn và thanh nút dưới. Widget thật luôn là thẻ sáng/tối theo hệ thống
+/// (SafeSpendColors), nên khung này dùng đúng bảng màu đó thay vì màu kính của app.
+class _DetailPreview extends ConsumerWidget {
+  const _DetailPreview({required this.data, required this.config, this.forecast});
 
   final WidgetPreviewData data;
   final WidgetConfig config;
+  final CashflowForecastEntity? forecast;
 
   @override
-  Widget build(BuildContext context) {
-    Widget metric(String label, String value, {String? sub, bool red = false}) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: GlassColors.textSecondary, letterSpacing: 0.4)),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: red ? GlassColors.danger : GlassColors.textPrimary)),
-              ),
-              if (sub != null) Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: _muted(11)),
-            ],
-          ),
-        );
-    final todayValue = !data.hasBudget
-        ? '—'
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dark = GlassColors.dark;
+    Color pick(int day, int night) => Color(dark ? night : day);
+    final cardBg = pick(0xFFF8FAFC, 0xFF1E293B);
+    final softBg = pick(0xFFEEF2F7, 0xFF283548);
+    final textPrimary = pick(0xFF0F172A, 0xFFF1F5F9);
+    final textSecondary = pick(0xFF64748B, 0xFF94A3B8);
+    final chipBg = pick(0xFFE2E8F0, 0xFF334155);
+    const safe = Color(0xFF16A34A);
+    const caution = Color(0xFFF59E0B);
+    const over = Color(0xFFDC2626);
+
+    TextStyle t(double size, {Color? color, FontWeight weight = FontWeight.w400}) =>
+        TextStyle(fontSize: size, color: color ?? textSecondary, fontWeight: weight);
+
+    // Đã chi / đã thu của tháng: cùng nguồn `monthly-summary` (lọc theo nguồn tiền đã chọn) như widget thật.
+    final month = ref.watch(monthlySummaryForAccountProvider(config.sourceAccountId)).valueOrNull;
+    final source = config.sourceAccountId;
+    final recent = (ref.watch(_recentTransactionsProvider).valueOrNull ?? const <TransactionEntity>[]).where((tx) => source == null || tx.accountId == source).toList();
+    final upcomingAll = ref.watch(_upcomingProvider).valueOrNull ?? const <RecurringItemEntity>[];
+    final upcoming = upcomingAll.take(2).toList();
+    final recentShown = recent.take(upcoming.isEmpty ? 3 : 2).toList();
+
+    final remaining = data.remainingToday;
+    final chip = !data.hasBudget
+        ? null
         : data.overMonth
-            ? ((data.monthOver ?? BigInt.zero) > BigInt.zero ? 'Vượt ${_vnd(data.monthOver)}' : 'Hết mức')
-            : _vnd(data.remainingToday);
-    final todaySub = !data.hasBudget
-        ? 'chưa có thu nhập dự kiến'
-        : data.overMonth
-            ? 'tháng này · hôm nay đã chi ${_vnd(data.spentToday)}'
+            ? ((data.monthOver ?? BigInt.zero) > BigInt.zero ? 'Vượt ${_vnd(data.monthOver)} tháng này' : 'Hết mức hôm nay')
             : data.over
-                ? 'hôm nay đã chi quá mức an toàn'
-                : 'đã chi hôm nay ${_vnd(data.spentToday)}';
-    return _Panel(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'FinMate • ${data.accountLabel ?? 'Tất cả tài khoản'}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: GlassColors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              metric('CÒN CHI ĐƯỢC HÔM NAY', todayValue, sub: todaySub, red: data.over),
-              const SizedBox(width: AppSpacing.sm),
-              metric('SỐ DƯ CÁC VÍ', _vnd(data.balance)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              metric(
-                'ĐÃ CHI THÁNG NÀY',
-                _vnd(data.spent),
-                sub: (data.income ?? BigInt.zero) > BigInt.zero ? 'trên thu nhập dự kiến ${_vnd(data.income)}' : null,
+                ? 'Hôm nay đã quá mức an toàn'
+                : 'Còn chi được ${_vnd(remaining)} hôm nay';
+    final ringColor = data.over ? over : ((data.percentUsed ?? 0) >= 80 ? caution : safe);
+    final percent = (data.percentUsed ?? 0).clamp(0, 100);
+
+    final (confLabel, confBg, confFg) = switch (forecast?.confidence.toLowerCase()) {
+      'high' => ('Tin cậy: Cao', pick(0xFFDCFCE7, 0xFF14532D), const Color(0xFF15803D)),
+      'medium' || 'normal' => ('Tin cậy: Vừa', pick(0xFFFEF3C7, 0xFF78350F), const Color(0xFFB45309)),
+      'low' => ('Tin cậy: Thấp', pick(0xFFFEE2E2, 0xFF7F1D1D), const Color(0xFFB91C1C)),
+      _ => ('', Colors.transparent, Colors.transparent),
+    };
+    final to = forecast?.to;
+    final forecastTitle = to == null ? 'DỰ BÁO CUỐI THÁNG' : 'DỰ BÁO ĐẾN ${_dm(to)}';
+
+    Widget roundIcon(IconData icon) => Container(
+          width: 34,
+          height: 34,
+          margin: const EdgeInsets.only(left: 6),
+          decoration: BoxDecoration(color: chipBg, shape: BoxShape.circle),
+          child: Icon(icon, size: 16, color: textPrimary),
+        );
+
+    return ExcludeSemantics(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: GlassColors.glassBorder)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(color: textPrimary, shape: BoxShape.circle),
+                  child: Icon(LucideIcons.wallet, size: 15, color: cardBg),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('FinMate', maxLines: 1, style: t(14, color: textPrimary, weight: FontWeight.w700)),
+                      Text(data.accountLabel ?? 'Tất cả tài khoản', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(10)),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: softBg, borderRadius: BorderRadius.circular(12)),
+                  child: Text(_hm(DateTime.now()), style: t(10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: softBg, borderRadius: BorderRadius.circular(14)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('TỔNG SỐ DƯ CÁC VÍ', maxLines: 1, style: t(9)),
+                        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_vnd(data.balance), style: t(22, color: textPrimary, weight: FontWeight.w700))),
+                        if (chip != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(color: data.over ? pick(0xFFFEE2E2, 0xFF7F1D1D) : pick(0xFFDCFCE7, 0xFF14532D), borderRadius: BorderRadius.circular(8)),
+                              child: Text(chip, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(9, color: data.over ? const Color(0xFFB91C1C) : const Color(0xFF15803D), weight: FontWeight.w500)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (data.hasBudget) ...[
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 54,
+                      height: 54,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.expand(child: CircularProgressIndicator(value: percent / 100, strokeWidth: 5, color: ringColor, backgroundColor: ringColor.withValues(alpha: 0.16))),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('$percent%', style: t(12, color: textPrimary, weight: FontWeight.w700)),
+                              Text('hôm nay', style: t(7)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              metric('DỰ BÁO CUỐI THÁNG', _vnd(data.forecastEnd), sub: 'số dư dự kiến ngày cuối tháng'),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Đã chi tháng này: ${_vnd(month?.totalSpentCents ?? data.spent ?? BigInt.zero)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(10))),
+                  Text('Đã thu: ${_vnd(month?.totalIncomeCents ?? BigInt.zero)}', maxLines: 1, style: t(10)),
+                ],
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: softBg, borderRadius: BorderRadius.circular(14)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(child: Text(forecastTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(9))),
+                            if (confLabel.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(color: confBg, borderRadius: BorderRadius.circular(8)),
+                                child: Text(confLabel, maxLines: 1, style: t(8, color: confFg, weight: FontWeight.w500)),
+                              ),
+                            ],
+                          ],
+                        ),
+                        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_vnd(data.forecastEnd), style: t(17, color: textPrimary, weight: FontWeight.w700))),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 84,
+                    height: 30,
+                    child: CustomPaint(painter: _SparklinePainter([for (final d in forecast?.days ?? const <CashflowDayEntity>[]) d.expectedBalanceCents.toDouble()], const Color(0xFF4F6FA8))),
+                  ),
+                ],
+              ),
+            ),
+            if (recentShown.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('GIAO DỊCH VỪA GHI NHẬN', maxLines: 1, style: t(9))),
+                    Text('Chi tiết', style: t(10, color: textPrimary, weight: FontWeight.w500)),
+                  ],
+                ),
+              ),
+              for (final tx in recentShown)
+                Container(
+                  margin: const EdgeInsets.only(top: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: softBg, borderRadius: BorderRadius.circular(10)),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: (tx.type == TransactionType.income ? safe : over).withValues(alpha: 0.12), shape: BoxShape.circle),
+                        child: Text(
+                          tx.description.trim().isEmpty ? '?' : tx.description.trim().characters.first.toUpperCase(),
+                          style: t(11, color: tx.type == TransactionType.income ? safe : over, weight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(tx.description.trim().isEmpty ? (tx.merchantName ?? 'Giao dịch') : tx.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(11, color: textPrimary, weight: FontWeight.w500)),
+                            Text('${tx.categoryName ?? 'Khác'} • ${_when(tx.date)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(9)),
+                          ],
+                        ),
+                      ),
+                      Text('${tx.type == TransactionType.income ? '+' : '-'}${_vnd(tx.amountCents)}', maxLines: 1, style: t(11, color: tx.type == TransactionType.income ? safe : over, weight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
             ],
-          ),
-          if (data.balance == null) const _EmptyNote('Chưa có tài khoản — khung xem trước, không phải số thật.'),
-          const SizedBox(height: AppSpacing.md),
-          const _ActionButtons(),
-          const SizedBox(height: AppSpacing.sm),
-          Text('Biểu đồ dự báo, giao dịch gần nhất, khoản sắp đến hạn và nút Hỏi FinMate / mic / camera / QR chỉ hiện trên widget thật.', style: _muted()),
-        ],
+            if (upcoming.isNotEmpty) ...[
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text('SẮP ĐẾN HẠN', style: t(9))),
+              for (final item in upcoming)
+                Builder(builder: (_) {
+                  final days = _daysUntil(item.nextDueDate);
+                  final color = days >= 0 && days <= 3 ? caution : textPrimary;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 1),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('${item.name} • ${_dueLabel(item.nextDueDate, days)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(10, color: color))),
+                        Text(_vnd(item.amountCents), maxLines: 1, style: t(10, color: color, weight: FontWeight.w500)),
+                      ],
+                    ),
+                  );
+                }),
+            ],
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(color: textPrimary, borderRadius: BorderRadius.circular(18)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(LucideIcons.sparkles, size: 14, color: cardBg),
+                        const SizedBox(width: 6),
+                        Flexible(child: Text('Hỏi FinMate', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(12, color: cardBg, weight: FontWeight.w500))),
+                      ],
+                    ),
+                  ),
+                ),
+                roundIcon(LucideIcons.mic),
+                roundIcon(LucideIcons.camera),
+                roundIcon(LucideIcons.qrCode),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+String _dm(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+
+String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Giờ cho giao dịch hôm nay, "Hôm qua", còn lại "26/11" — như formatWhen của DetailWidget.kt.
+String _when(DateTime d) {
+  final now = DateTime.now();
+  final local = d.toLocal();
+  bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+  if (same(local, now)) return _hm(local);
+  if (same(local, now.subtract(const Duration(days: 1)))) return 'Hôm qua';
+  return _dm(local);
+}
+
+int _daysUntil(DateTime due) {
+  final now = DateTime.now();
+  return DateTime(due.year, due.month, due.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+}
+
+/// Gần hạn thì nói bằng chữ ("Hôm nay", "Ngày mai", "Còn 3 ngày"), xa hơn ghi ngày "17/12" — như dueLabel của DetailWidget.kt.
+String _dueLabel(DateTime due, int days) {
+  if (days == 0) return 'Hôm nay';
+  if (days == 1) return 'Ngày mai';
+  if (days >= 2 && days <= 7) return 'Còn $days ngày';
+  return _dm(due);
+}
+
+/// Đường biểu đồ nhỏ không trục, giống Sparkline.kt: chuỗi số dư dự kiến, chấm ở điểm cuối; chưa có chuỗi thì đường phẳng.
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter(this.values, this.color);
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.height * 0.07;
+    final pad = stroke * 1.6;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    if (values.length < 2) {
+      canvas.drawLine(Offset(pad, size.height / 2), Offset(size.width - pad, size.height / 2), paint);
+      return;
+    }
+    final min = values.reduce((a, b) => a < b ? a : b);
+    final max = values.reduce((a, b) => a > b ? a : b);
+    final span = (max - min) <= 0 ? 1.0 : (max - min);
+    final w = size.width - 2 * pad;
+    final h = size.height - 2 * pad;
+    final path = Path();
+    var last = Offset.zero;
+    for (var i = 0; i < values.length; i++) {
+      final p = Offset(pad + w * i / (values.length - 1), pad + h * (1 - (values[i] - min) / span));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      last = p;
+    }
+    canvas.drawPath(path, paint);
+    canvas.drawCircle(last, stroke * 1.4, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SparklinePainter old) => old.values != values || old.color != color;
 }
 
 class _PrivacySection extends StatelessWidget {

@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/finance_methods/data/finance_methods_repository.dart';
+import 'package:finmate/features/onboarding/presentation/widgets/flow_step_label.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/format/money.dart';
@@ -37,6 +39,9 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
   final Map<String, TextEditingController> _amountControllers = {};
   bool _submitting = false;
 
+  /// Thu nhập lấy sẵn từ hồ sơ (đã khai ở bước thiết lập) để điền vào câu thu nhập; null = không điền sẵn.
+  int? _prefilledIncome;
+
   static Map<String, String> _savedOptions(SurveyEntity survey) => {
         for (final a in survey.answers)
           if (a.optionCode != null && a.optionCode!.isNotEmpty) a.questionCode: a.optionCode!,
@@ -53,6 +58,21 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
     for (final q in survey.questions.where((q) => q.isAmount)) {
       final amount = _draftAmounts[q.code];
       _amountController(q.code).text = amount == null ? '' : formatAmountDigits(BigInt.from(amount));
+    }
+    _prefillIncome(survey);
+  }
+
+  /// Chưa làm khảo sát mà hồ sơ đã có thu nhập (khai ở bước thiết lập): điền sẵn vào câu thu nhập, người dùng không phải gõ lại.
+  void _prefillIncome(SurveyEntity survey) {
+    _prefilledIncome = null;
+    if (survey.isCompleted) return;
+    final profileIncome = ref.read(authControllerProvider).valueOrNull?.monthlyIncomeCents;
+    if (profileIncome == null || profileIncome <= 0) return;
+    for (final q in survey.questions.where((q) => q.planRole == 'income' && q.isAmount)) {
+      if (_draftAmounts[q.code] != null) continue;
+      _draftAmounts[q.code] = profileIncome;
+      _amountController(q.code).text = formatAmountDigits(BigInt.from(profileIncome));
+      _prefilledIncome = profileIncome;
     }
   }
 
@@ -124,7 +144,9 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
       // thay vì để người dùng tự tìm nút quay lại Hồ sơ.
       // Trước đó hỏi nhanh các khoản phải trừ cho chi an toàn (BR-SAFE-24): lưu hay "Để sau" đều đi tiếp sang B4.
       // Còn màn bên dưới thì thay màn khảo sát (đã nộp xong, quay lại không về form cũ); vào thẳng từ onboarding thì giữ nguyên để quay lại không thoát app.
-      const nextStep = '/cost-setup?next=/finance-methods';
+      // `flow=1`: còn nằm trong chuỗi thiết lập tài khoản mới (không có màn nào bên dưới) thì màn sau hiện nhãn bước.
+      final inFlow = !context.canPop();
+      final nextStep = inFlow ? '/cost-setup?next=/finance-methods&flow=1' : '/cost-setup?next=/finance-methods';
       if (context.canPop()) {
         context.pushReplacement(nextStep);
       } else {
@@ -254,6 +276,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       children: [
+                        if (!Navigator.of(context).canPop()) const FlowStepLabel(step: 3, title: 'Cách bạn quản lý tiền'),
                         const _HeroIntro(),
                         const SizedBox(height: 16),
                         if (visible.isEmpty)
@@ -263,12 +286,19 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
                             const _MoneyIntro(),
                             const SizedBox(height: 16),
                           ],
+                          if (visible[i].planRole != null && (i == 0 || visible[i - 1].planRole != visible[i].planRole)) ...[
+                            _RoleHeader(role: visible[i].planRole!),
+                            const SizedBox(height: 12),
+                          ],
                           if (visible[i].isAmount)
                             _AmountQuestion(
                               key: ValueKey('survey-amount-${visible[i].code}'),
                               question: visible[i],
                               controller: _amountController(visible[i].code),
                               onChanged: (text) => _setAmount(visible[i].code, text),
+                              note: visible[i].planRole == 'income' && _prefilledIncome != null && _draftAmounts[visible[i].code] == _prefilledIncome
+                                  ? 'Lấy từ thu nhập bạn đã khai ở bước thiết lập. Sửa nếu không đúng.'
+                                  : null,
                             )
                           else
                             _QuestionSection(
@@ -403,11 +433,14 @@ class _AmountQuestion extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  const _AmountQuestion({super.key, required this.question, required this.controller, required this.onChanged});
+  /// Dòng chú thích nhỏ dưới ô (vd số được điền sẵn từ hồ sơ).
+  final String? note;
+
+  const _AmountQuestion({super.key, required this.question, required this.controller, required this.onChanged, this.note});
 
   @override
   Widget build(BuildContext context) {
-    return GlassTextField(
+    final field = GlassTextField(
       controller: controller,
       label: question.text,
       hintText: 'Ví dụ: 10.000.000',
@@ -423,6 +456,49 @@ class _AmountQuestion extends StatelessWidget {
         ),
       ),
       onChanged: onChanged,
+    );
+    if (note == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        field,
+        const SizedBox(height: 6),
+        Text(note!, key: const ValueKey('survey-income-prefilled'), style: GlassTypography.bodySm(color: GlassColors.slateAnchor)),
+      ],
+    );
+  }
+}
+
+/// Tên và lời giải thích ngắn của từng nhóm câu trong phần số liệu, để biết mình đang khai loại tiền nào và dùng làm gì.
+class _RoleHeader extends StatelessWidget {
+  final String role;
+
+  const _RoleHeader({required this.role});
+
+  static const _texts = <String, (String, String)>{
+    'income': ('Thu nhập', 'Số tiền bạn thực nhận mỗi tháng. Nếu đã khai ở bước thiết lập thì chỉ cần kiểm lại.'),
+    'fixed': (
+      'Khoản cố định mỗi tháng',
+      'Những khoản gần như không đổi: nhà, điện nước, trả nợ. Nhập số ước tính để lập kế hoạch; ở bước sau bạn sẽ thêm từng khoản có ngày đến hạn.',
+    ),
+    'flexible': ('Chi tiêu thường ngày', 'Chỉ cần chọn khoảng gần đúng cho từng nhóm, không cần chính xác.'),
+    'savings_balance': (
+      'Tiền tiết kiệm hiện có',
+      'Số tiền bạn đã để dành từ trước. Số muốn để dành thêm mỗi tháng sẽ được hỏi ở bước sau.',
+    ),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _texts[role];
+    if (text == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(header: true, child: Text(text.$1, style: GlassTypography.headlineSm())),
+        const SizedBox(height: 2),
+        Text(text.$2, style: GlassTypography.bodySm(color: GlassColors.textSecondary)),
+      ],
     );
   }
 }

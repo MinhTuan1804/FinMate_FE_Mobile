@@ -47,6 +47,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
 
   /// Chủ đề giá thị trường đang chọn (null = không theo) và chủ đề lúc mở form, để biết người dùng có đổi không.
   late String? _topic = widget.goal?.marketTopic;
+  bool _showTopic = false;
   late final String? _originalTopic = widget.goal?.marketTopic;
 
   @override
@@ -175,6 +176,18 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     final topics = ref.watch(marketTopicsProvider).valueOrNull ?? const <MarketTopic>[];
     if (topics.isEmpty) return const SizedBox.shrink();
     final suggested = _topic == null ? topics.where((t) => t.suggestedFor(_name.text)).firstOrNull : null;
+    // Mục tiêu bình thường (mua máy tính, đi du lịch...) không liên quan giá thị trường nên không bày ra sẵn: chỉ hiện khi tên nhắc tới chủ đề,
+    // mục tiêu đã gắn sẵn, hoặc người dùng chủ động mở.
+    if (_topic == null && suggested == null && !_showTopic) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const ValueKey('show-market-topic'),
+          onPressed: () => setState(() => _showTopic = true),
+          child: Text('Gắn giá thị trường (${topics.map((t) => t.label).join(', ')})'),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

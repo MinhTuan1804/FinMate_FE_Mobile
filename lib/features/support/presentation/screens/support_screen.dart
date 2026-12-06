@@ -43,9 +43,9 @@ String _statusLabel(String s) => switch (s) {
 
 Color _statusColor(String s) => switch (s) {
       'Closed' => AppColors.textMutedDark,
-      'Resolved' => AppColors.safe,
-      'Escalated' => AppColors.danger,
-      'WaitingCustomer' => AppColors.warning,
+      'Resolved' => AppColors.safeFg,
+      'Escalated' => AppColors.dangerFg,
+      'WaitingCustomer' => AppColors.warningFg,
       _ => AppColors.secondary,
     };
 
@@ -270,7 +270,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   Row(
                     children: [
                       if (t.rating != null) ...[
-                        const Icon(LucideIcons.star, size: 14, color: AppColors.warning),
+                        Icon(LucideIcons.star, size: 14, color: AppColors.warningFg),
                         const SizedBox(width: 4),
                         Text('${t.rating}/5', style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700)),
                       ],

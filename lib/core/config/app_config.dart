@@ -117,6 +117,23 @@ class QrTransferConfig {
   }
 }
 
+/// Hạn hoàn tất yêu cầu xóa tài khoản (admin/pháp lý đặt, có thể đổi): `days` ngày theo `unit` (calendarDays hoặc workingDays).
+/// Dùng để nói "chậm nhất N ngày" TRƯỚC khi xóa; ngày cụ thể sau khi xóa lấy từ phản hồi của DELETE /auth/account.
+class AccountDeletionConfig {
+  const AccountDeletionConfig({this.days, this.workingDays = false});
+
+  final int? days;
+  final bool workingDays;
+
+  factory AccountDeletionConfig.fromJson(Map<String, dynamic> json) {
+    final days = json['days'];
+    return AccountDeletionConfig(days: days is int && days > 0 ? days : null, workingDays: json['unit'] == 'workingDays');
+  }
+
+  /// "chậm nhất 20 ngày" / "20 ngày làm việc"; null khi chưa biết.
+  String? get label => days == null ? null : (workingDays ? '$days ngày làm việc' : '$days ngày');
+}
+
 class AppConfig {
   const AppConfig({
     this.version = 0,
@@ -125,6 +142,7 @@ class AppConfig {
     this.features = const FeatureConfig(),
     this.theme = const ThemeConfig(),
     this.qrTransfer = const QrTransferConfig(),
+    this.accountDeletion = const AccountDeletionConfig(),
   });
 
   /// Cấu hình khi chưa tải được gì (mới cài, mất mạng): không bảo trì, không buộc cập nhật, giao diện mặc định.
@@ -138,6 +156,9 @@ class AppConfig {
   final ThemeConfig theme;
   final QrTransferConfig qrTransfer;
 
+  /// Nằm ngoài `config` trong phản hồi `/app-config`.
+  final AccountDeletionConfig accountDeletion;
+
   /// [data] là phần `data` của phản hồi: `{version, serverTime, config: {...}}`.
   factory AppConfig.fromJson(Map<String, dynamic> data) {
     final config = data['config'] is Map<String, dynamic> ? data['config'] as Map<String, dynamic> : const <String, dynamic>{};
@@ -149,6 +170,7 @@ class AppConfig {
       features: FeatureConfig.fromJson(section('features')),
       theme: ThemeConfig.fromJson(section('theme')),
       qrTransfer: QrTransferConfig.fromJson(section('qrTransfer')),
+      accountDeletion: data['accountDeletion'] is Map<String, dynamic> ? AccountDeletionConfig.fromJson(data['accountDeletion'] as Map<String, dynamic>) : const AccountDeletionConfig(),
     );
   }
 }

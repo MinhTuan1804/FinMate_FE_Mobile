@@ -13,9 +13,10 @@ class _MockAuth extends StateNotifier<AsyncValue<UserProfile?>> implements AuthC
   String? deletedWith;
 
   @override
-  Future<void> deleteAccount({required String password}) async {
+  Future<DateTime?> deleteAccount({String? password, String? otp}) async {
     if (fail) throw Exception('boom');
     deletedWith = password;
+    return DateTime.utc(2026, 12, 19);
   }
 
   @override

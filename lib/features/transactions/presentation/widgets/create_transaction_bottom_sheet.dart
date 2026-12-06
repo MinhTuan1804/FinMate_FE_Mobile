@@ -12,6 +12,7 @@ import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
+import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
 import 'package:finmate/features/categories/presentation/category_icons.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
@@ -827,7 +828,14 @@ class _CreateTransactionBottomSheetState
                 ),
                 selected: _type == type,
                 onSelected: (v) {
-                  if (v) setState(() => _type = type);
+                  if (v) {
+                    setState(() {
+                      _type = type;
+                      if (type != TransactionType.transfer) {
+                        _categoryId = categoryIdIfKind(ref.read(categoriesProvider).valueOrNull ?? const [], _categoryId, type == TransactionType.income ? 'income' : 'expense');
+                      }
+                    });
+                  }
                 },
               ),
             ),
@@ -841,6 +849,7 @@ class _CreateTransactionBottomSheetState
     final to = _effectiveId(_toAccountId, accounts, fallbackIndex: 1);
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
     final isTransfer = _type == TransactionType.transfer;
+    final pickable = categoriesForKind(categories, _type == TransactionType.income ? 'income' : 'expense', keepId: _categoryId);
 
     return Column(
       children: [
@@ -887,16 +896,17 @@ class _CreateTransactionBottomSheetState
                           value: null,
                           child: Text('Chưa phân loại'),
                         ),
-                        ...categories.map(
-                          (c) => DropdownMenuItem<String?>(
-                            value: c.id,
+                        ...pickable.map(
+                          (e) => DropdownMenuItem<String?>(
+                            value: e.category.id,
                             child: Row(
                               children: [
-                                Icon(categoryIcon(c.slug), size: 18),
+                                SizedBox(width: e.depth * 18.0),
+                                Icon(categoryIcon(e.category.slug), size: 18),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    c.name,
+                                    e.category.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),

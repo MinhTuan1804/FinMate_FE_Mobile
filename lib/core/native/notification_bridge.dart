@@ -5,7 +5,10 @@ enum NativeRefreshStatus { ok, expired, network }
 class NativeRefreshResult {
   final NativeRefreshStatus status;
   final String? accessToken;
-  const NativeRefreshResult(this.status, [this.accessToken]);
+
+  /// Chỉ có nghĩa khi [status] là expired: refresh bị từ chối vì tài khoản bị khóa (AUTH_ACCOUNT_LOCKED).
+  final bool accountLocked;
+  const NativeRefreshResult(this.status, [this.accessToken, this.accountLocked = false]);
 }
 
 /// Cầu nối tới phía Android (owner duy nhất của token + hàng đợi thông báo).
@@ -56,6 +59,16 @@ class NotificationBridge {
         null,
       ));
 
+  /// Đẩy dấu hiệu lọc thông báo (nguồn: server) xuống native để loại thông báo chắc chắn không phải giao dịch ngay trên máy.
+  Future<void> setNotificationFilter({required List<String> nonFinancialMarkers, required List<String> financialMarkers}) =>
+      _serial(() => _safe(
+            () => _channel.invokeMethod<void>('setNotificationFilter', {
+              'nonFinancialMarkers': nonFinancialMarkers,
+              'financialMarkers': financialMarkers,
+            }),
+            null,
+          ));
+
   Future<String?> getAccessToken() =>
       _safe(() => _channel.invokeMethod<String>('getAccessToken'), null);
 
@@ -72,7 +85,7 @@ class NotificationBridge {
           case 'ok':
             return NativeRefreshResult(NativeRefreshStatus.ok, m!['accessToken'] as String?);
           case 'expired':
-            return const NativeRefreshResult(NativeRefreshStatus.expired);
+            return NativeRefreshResult(NativeRefreshStatus.expired, null, m?['locked'] == true);
           default:
             return const NativeRefreshResult(NativeRefreshStatus.network);
         }

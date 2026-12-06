@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/auth/presentation/screens/training_consent_screen.dart';
 import 'package:finmate/features/auth/presentation/screens/terms_consent_screen.dart';
+import 'package:finmate/features/profile/data/legal_repository.dart';
+import 'package:finmate/features/profile/domain/legal_document.dart';
 import 'consent_fakes.dart';
 
 /// Màn đồng ý: điều khoản chung (bắt buộc để vào app, đã gồm việc gửi tên món cho AI) và đóng góp dữ liệu huấn luyện (riêng, tùy chọn).
@@ -22,57 +23,87 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Điều khoản cần GoRouter trong context (màn dùng GoRouter cho các điều hướng khác trong app thật).
-  Future<void> pumpTerms(WidgetTester tester, ConsentRepo repo) async {
-    tester.view.physicalSize = const Size(800, 2400);
+  /// Văn bản do "máy chủ" trả: Chính sách có mục đầu là tóm tắt do admin soạn. [served] = false: máy chủ không trả văn bản nào.
+  LegalDocument docFor(String kind) => LegalDocument(
+        version: 7,
+        updatedAt: null,
+        sections: kind == 'privacy'
+            ? const [
+                LegalSection(title: 'Tóm tắt', body: 'Nội dung tóm tắt do admin soạn.'),
+                LegalSection(title: '1. Dữ liệu gửi cho bên thứ ba', body: 'Nội dung bên thứ ba do admin soạn.'),
+              ]
+            : const [LegalSection(title: '1. Về dịch vụ', body: 'Nội dung điều khoản do admin soạn.')],
+      );
+
+  Future<void> pumpTerms(WidgetTester tester, ConsentRepo repo, {bool served = true}) async {
+    tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final auth = AuthController(repository: repo);
     await auth.checkAuthStatus();
-    final router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (_, __) => const TermsConsentScreen()),
-    ]);
     await tester.pumpWidget(ProviderScope(
-      overrides: [authControllerProvider.overrideWith((ref) => auth)],
-      child: MaterialApp.router(routerConfig: router),
+      overrides: [
+        authControllerProvider.overrideWith((ref) => auth),
+        legalDocumentProvider.overrideWith((ref, kind) async => served ? docFor(kind) : null),
+      ],
+      child: const MaterialApp(home: TermsConsentScreen()),
     ));
     await tester.pumpAndSettle();
   }
 
   group('màn Điều khoản và Quyền riêng tư', () {
-    testWidgets('nói rõ 3 nguyên tắc chính; nút Đồng ý chỉ bấm được sau khi tick đồng ý', (tester) async {
+    testWidgets('hiện đúng văn bản máy chủ trả (Chính sách mở sẵn, Điều khoản gập); nút Đồng ý chỉ bấm được sau khi tick', (tester) async {
       final repo = ConsentRepo(consentTestUser());
       await pumpTerms(tester, repo);
 
       expect(find.text('Trước khi bắt đầu'), findsOneWidget);
-      expect(find.text('Bảo mật cấp ngân hàng'), findsOneWidget);
-      expect(find.text('Không chia sẻ bên thứ ba'), findsOneWidget);
-      expect(find.text('Quyền kiểm soát thuộc về bạn'), findsOneWidget);
+      expect(find.text('Chính sách quyền riêng tư'), findsOneWidget);
+      expect(find.text('Điều khoản sử dụng'), findsOneWidget);
+      expect(find.text('Phiên bản 7'), findsNWidgets(2));
+      expect(find.text('Nội dung tóm tắt do admin soạn.'), findsOneWidget, reason: 'mục đầu của Chính sách mở sẵn');
+      expect(find.text('Nội dung điều khoản do admin soạn.'), findsNothing, reason: 'Điều khoản gập lại cho đến khi mở');
+
+      await tester.tap(find.text('Điều khoản sử dụng'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nội dung điều khoản do admin soạn.'), findsOneWidget);
 
       final button = find.widgetWithText(ElevatedButton, 'Đồng ý & Tiếp tục');
       expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
-
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
       expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
     });
 
-    testWidgets('toàn văn (mở qua liên kết) nêu rõ việc gửi tên món cho AI: gửi gì, không gửi gì, ai nhận, và tắt ở đâu', (tester) async {
+    testWidgets('không còn chữ chính sách viết cứng trong app', (tester) async {
+      await pumpTerms(tester, ConsentRepo(consentTestUser()));
+
+      for (final hardcoded in ['Không chia sẻ bên thứ ba', 'Bảo mật cấp ngân hàng', 'Google Cloud Vision', 'Gemini', 'OpenRouter', 'xóa sau 90 ngày']) {
+        expect(find.textContaining(hardcoded), findsNothing, reason: hardcoded);
+      }
+    });
+
+    testWidgets('đồng ý gửi đúng số phiên bản của văn bản vừa hiển thị', (tester) async {
       final repo = ConsentRepo(consentTestUser());
       await pumpTerms(tester, repo);
 
-      await tester.tap(find.textContaining('Xem toàn văn'));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Đồng ý & Tiếp tục'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Phân loại chi tiêu bằng AI'), findsOneWidget);
-      expect(find.textContaining('Google Gemini'), findsWidgets);
-      expect(find.textContaining('OpenRouter'), findsWidgets);
-      expect(find.textContaining('tên món'), findsWidgets);
-      expect(find.textContaining('Không gửi'), findsOneWidget); // giá tiền, ảnh, âm thanh, tài khoản; thuốc không bao giờ gửi
-      expect(find.textContaining('Cá nhân'), findsWidgets); // chỉ chỗ tắt trong Hồ sơ
-      expect(find.textContaining('đóng góp dữ liệu'), findsNothing); // dữ liệu huấn luyện luôn là lựa chọn riêng, không gộp vào điều khoản
-      expect(find.textContaining('Chúng tôi không bán dữ liệu của bạn'), findsOneWidget);
-      expect(find.textContaining('lưu trên điện thoại của bạn'), findsOneWidget);
+      expect(repo.calls, ['accept:terms']);
+      expect(repo.versions, [7]);
+    });
+
+    testWidgets('máy chủ không trả văn bản: báo lỗi, cho thử lại, không cho đồng ý khi chưa đọc được', (tester) async {
+      final repo = ConsentRepo(consentTestUser());
+      await pumpTerms(tester, repo, served: false);
+
+      expect(find.byKey(const ValueKey('consent-load-error')), findsOneWidget);
+      expect(find.byKey(const ValueKey('consent-retry')), findsOneWidget);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Đồng ý & Tiếp tục')).onPressed, isNull);
+      expect(repo.calls, isEmpty);
     });
 
     testWidgets('công tắc đóng góp dữ liệu mặc định tắt: tick Đồng ý chỉ ghi điều khoản, không ghi training', (tester) async {

@@ -109,7 +109,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Giữ lại')),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerFg),
             child: const Text('Xóa'),
           ),
         ],
@@ -178,7 +178,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     final selectedHex = _effectiveColor(options);
     final accent = parseHexColor(selectedHex) ?? AppColors.secondary;
     final selectedColorName = options.palette.where((c) => sameHexColor(c.hex, selectedHex)).map((c) => c.name).firstOrNull;
-    final parents = (ref.watch(categoriesProvider).valueOrNull ?? const <Category>[]).where((c) => c.isSystem && c.kind == _kind).toList();
+    final parents = (ref.watch(categoriesProvider).valueOrNull ?? const <Category>[]).where((c) => c.isSystem && c.parentCategoryId == null && c.slug != 'loan' && c.kind == _kind).toList();
     final parentValue = parents.any((c) => c.id == _parentId) ? _parentId : null;
 
     return Scaffold(
@@ -392,8 +392,8 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                     builder: (_, onTap, running) => OutlinedButton.icon(
                       key: const ValueKey('category-delete'),
                       onPressed: onTap,
-                      icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
-                      label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Xóa danh mục này', style: TextStyle(color: AppColors.danger), maxLines: 1)),
+                      icon: running ? const ButtonLoadingIndicator(size: 16) : Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
+                      label: FittedBox(fit: BoxFit.scaleDown, child: Text('Xóa danh mục này', style: TextStyle(color: AppColors.dangerFg), maxLines: 1)),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
                         shape: const StadiumBorder(),

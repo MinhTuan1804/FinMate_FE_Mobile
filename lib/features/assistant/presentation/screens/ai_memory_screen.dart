@@ -161,7 +161,7 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerFg),
             child: const Text('Xóa hết'),
           ),
         ],
@@ -202,14 +202,14 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                 onPressed: () => _clearAll(context, ref),
                 builder: (_, onTap, running) => TextButton.icon(
                   onPressed: onTap,
-                  icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(
+                  icon: running ? const ButtonLoadingIndicator(size: 16) : Icon(
                     LucideIcons.trash2,
                     size: 14,
-                    color: AppColors.danger,
+                    color: AppColors.dangerFg,
                   ),
                   label: Text(
                     'Xóa tất cả',
-                    style: TextStyle(color: AppColors.danger, fontSize: 12),
+                    style: TextStyle(color: AppColors.dangerFg, fontSize: 12),
                   ),
                 ),
               ),

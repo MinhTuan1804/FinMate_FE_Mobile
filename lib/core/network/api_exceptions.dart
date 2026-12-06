@@ -40,6 +40,21 @@ class ConflictException extends ApiException {
       : super(statusCode: 409);
 }
 
+/// Vượt giới hạn tần suất (429). [retryAfterSeconds] đọc từ header Retry-After (số giây thật tới khi thử lại được); null nếu server không gửi.
+class RateLimitedException extends ApiException {
+  final int? retryAfterSeconds;
+
+  RateLimitedException({required super.message, super.code, this.retryAfterSeconds}) : super(statusCode: 429);
+
+  /// "Thử lại sau 30 giây" / "…5 phút" / "…2 giờ" (làm tròn lên). Rỗng khi không biết.
+  static String hint(int? seconds) {
+    if (seconds == null || seconds <= 0) return '';
+    if (seconds < 60) return 'Thử lại sau $seconds giây.';
+    if (seconds < 3600) return 'Thử lại sau ${(seconds / 60).ceil()} phút.';
+    return 'Thử lại sau ${(seconds / 3600).ceil()} giờ.';
+  }
+}
+
 /// Lỗi mất kết nối mạng hoặc timeout
 class NetworkException extends ApiException {
   NetworkException({super.message = 'Không có kết nối mạng. Vui lòng kiểm tra lại đường truyền.'})

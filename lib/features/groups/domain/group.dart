@@ -195,13 +195,14 @@ class GroupMemberPreviewEntity {
 /// Số liệu trên thẻ nhóm ở danh sách (I1). Các số tiền là số nguyên đồng.
 class GroupCardEntity {
   final BigInt? fundBalanceCents;
-  final BigInt monthlySpentCents;
+  /// null = người xem không được xem tổng quan của nhóm này (thiếu quyền ViewOverview): ẩn dòng chi tiêu/ngân sách, không hiện "0 ₫".
+  final BigInt? monthlySpentCents;
   final BigInt? monthlyBudgetCents;
   final List<GroupMemberPreviewEntity> memberPreview;
 
   const GroupCardEntity({
     this.fundBalanceCents,
-    required this.monthlySpentCents,
+    this.monthlySpentCents,
     this.monthlyBudgetCents,
     this.memberPreview = const [],
   });
@@ -209,13 +210,14 @@ class GroupCardEntity {
   /// Phần trăm ngân sách đã chi (0–100+), null nếu nhóm chưa đặt ngân sách tháng.
   int? get budgetUsedPercent {
     final budget = monthlyBudgetCents;
-    if (budget == null || budget <= BigInt.zero) return null;
-    return (monthlySpentCents * BigInt.from(100) ~/ budget).toInt();
+    final spent = monthlySpentCents;
+    if (budget == null || budget <= BigInt.zero || spent == null) return null;
+    return (spent * BigInt.from(100) ~/ budget).toInt();
   }
 
   factory GroupCardEntity.fromJson(Map<String, dynamic> json) => GroupCardEntity(
         fundBalanceCents: json['fundBalanceCents'] == null ? null : BigInt.from(json['fundBalanceCents'] as num),
-        monthlySpentCents: BigInt.from((json['monthlySpentCents'] as num?) ?? 0),
+        monthlySpentCents: json['monthlySpentCents'] == null ? null : BigInt.from(json['monthlySpentCents'] as num),
         monthlyBudgetCents: json['monthlyBudgetCents'] == null ? null : BigInt.from(json['monthlyBudgetCents'] as num),
         memberPreview: ((json['memberPreview'] as List<dynamic>?) ?? const [])
             .map((e) => GroupMemberPreviewEntity.fromJson(e as Map<String, dynamic>))
@@ -335,8 +337,6 @@ class GroupInvitationPreviewEntity {
   final String? groupIcon;
   final int? memberCount;
 
-  /// null nếu nhóm chưa có quỹ chung.
-  final BigInt? fundBalanceCents;
   final GroupRole? invitedByRole;
   final String? message;
 
@@ -348,7 +348,6 @@ class GroupInvitationPreviewEntity {
     this.expiresAt,
     this.groupIcon,
     this.memberCount,
-    this.fundBalanceCents,
     this.invitedByRole,
     this.message,
   });
@@ -356,7 +355,6 @@ class GroupInvitationPreviewEntity {
   factory GroupInvitationPreviewEntity.fromJson(Map<String, dynamic> json) => GroupInvitationPreviewEntity(
         groupIcon: json['groupIcon'] as String?,
         memberCount: json['memberCount'] as int?,
-        fundBalanceCents: json['fundBalanceCents'] == null ? null : BigInt.from(json['fundBalanceCents'] as num),
         invitedByRole: json['invitedByRole'] == null ? null : GroupRole.fromApi(json['invitedByRole'] as String),
         message: json['message'] as String?,
         groupName: json['groupName'] as String,

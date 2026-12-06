@@ -318,12 +318,6 @@ class _InvitationPreviewCard extends StatelessWidget {
               GlassBadge(text: 'Vai trò: ${preview.role.label}', color: GlassColors.accentSkyBlue),
             ],
           ),
-          if (preview.fundBalanceCents != null) ...[
-            const SizedBox(height: 16),
-            Center(child: Text('QUỸ CHUNG HIỆN CÓ', style: GlassTypography.labelCaps(color: GlassColors.textMuted))),
-            const SizedBox(height: 4),
-            Center(child: Text(formatVnd(preview.fundBalanceCents!), style: GlassTypography.displayHero())),
-          ],
           if (preview.message != null && preview.message!.isNotEmpty) ...[
             const SizedBox(height: 16),
             Container(

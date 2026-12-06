@@ -2,10 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
-import 'package:finmate/features/auth/domain/entities/consent.dart';
 import 'package:finmate/features/profile/data/legal_repository.dart';
 import 'package:finmate/features/profile/domain/legal_document.dart';
 import 'package:finmate/features/profile/presentation/screens/legal_document_screen.dart';
+
+final _doc = LegalDocument.fromJson({
+  'version': 5,
+  'updatedAt': null,
+  'sections': [
+    {'title': 'Giới thiệu', 'body': 'Nội dung giới thiệu.'},
+    {'title': 'Quyền', 'body': 'Nội dung quyền.'},
+    {'title': 'Dữ liệu', 'body': 'Nội dung dữ liệu.'},
+    {'title': 'Chấm dứt', 'body': 'Bạn có quyền xóa vĩnh viễn tài khoản.'},
+  ],
+});
 
 void main() {
   /// [document] là bản BE trả về; null = BE không có/lỗi, màn hình dùng bản có sẵn trong app.
@@ -39,7 +49,7 @@ void main() {
     expect(find.textContaining('Giới thiệu'), findsNothing, reason: 'không trộn với bản có sẵn trong app');
   });
 
-  testWidgets('đang tải: hiện vòng chờ, không hiện bản có sẵn rồi đổi chữ', (tester) async {
+  testWidgets('đang tải: hiện vòng chờ; máy chủ không có văn bản: báo lỗi và cho thử lại, không có bản dự phòng trong app', (tester) async {
     final completer = Completer<LegalDocument?>();
     tester.view.physicalSize = const Size(390, 2400);
     tester.view.devicePixelRatio = 1;
@@ -51,33 +61,24 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('legal-loading')), findsOneWidget);
-    expect(find.text('1. Giới thiệu'), findsNothing);
 
     completer.complete(null);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('legal-loading')), findsNothing);
-    expect(find.text('1. Giới thiệu'), findsWidgets, reason: 'BE không trả bản nào: dùng bản có sẵn');
+    expect(find.byKey(const ValueKey('legal-retry')), findsOneWidget);
+    expect(find.textContaining('MỤC'), findsNothing, reason: 'không hiện chữ pháp lý nào khi máy chủ không trả');
+    expect(find.textContaining('Zero-Credential'), findsNothing);
   });
 
-  testWidgets('điều khoản: hiện số phiên bản thật từ ConsentVersions và đủ các mục', (tester) async {
-    await pump(tester, LegalDocType.terms);
-
-    expect(find.text('Điều khoản dịch vụ'), findsOneWidget);
-    expect(find.text('Phiên bản ${ConsentVersions.terms}'), findsOneWidget);
-    expect(find.text('1. Giới thiệu'), findsWidgets);
-    expect(find.text('MỤC 04'), findsOneWidget);
-    expect(find.textContaining('15/10/2026'), findsNothing, reason: 'không còn ngày cập nhật bịa');
-  });
-
-  testWidgets('chính sách bảo mật dùng cùng mẫu với nội dung riêng', (tester) async {
-    await pump(tester, LegalDocType.privacy);
-
-    expect(find.text('Chính sách bảo mật'), findsOneWidget);
-    expect(find.textContaining('KHÔNG BAO GIỜ yêu cầu'), findsOneWidget);
+  testWidgets('không còn biểu ngữ cam kết viết cứng', (tester) async {
+    final doc = LegalDocument.fromJson({'version': 3, 'updatedAt': null, 'sections': [{'title': 'A', 'body': 'B'}]});
+    await pump(tester, LegalDocType.privacy, document: doc);
+    expect(find.textContaining('Cam kết rõ ràng'), findsNothing);
+    expect(find.text('Phiên bản 3'), findsOneWidget);
   });
 
   testWidgets('tìm kiếm lọc mục theo nội dung; không khớp thì báo không tìm thấy', (tester) async {
-    await pump(tester, LegalDocType.terms);
+    await pump(tester, LegalDocType.terms, document: _doc);
 
     await tester.enterText(find.byKey(const ValueKey('legal-search')), 'xóa vĩnh viễn');
     await tester.pumpAndSettle();
@@ -90,7 +91,7 @@ void main() {
   });
 
   testWidgets('ở 320dp không tràn bố cục', (tester) async {
-    await pump(tester, LegalDocType.terms, width: 320);
+    await pump(tester, LegalDocType.terms, width: 320, document: _doc);
     expect(tester.takeException(), isNull);
   });
 }

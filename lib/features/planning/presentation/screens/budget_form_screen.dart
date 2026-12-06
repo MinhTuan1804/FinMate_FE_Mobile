@@ -350,13 +350,17 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             const SizedBox(width: 12),
             Expanded(child: Text(title, style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600))),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                limit == null ? '$pct%' : '$pct% · ${formatVnd(limit * BigInt.from(pct) ~/ BigInt.from(100))}',
-                textAlign: TextAlign.right,
-                style: GlassTypography.labelNumeric().copyWith(fontSize: 13),
+            // Chỉ có phần trăm thì để nó co theo nội dung, không chia đôi chỗ với tiêu đề (làm tiêu đề bị xuống dòng).
+            if (limit == null)
+              Text('$pct%', style: GlassTypography.labelNumeric().copyWith(fontSize: 13))
+            else
+              Flexible(
+                child: Text(
+                  '$pct% · ${formatVnd(limit * BigInt.from(pct) ~/ BigInt.from(100))}',
+                  textAlign: TextAlign.right,
+                  style: GlassTypography.labelNumeric().copyWith(fontSize: 13),
+                ),
               ),
-            ),
           ],
         ),
       );

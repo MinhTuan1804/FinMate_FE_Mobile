@@ -49,7 +49,7 @@ class CategoriesScreen extends ConsumerWidget {
         content: Text('Xóa "${category.name}". Giao dịch đã gán danh mục này sẽ chuyển về chưa phân loại.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Xóa', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -115,7 +115,7 @@ class CategoriesScreen extends ConsumerWidget {
                             key: ValueKey('delete-${category.id}'),
                             tooltip: 'Xóa',
                             onPressed: () => _delete(context, ref, category),
-                            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                           ),
                         ],
                       ),

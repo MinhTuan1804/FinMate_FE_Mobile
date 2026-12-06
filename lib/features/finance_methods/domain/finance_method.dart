@@ -251,6 +251,10 @@ class SpendableEntity {
   /// Toàn bộ cách tính; null với server cũ
   final SafeSpendEntity? safeSpend;
 
+  /// Các khoản phải trừ hằng tháng (nợ + cố định + khoản năm) và chi sinh hoạt tháng này, cùng số với chi an toàn.
+  final BigInt deductionsCents;
+  final BigInt livingSpentCents;
+
   SpendableEntity({
     required this.goalMode,
     required this.incomeCents,
@@ -262,7 +266,11 @@ class SpendableEntity {
     this.safeTodayCents,
     this.safeTodayBasis,
     this.safeSpend,
-  }) : spentTodayCents = spentTodayCents ?? BigInt.zero;
+    BigInt? deductionsCents,
+    BigInt? livingSpentCents,
+  })  : spentTodayCents = spentTodayCents ?? BigInt.zero,
+        deductionsCents = deductionsCents ?? BigInt.zero,
+        livingSpentCents = livingSpentCents ?? BigInt.zero;
 
   factory SpendableEntity.fromJson(Map<String, dynamic> json) => SpendableEntity(
         goalMode: json['goalMode'] as String?,
@@ -275,6 +283,8 @@ class SpendableEntity {
         safeTodayCents: json['safeTodayCents'] == null ? null : parseCents(json['safeTodayCents']),
         safeTodayBasis: json['safeTodayBasis'] as String?,
         safeSpend: json['safeSpend'] == null ? null : SafeSpendEntity.fromJson(json['safeSpend'] as Map<String, dynamic>),
+        deductionsCents: json['deductionsCents'] == null ? null : parseCents(json['deductionsCents']),
+        livingSpentCents: json['livingSpentCents'] == null ? null : parseCents(json['livingSpentCents']),
       );
 }
 

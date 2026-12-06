@@ -17,6 +17,9 @@ class UserProfile {
   /// Đã đồng ý đóng góp chữ hóa đơn đã lọc + nhãn cuối để cải thiện phân loại (tách biệt với đồng ý AI); mặc định chưa
   final bool trainingConsentGranted;
 
+  /// Tài khoản có mật khẩu (false = chỉ đăng nhập Google, xóa tài khoản phải qua mã OTP gửi email). Server cũ không trả thì coi là có.
+  final bool hasPassword;
+
   UserProfile({
     required this.id,
     required this.email,
@@ -28,6 +31,7 @@ class UserProfile {
     this.termsAccepted = false,
     this.aiConsentGranted = false,
     this.trainingConsentGranted = false,
+    this.hasPassword = true,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -44,6 +48,7 @@ class UserProfile {
       termsAccepted: json['termsAccepted'] as bool? ?? false,
       aiConsentGranted: json['aiConsentGranted'] as bool? ?? false,
       trainingConsentGranted: json['trainingConsentGranted'] as bool? ?? false,
+      hasPassword: json['hasPassword'] as bool? ?? true,
     );
   }
 
@@ -76,6 +81,7 @@ class UserProfile {
       termsAccepted: termsAccepted ?? this.termsAccepted,
       aiConsentGranted: aiConsentGranted ?? this.aiConsentGranted,
       trainingConsentGranted: trainingConsentGranted ?? this.trainingConsentGranted,
+      hasPassword: hasPassword,
     );
   }
 }

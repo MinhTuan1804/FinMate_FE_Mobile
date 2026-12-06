@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:uuid/uuid.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
@@ -16,6 +17,10 @@ import 'package:finmate/shared/widgets/glass/glass_card.dart';
 import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
 import 'package:finmate/core/widgets/cursor_pager.dart';
+
+/// Mã yêu cầu của lượt trả nợ đang làm dở, theo từng lượt chuyển: bấm lại hoặc mạng thử lại thì gửi đúng mã cũ (server không ghi trùng);
+/// ghi xong mới bỏ để lần trả sau là yêu cầu mới.
+final Map<String, String> _pendingSettlementIds = {};
 
 void _refreshDebts(WidgetRef ref, String groupId) {
   ref.invalidate(groupBalancesProvider(groupId));
@@ -40,16 +45,26 @@ class GroupDebtSuggestionsCard extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final requestKey = '$groupId|${t.fromUserId}|${t.toUserId}|${t.amountCents}';
     try {
       await ref.read(groupDebtsRepositoryProvider).settle(
             groupId: groupId,
             fromUserId: t.fromUserId,
             toUserId: t.toUserId,
             amountCents: t.amountCents,
+            clientRequestId: _pendingSettlementIds.putIfAbsent(requestKey, () => const Uuid().v4()),
           );
+      _pendingSettlementIds.remove(requestKey);
       _refreshDebts(ref, groupId);
       messenger.showSnackBar(const SnackBar(content: Text('Đã ghi nhận khoản trả nợ')));
     } catch (e) {
+      // Server đã trả lời rõ (không phải lỗi mạng): mã này không còn dùng lại được, và số nợ đã đổi nên tải lại.
+      // 5xx/429 chưa chắc server chưa ghi: giữ mã để lần bấm lại được nhận ra là cùng một yêu cầu (không ghi trùng).
+      final status = e is ApiException ? e.statusCode : null;
+      if (status != null && status >= 400 && status < 500 && status != 429) {
+        _pendingSettlementIds.remove(requestKey);
+        if (e is ApiException && (e.code == 'GROUP_SETTLEMENT_EXCEEDS_DEBT' || e.code == 'GROUP_SETTLEMENT_REQUEST_REUSED')) _refreshDebts(ref, groupId);
+      }
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
     }
   }

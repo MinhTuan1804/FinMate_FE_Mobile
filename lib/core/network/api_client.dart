@@ -21,6 +21,7 @@ class ApiClient {
     String baseUrl = defaultBaseUrl,
     required this.tokenStorage,
     void Function()? onSessionExpired,
+    void Function()? onAccountLocked,
     Dio? customDio,
   }) : dio = customDio ??
             Dio(BaseOptions(
@@ -38,6 +39,7 @@ class ApiClient {
       dio: dio,
       tokenStorage: tokenStorage,
       onSessionExpired: onSessionExpired,
+      onAccountLocked: onAccountLocked,
     ));
   }
 
@@ -112,10 +114,11 @@ class ApiClient {
   /// DELETE mà server trả dữ liệu (vd. `{revoked: n}`); [delete] bỏ qua thân phản hồi.
   Future<ApiResponse<T>> deleteWithResult<T>(
     String path, {
+    dynamic data,
     required T Function(dynamic json) fromJsonT,
   }) async {
     try {
-      final response = await dio.delete(path);
+      final response = await dio.delete(path, data: data);
       return _parse(response, fromJsonT);
     } on DioException catch (e) {
       throw _handleError(e);
@@ -228,7 +231,28 @@ class ApiClient {
           statusCode: 401,
         );
       }
+      // 401 nghiệp vụ (sai mật khẩu, sai mã xóa tài khoản, tài khoản bị khóa...) mang mã AUTH_*: giữ lời của server, không nói "hết phiên".
+      if (code != null && code != 'UNAUTHORIZED') {
+        return ApiException(
+          message: code == 'AUTH_ACCOUNT_LOCKED' ? 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ.' : (message ?? 'Yêu cầu không thành công.'),
+          code: code,
+          statusCode: 401,
+        );
+      }
       return UnauthorizedException();
+    }
+
+    if (status == 429) {
+      final retryAfter = int.tryParse(response?.headers.value('retry-after') ?? '');
+      final base = message ?? 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
+      final hint = RateLimitedException.hint(retryAfter);
+      // RATE_LIMITED đã có câu "thử lại sau" chung: thay bằng số giây thật nếu có.
+      final text = code == 'RATE_LIMITED' && hint.isNotEmpty ? 'Bạn thao tác quá nhanh. $hint' : (hint.isEmpty ? base : '$base $hint');
+      return RateLimitedException(message: text, code: code, retryAfterSeconds: retryAfter);
+    }
+
+    if (status == 503 && code == 'CACHE_UNAVAILABLE') {
+      return ApiException(message: 'Hệ thống đang bận. Vui lòng thử lại sau ít phút.', code: code, statusCode: 503);
     }
 
     if (status == 403) {
@@ -237,6 +261,10 @@ class ApiClient {
 
     if (status == 404) {
       return NotFoundException(message: message ?? 'Không tìm thấy dữ liệu yêu cầu.', code: code);
+    }
+
+    if (status == 409 && code == 'TRANSACTION_REQUEST_IN_PROGRESS') {
+      return ConflictException(message: 'Yêu cầu này đang được xử lý. Thử lại sau giây lát.', code: code);
     }
 
     if (status == 409) {

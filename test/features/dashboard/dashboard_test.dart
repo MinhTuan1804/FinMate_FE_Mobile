@@ -12,6 +12,7 @@ import 'package:finmate/features/dashboard/presentation/screens/home_screen.dart
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/features/finance_methods/domain/finance_method.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 
@@ -27,6 +28,13 @@ class MockTransactionController
     extends StateNotifier<AsyncValue<List<TransactionEntity>>>
     implements TransactionController {
   MockTransactionController(super.state);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class MockPlanningController extends StateNotifier<AsyncValue<PlanningState>> implements PlanningController {
+  MockPlanningController(super.state);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -69,6 +77,7 @@ void main() {
     List<FinancialAccount>? accounts,
     Future<MonthlySummary> Function()? summary,
     SpendableEntity? spendable,
+    PlanningState? planning,
     GoRouter? router,
   }) async {
     tester.view.physicalSize = const Size(800, 2400);
@@ -79,6 +88,7 @@ void main() {
       ProviderScope(
         overrides: [
           if (spendable != null) spendableProvider.overrideWith((ref) async => spendable),
+          if (planning != null) planningControllerProvider.overrideWith((ref) => MockPlanningController(AsyncValue.data(planning))),
           authControllerProvider.overrideWith((ref) => MockAuthController(AsyncValue.data(mockUser))),
           transactionControllerProvider.overrideWith((ref) => MockTransactionController(const AsyncValue.data([]))),
           accountsControllerProvider.overrideWith((ref) => MockAccountsController(AsyncValue.data(accounts ?? _accounts))),
@@ -90,8 +100,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  SpendableEntity safeSpendable(String status, {int? today, Map<String, dynamic> safe = const {}}) => SpendableEntity.fromJson({
-        'goalMode': null,
+  SpendableEntity safeSpendable(String status, {int? today, Map<String, dynamic> safe = const {}, String? goalMode}) => SpendableEntity.fromJson({
+        'goalMode': goalMode,
         'incomeCents': null,
         'spentCents': 0,
         'goalSetAsideCents': 0,
@@ -137,6 +147,33 @@ void main() {
       await tester.tap(find.text('Xem cách tính'));
       await tester.pumpAndSettle();
       expect(find.text('Cách tính chi an toàn'), findsOneWidget);
+    });
+
+    // Flow 3: đã chọn cách quản lý mà chưa áp dụng hạn mức thì trang chủ nhắc mở kế hoạch tháng
+    testWidgets('đã chọn cách quản lý nhưng chưa có hạn mức nào: nhắc xem kế hoạch tháng, bấm mở màn kế hoạch', (tester) async {
+      const empty = PlanningState(overallBudget: null, categoryBudgets: [], savingsGoals: [], daysRemainingInMonth: 10);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/finance-methods/plan', builder: (_, __) => const Text('plan-screen')),
+      ]);
+      await pumpHome(tester, router: router, planning: empty, spendable: safeSpendable('plan', today: 566666, goalMode: 'reserve_first'));
+
+      expect(find.byKey(const ValueKey('safe-spend-apply-plan')), findsOneWidget);
+      expect(find.text('566.666 ₫'), findsOneWidget);
+
+      await tester.tap(find.text('Xem kế hoạch tháng'));
+      await tester.pumpAndSettle();
+      expect(find.text('plan-screen'), findsOneWidget);
+    });
+
+    testWidgets('không nhắc khi chưa chọn cách quản lý, đã có hạn mức, hoặc chưa có số chi an toàn', (tester) async {
+      const empty = PlanningState(overallBudget: null, categoryBudgets: [], savingsGoals: [], daysRemainingInMonth: 10);
+      await pumpHome(tester, planning: empty, spendable: safeSpendable('plan', today: 566666));
+      expect(find.byKey(const ValueKey('safe-spend-apply-plan')), findsNothing, reason: 'chưa chọn cách quản lý');
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, planning: empty, spendable: safeSpendable('incomplete', goalMode: 'reserve_first', safe: {'missingGroups': ['debt']}));
+      expect(find.byKey(const ValueKey('safe-spend-apply-plan')), findsNothing, reason: 'chưa có số: [of] nói việc cần làm trước');
     });
 
     testWidgets('chưa khai đủ thì không hiện số tiền nào, nêu nhóm còn thiếu và nút khai', (tester) async {

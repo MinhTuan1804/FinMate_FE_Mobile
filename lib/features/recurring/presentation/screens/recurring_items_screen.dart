@@ -89,7 +89,7 @@ class RecurringItemsScreen extends ConsumerWidget {
         content: Text('Hủy "${item.name}"? Hệ thống sẽ không tự đề xuất lại cho cùng người nhận này.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Hủy khoản', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Hủy khoản', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -133,12 +133,12 @@ class RecurringItemsScreen extends ConsumerWidget {
   }
 
   Color _statusColor(RecurringStatus status) => switch (status) {
-        RecurringStatus.suggested => AppColors.warning,
-        RecurringStatus.active => AppColors.safe,
+        RecurringStatus.suggested => AppColors.warningFg,
+        RecurringStatus.active => AppColors.safeFg,
         RecurringStatus.paused => AppColors.textMutedLight,
-        RecurringStatus.rejected => AppColors.danger,
-        RecurringStatus.cancelled => AppColors.danger,
-        RecurringStatus.completed => AppColors.safe,
+        RecurringStatus.rejected => AppColors.dangerFg,
+        RecurringStatus.cancelled => AppColors.dangerFg,
+        RecurringStatus.completed => AppColors.safeFg,
       };
 
   Widget _buildCard(BuildContext context, WidgetRef ref, RecurringItemEntity item, bool isDark) {
@@ -210,8 +210,8 @@ class RecurringItemsScreen extends ConsumerWidget {
             builder: (_, onTap, running) => TextButton.icon(
               key: ValueKey('reject-${item.id}'),
               onPressed: onTap,
-              icon: running ? const ButtonLoadingIndicator(size: 16) : Icon(LucideIcons.x, size: 16, color: AppColors.danger),
-              label: FittedBox(fit: BoxFit.scaleDown, child: Text('Từ chối', style: TextStyle(color: AppColors.danger), maxLines: 1)),
+              icon: running ? const ButtonLoadingIndicator(size: 16) : Icon(LucideIcons.x, size: 16, color: AppColors.dangerFg),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text('Từ chối', style: TextStyle(color: AppColors.dangerFg), maxLines: 1)),
             ),
           ),
         ];
@@ -249,7 +249,7 @@ class RecurringItemsScreen extends ConsumerWidget {
           IconButton(
             key: ValueKey('cancel-${item.id}'),
             tooltip: 'Hủy',
-            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
             onPressed: () => _cancel(context, ref, item),
           ),
         ];
@@ -273,7 +273,7 @@ class RecurringItemsScreen extends ConsumerWidget {
           IconButton(
             key: ValueKey('cancel-${item.id}'),
             tooltip: 'Hủy',
-            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
             onPressed: () => _cancel(context, ref, item),
           ),
         ];
@@ -418,7 +418,10 @@ class _RecurringDialogState extends State<RecurringFormDialog> {
                 initialValue: _direction,
                 decoration: const InputDecoration(labelText: 'Chiều tiền'),
                 items: RecurringDirection.values.map((d) => DropdownMenuItem(value: d, child: Text(d.label))).toList(),
-                onChanged: (v) => setState(() => _direction = v ?? _direction),
+                onChanged: (v) => setState(() {
+                  _direction = v ?? _direction;
+                  _categoryId = categoryIdIfKind(widget.categories, _categoryId, _direction == RecurringDirection.inflow ? 'income' : 'expense');
+                }),
               ),
               const SizedBox(height: 12),
             ],
@@ -453,7 +456,8 @@ class _RecurringDialogState extends State<RecurringFormDialog> {
                 decoration: const InputDecoration(labelText: 'Danh mục (tùy chọn)'),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('(không chọn)')),
-                  ...widget.categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))),
+                  ...categoriesForKind(widget.categories, _direction == RecurringDirection.inflow ? 'income' : 'expense', keepId: _categoryId)
+                      .map((e) => DropdownMenuItem(value: e.category.id, child: Text('${e.depth > 0 ? '   ' : ''}${e.category.name}'))),
                 ],
                 onChanged: (v) => setState(() => _categoryId = v),
               ),
@@ -474,7 +478,7 @@ class _RecurringDialogState extends State<RecurringFormDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!, style: TextStyle(color: AppColors.danger, fontSize: 13)),
+                child: Text(_error!, style: TextStyle(color: AppColors.dangerFg, fontSize: 13)),
               ),
           ],
         ),

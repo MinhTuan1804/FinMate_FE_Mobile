@@ -241,7 +241,7 @@ class _ActiveMethodHero extends ConsumerWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: GlassColors.dark ? GlassColors.glassFill : Colors.white.withValues(alpha: 0.7),
                     borderRadius: GlassRadius.roundedPill,
                   ),
                   child: Row(
@@ -477,7 +477,8 @@ class _SpendableCard extends ConsumerWidget {
             Divider(height: 1, color: GlassColors.glassBorder),
             if (s.incomeCents != null)
               row('Thu nhập', formatVnd(s.incomeCents!)),
-            row('Đã chi', formatVnd(s.spentCents)),
+            if (s.deductionsCents > BigInt.zero) row('Khoản phải trừ hằng tháng', formatVnd(s.deductionsCents)),
+            row('Đã chi sinh hoạt', formatVnd(s.livingSpentCents)),
             row('Đặt riêng cho mục tiêu', formatVnd(s.goalSetAsideCents)),
           ],
         ),

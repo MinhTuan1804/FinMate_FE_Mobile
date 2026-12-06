@@ -172,7 +172,12 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                                             TransactionType.transfer
                                     ? null
                                     : (v) => v
-                                          ? setState(() => _type = type)
+                                          ? setState(() {
+                                              _type = type;
+                                              if (type != TransactionType.transfer) {
+                                                _categoryId = categoryIdIfKind(categories, _categoryId, type == TransactionType.income ? 'income' : 'expense');
+                                              }
+                                            })
                                           : null,
                               ),
                             ),
@@ -209,16 +214,17 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                             value: null,
                             child: Text('Chưa phân loại'),
                           ),
-                          for (final c in categories)
+                          for (final e in categoriesForKind(categories, _type == TransactionType.income ? 'income' : 'expense', keepId: _categoryId))
                             DropdownMenuItem<String?>(
-                              value: c.id,
+                              value: e.category.id,
                               child: Row(
                                 children: [
-                                  Icon(categoryIcon(c.slug), size: 18),
+                                  SizedBox(width: e.depth * 18.0),
+                                  Icon(categoryIcon(e.category.slug), size: 18),
                                   const SizedBox(width: AppSpacing.sm),
                                   Flexible(
                                     child: Text(
-                                      c.name,
+                                      e.category.name,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -259,6 +265,8 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                         enabled: !_saving,
                         decoration: const InputDecoration(
                           labelText: 'Cửa hàng / đối tác',
+                          // Thông báo ngân hàng thường không có tên đối tác (nội dung chuyển khoản là ghi chú): để trống, không đoán
+                          hintText: 'Chưa rõ',
                           prefixIcon: Icon(LucideIcons.store, size: 20),
                         ),
                       ),
@@ -279,7 +287,7 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                             textAlign: TextAlign.center,
                             style: AppTypography.body(
                               context,
-                            ).copyWith(color: AppColors.danger),
+                            ).copyWith(color: AppColors.dangerFg),
                           ),
                         ),
                       const SizedBox(height: AppSpacing.xl),

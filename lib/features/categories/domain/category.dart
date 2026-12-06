@@ -93,3 +93,24 @@ class CategoryOptions {
     CategoryColorOption(key: 'butter', hex: '#F5E27E', name: 'Vàng bơ'),
   ]);
 }
+
+/// Danh mục để chọn khi ghi giao dịch/khoản định kỳ: chỉ loại [kind] ('expense' hoặc 'income'), nhóm cha rồi các mục con ngay dưới
+/// (depth 1). Vay/mượn (`loan`) dùng cho cả thu lẫn chi; [keepId] (danh mục đang được chọn) luôn có mặt để không mất giá trị khi sửa.
+List<({Category category, int depth})> categoriesForKind(List<Category> all, String kind, {String? keepId}) {
+  bool fits(Category c) => c.kind == kind || c.slug == 'loan' || c.id == keepId;
+  final items = all.where(fits).toList();
+  final ids = {for (final c in items) c.id};
+  final roots = items.where((c) => c.parentCategoryId == null || !ids.contains(c.parentCategoryId));
+  return [
+    for (final r in roots) ...[
+      (category: r, depth: 0),
+      for (final c in items.where((c) => c.parentCategoryId == r.id)) (category: c, depth: 1),
+    ],
+  ];
+}
+
+/// Giữ [id] khi danh mục đó dùng được cho loại [kind] (cùng loại hoặc Vay/mượn), không thì null: gọi khi người dùng đổi thu ↔ chi.
+String? categoryIdIfKind(List<Category> all, String? id, String kind) {
+  final c = all.where((c) => c.id == id).firstOrNull;
+  return c != null && (c.kind == kind || c.slug == 'loan') ? id : null;
+}

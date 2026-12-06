@@ -30,6 +30,14 @@ class SafeSpendPrompt extends StatelessWidget {
     };
   }
 
+  /// Đã chọn cách quản lý (server trả goalMode) nhưng chưa áp dụng hạn mức nào cho tháng này: nhắc mở kế hoạch tháng. Khác [of]:
+  /// không thay cho con số chi an toàn mà đi kèm nó, nên không dùng khi server không đưa số (khi đó [of] nói việc cần làm trước).
+  static SafeSpendPrompt? applyPlan(SpendableEntity spendable, {required bool hasBudgets}) {
+    if (spendable.safeTodayCents == null || spendable.goalMode == null || hasBudgets) return null;
+    return SafeSpendPrompt._(
+        'Bạn đã chọn cách quản lý nhưng chưa áp dụng hạn mức cho tháng này.', 'Xem kế hoạch tháng', (c) => c.push('/finance-methods/plan'));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(

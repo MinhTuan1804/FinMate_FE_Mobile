@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
@@ -30,7 +31,7 @@ class NotificationAccessCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(LucideIcons.bellOff, color: AppColors.warning, size: 22),
+            Icon(LucideIcons.bellOff, color: AppColors.warningFg, size: 22),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -52,6 +53,11 @@ class NotificationAccessCard extends StatelessWidget {
                     onPressed: onOpenSettings,
                     icon: const Icon(LucideIcons.settings, size: 16),
                     label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Mở cài đặt', maxLines: 1)),
+                  ),
+                  TextButton(
+                    key: const ValueKey('access-card-guide'),
+                    onPressed: () => context.push('/notification-guide'),
+                    child: const Text('Xem hướng dẫn từng bước'),
                   ),
                 ],
               ),

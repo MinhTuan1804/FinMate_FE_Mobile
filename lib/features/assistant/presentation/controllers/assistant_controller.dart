@@ -1699,8 +1699,11 @@ class AssistantController extends StateNotifier<AssistantState> {
             await _presentItem(reply.item!);
           case 'update_named' || 'delete_named' || 'contribute_named' || 'reschedule_named' || 'pause_named' || 'resume_named' || 'recategorize_named':
             await _applyNamed(reply.item!);
-          default:
+          case 'add' || 'update' || 'delete':
             await _applyItemOperation(reply.item!);
+          default:
+            // Lệnh chưa có case riêng: tuyệt đối không coi là "sửa số tiền mục vừa tạo" (làm khoản định kỳ vừa tạo về 0).
+            _add(AssistantText(_nextId++, 'Việc này mình chưa làm được trong chat. Bạn thao tác giúp mình ở tab Kế hoạch nhé.'));
         }
       case ChatAction.purchase:
         // Hỏi "mua X được không?" là xin kết luận: không bắt người dùng bấm thêm, thẻ tự gọi đánh giá và hiện kết quả. Lời của server ("bấm Đánh giá nhé") bỏ qua.

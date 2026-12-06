@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/native/notification_bridge.dart';
+import 'package:finmate/features/onboarding/presentation/widgets/flow_step_label.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
@@ -35,6 +36,7 @@ class NotificationPermissionScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const FlowStepLabel(step: 2, title: 'Quyền đọc thông báo'),
                 Text('Tự động ghi nhận giao dịch', style: GlassTypography.headlineLg()),
                 const SizedBox(height: 8),
                 Text(
@@ -68,6 +70,12 @@ class NotificationPermissionScreen extends StatelessWidget {
                   key: const ValueKey('notif-permission-enable'),
                   label: 'Cấp quyền truy cập thông báo',
                   onPressed: () => _enable(context),
+                ),
+                const SizedBox(height: 12),
+                GlassGhostButton(
+                  key: const ValueKey('notif-permission-guide'),
+                  label: 'Xem hướng dẫn từng bước',
+                  onPressed: () => context.push('/notification-guide'),
                 ),
                 const SizedBox(height: 12),
                 GlassGhostButton(

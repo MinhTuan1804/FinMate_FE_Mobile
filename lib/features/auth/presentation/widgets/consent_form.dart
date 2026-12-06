@@ -110,7 +110,7 @@ class _ConsentFormState extends State<ConsentForm> {
                   child: Text(
                     _error!,
                     style: AppTypography.caption(context)
-                        .copyWith(color: AppColors.danger),
+                        .copyWith(color: AppColors.dangerFg),
                   ),
                 ),
               FilledButton(

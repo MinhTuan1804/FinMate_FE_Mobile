@@ -71,20 +71,27 @@ void main() {
     );
   }
 
-  test('acceptConsent gửi loại và đúng phiên bản câu chữ app đang hiển thị, trả hồ sơ mới', () async {
+  test('acceptConsent gửi loại và đúng phiên bản: AI theo hằng, Điều khoản theo văn bản máy chủ vừa hiển thị, trả hồ sơ mới', () async {
     final body = Map<String, dynamic>.from(fixtureData('users_me') as Map)..['aiConsentGranted'] = true;
     final adapter = RouteAdapter((o) => respondJson({'success': true, 'data': body}));
     final repo = repoWith(adapter);
 
     final ai = await repo.acceptConsent(ConsentKind.ai);
-    await repo.acceptConsent(ConsentKind.terms);
+    await repo.acceptConsent(ConsentKind.terms, version: 9);
 
     expect(ai.aiConsentGranted, isTrue);
     final sent = adapter.to('/users/me/consents');
     expect(sent.map((r) => r.method), ['POST', 'POST']);
     expect(sent.first.data, {'kind': 'ai', 'version': ConsentVersions.ai});
     expect(ConsentVersions.ai, 3); // bản 2 thêm OpenRouter, bản 3 thêm chat và giọng nói: người đã đồng ý bản cũ phải đồng ý lại
-    expect(sent.last.data, {'kind': 'terms', 'version': ConsentVersions.terms});
+    expect(sent.last.data, {'kind': 'terms', 'version': 9}, reason: 'số của văn bản đã hiển thị, không có số cứng trong app');
+  });
+
+  test('đồng ý Điều khoản mà không có số phiên bản của văn bản thì từ chối, không gửi số cứng', () async {
+    final adapter = RouteAdapter((o) => respondJson({'success': true, 'data': fixtureData('users_me')}));
+
+    await expectLater(repoWith(adapter).acceptConsent(ConsentKind.terms), throwsArgumentError);
+    expect(adapter.to('/users/me/consents'), isEmpty);
   });
 
   test('acceptConsent(training) gửi loại training và đúng phiên bản câu chữ', () async {

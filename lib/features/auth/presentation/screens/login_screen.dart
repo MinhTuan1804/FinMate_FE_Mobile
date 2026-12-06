@@ -37,8 +37,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _notice = widget.notice;
     // Phiên hết hạn: router đưa người dùng về đây và bật cờ này
     if (ref.read(sessionExpiredProvider)) {
-      _notice = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-      Future.microtask(() => ref.read(sessionExpiredProvider.notifier).state = false);
+      final locked = ref.read(accountLockedProvider);
+      _notice = locked ? 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ.' : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      Future.microtask(() {
+        ref.read(sessionExpiredProvider.notifier).state = false;
+        ref.read(accountLockedProvider.notifier).state = false;
+      });
     }
   }
 

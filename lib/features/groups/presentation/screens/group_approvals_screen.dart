@@ -77,6 +77,11 @@ class _GroupApprovalsScreenState extends ConsumerState<GroupApprovalsScreen> {
       ref.read(groupsControllerProvider.notifier).load(silent: true);
       messenger.showSnackBar(SnackBar(content: Text(approve ? 'Đã duyệt khoản này' : 'Đã từ chối khoản này')));
     } catch (e) {
+      // Đã được xử lý (422 GROUP_APPROVAL_NOT_PENDING) hoặc hai lượt đụng nhau (409 CONCURRENT_UPDATE): tải lại danh sách duyệt.
+      if (e is ApiException && (e.code == 'GROUP_APPROVAL_NOT_PENDING' || e.code == 'CONCURRENT_UPDATE')) {
+        ref.invalidate(groupApprovalsProvider(widget.groupId));
+        ref.invalidate(_allApprovalsProvider(widget.groupId));
+      }
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
     } finally {
       if (mounted) setState(() => _busyId = null);

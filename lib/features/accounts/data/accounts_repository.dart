@@ -76,6 +76,17 @@ class AccountsRepository {
     return response.data!;
   }
 
+  /// Đặt số dư ví về đúng số thật (POST /financial-accounts/{id}/balance-adjustments): không tạo giao dịch, nên không tính là chi hay thu.
+  /// Cho phép âm (thẻ tín dụng), trong ±100 tỷ. Không có ghi chú.
+  Future<FinancialAccount> adjustBalance({required String id, required BigInt targetBalanceCents}) async {
+    final response = await apiClient.post(
+      '/api/v1/financial-accounts/$id/balance-adjustments',
+      data: {'targetBalanceCents': targetBalanceCents.toInt()},
+      fromJsonT: (json) => FinancialAccount.fromJson(json as Map<String, dynamic>),
+    );
+    return response.data!;
+  }
+
   /// Xóa tài khoản/ví (DELETE /financial-accounts/{id})
   Future<void> deleteAccount(String id) => apiClient.delete('/api/v1/financial-accounts/$id');
 }

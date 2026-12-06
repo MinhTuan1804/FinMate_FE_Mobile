@@ -31,6 +31,9 @@ class NotificationCaptureService : NotificationListenerService() {
             val body = if (!big.isNullOrBlank()) big else extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (title.isBlank() && body.isBlank()) return
 
+            // Lọc nội dung trên máy (sau recordPosted ở trên): chỉ bỏ thứ CHẮC CHẮN không phải giao dịch; chưa có danh sách thì gửi hết.
+            if (!NotificationFilter.shouldSend(title, body, runtime.filterStore.get())) return
+
             // Cùng khóa với clearSession: kiểm tra phiên và thêm vào hàng đợi phải liền nhau, nếu không một thông báo
             // của tài khoản vừa đăng xuất có thể lọt vào hàng đợi sau khi đã xóa và bị gửi bằng tài khoản đăng nhập sau.
             // Chưa đăng nhập thì bỏ luôn, không giữ nội dung.

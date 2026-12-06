@@ -44,6 +44,39 @@ void main() {
     expect(main.single, isNotNull);
   });
 
+  testWidgets('F3 kịch bản giả định gửi đúng kỳ đang xem (60 ngày), và đổi kỳ thì bỏ kết quả cũ', (tester) async {
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final adapter = RouteAdapter((_) => respondFixture('cashflow'));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [apiClientProvider.overrideWithValue(testApiClient(adapter))],
+      child: const MaterialApp(home: F3CashflowForecastScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('60 ngày tới'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Tùy chỉnh kịch bản thu chi'));
+    await tester.tap(find.text('Tùy chỉnh kịch bản thu chi'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Số tiền'), '1000000');
+    await tester.tap(find.text('Xem kết quả'));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final expected = DateTime(now.year, now.month, now.day).add(const Duration(days: 60));
+    final body = adapter.to('cashflow/scenario').single.data as Map<String, dynamic>;
+    expect(body['to'], '${expected.year}-${expected.month.toString().padLeft(2, '0')}-${expected.day.toString().padLeft(2, '0')}');
+    // Ô mô tả để trống: BE bắt buộc có tên nên phải gửi tên chung, không để null (trước đây BE trả 422).
+    expect((body['items'] as List).single['label'], 'Khoản chi giả định');
+    expect(find.text('Kịch bản giả định'), findsOneWidget);
+
+    await tester.tap(find.text('30 ngày tới'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kịch bản giả định'), findsNothing, reason: 'kết quả kịch bản thuộc kỳ khác, không được so với mốc dự báo mới');
+  });
+
   testWidgets('F3 có ô Thu/Chi dự kiến tính từ events + chú thích nét đứt, và chế độ tối không tràn', (tester) async {
     GlassColors.dark = true;
     addTearDown(() => GlassColors.dark = false);

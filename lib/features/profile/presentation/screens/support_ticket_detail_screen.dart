@@ -94,7 +94,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
           IconButton(
             icon: Icon(
               _staffAccessGranted ? LucideIcons.shieldCheck : LucideIcons.shieldAlert,
-              color: _staffAccessGranted ? AppColors.safe : AppColors.warning,
+              color: _staffAccessGranted ? AppColors.safeFg : AppColors.warningFg,
             ),
             tooltip: 'Quyền truy cập hỗ trợ',
             onPressed: _toggleStaffAccess,
@@ -113,7 +113,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                   Icon(
                     _staffAccessGranted ? LucideIcons.shieldCheck : LucideIcons.shield,
                     size: 18,
-                    color: _staffAccessGranted ? AppColors.safe : AppColors.warning,
+                    color: _staffAccessGranted ? AppColors.safeFg : AppColors.warningFg,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -124,7 +124,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: _staffAccessGranted ? AppColors.safe : AppColors.warning,
+                        color: _staffAccessGranted ? AppColors.safeFg : AppColors.warningFg,
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
 
 /// Centralized Design Token Colors for FinMate
 /// Phong cách: Serene Liquid Glass FinTech (Light) & Obsidian Liquid Glass (Dark)
@@ -89,6 +90,13 @@ class AppColors {
   static const Color transfer = info;
   static const Color expense = danger;
   static const Color income = safe;
+
+  /// Màu trạng thái dùng làm CHỮ hoặc ICON, không cần `context`: ở giao diện tối dùng bản sáng hơn để đủ tương phản (đỏ `#DC2626` chỉ 3,3:1 trên thẻ tối,
+  /// xanh `#059669` chỉ 4,4:1). Đọc cờ [GlassColors.dark] do `GlassThemeSync` giữ, nên widget `const` cũng được dựng lại khi đổi sáng/tối.
+  /// Dùng [danger]/[safe]/[warning] (hằng cố định) cho NỀN có chữ trắng đè lên.
+  static Color get dangerFg => GlassColors.dark ? const Color(0xFFF87171) : danger;
+  static Color get safeFg => GlassColors.dark ? const Color(0xFF34D399) : safe;
+  static Color get warningFg => GlassColors.dark ? const Color(0xFFFBBF24) : warning;
 
   /// Bảng màu biểu đồ đồng bộ (Analytics & Charts - thay thế hoàn toàn màu hard-code)
   static const List<Color> chartPalette = <Color>[

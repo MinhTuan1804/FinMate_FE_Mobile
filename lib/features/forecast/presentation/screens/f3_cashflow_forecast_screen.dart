@@ -131,7 +131,11 @@ class _F3CashflowForecastScreenState extends ConsumerState<F3CashflowForecastScr
       final selected = _horizon == value;
       return Expanded(
         child: GestureDetector(
-          onTap: () => setState(() => _horizon = value),
+          // Kết quả kịch bản gắn với kỳ đã chọn lúc chạy: đổi kỳ thì bỏ, tránh so với mốc dự báo gốc khác.
+          onTap: () => setState(() {
+            _horizon = value;
+            _scenario = null;
+          }),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 2),
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -448,7 +452,8 @@ class _F3CashflowForecastScreenState extends ConsumerState<F3CashflowForecastScr
                 const SizedBox(height: 16),
                 TextField(
                   controller: labelController,
-                  decoration: InputDecoration(hintText: 'Mô tả (vd: Sửa xe máy)', filled: true, fillColor: GlassColors.secondarySurface, border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none)),
+                  maxLength: 60,   // BE từ chối tên dài hơn 60 ký tự
+                  decoration: InputDecoration(counterText: '', hintText: 'Mô tả (vd: Sửa xe máy)', filled: true, fillColor: GlassColors.secondarySurface, border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none)),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -484,13 +489,17 @@ class _F3CashflowForecastScreenState extends ConsumerState<F3CashflowForecastScr
                       if (amount == null) return;
                       final navigator = Navigator.of(sheetContext);
                       final repo = ref.read(forecastRepositoryProvider);
+                      // BE bắt buộc mỗi khoản giả định có tên (ForecastService.ValidateScenarioAsync); ô mô tả để trống thì dùng tên chung.
+                      final typed = labelController.text.trim();
+                      final label = typed.isEmpty ? (direction == RecurringDirection.inflow ? 'Khoản thu giả định' : 'Khoản chi giả định') : typed;
                       try {
-                        final result = await repo.runScenario(items: [
-                          ScenarioItemInput(date: date, amountCents: amount, direction: direction, label: labelController.text.trim().isEmpty ? null : labelController.text.trim()),
+                        // Cùng kỳ với đường số dư đang xem, nếu không BE tính tới cuối tháng còn màn so với mốc 60 ngày.
+                        final result = await repo.runScenario(to: _to, items: [
+                          ScenarioItemInput(date: date, amountCents: amount, direction: direction, label: label),
                         ]);
                         navigator.pop();
                         if (!mounted) return;
-                        setState(() => _scenario = _ScenarioRun(label: labelController.text.trim(), amount: amount, direction: direction, date: date, result: result));
+                        setState(() => _scenario = _ScenarioRun(label: label, amount: amount, direction: direction, date: date, result: result));
                       } catch (e) {
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));

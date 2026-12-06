@@ -25,7 +25,6 @@ Map<String, dynamic> _richPreview() => {
       'expiresAt': '2026-11-27T10:18:42+00:00',
       'groupIcon': 'house',
       'memberCount': 4,
-      'fundBalanceCents': 12800000,
       'invitedByRole': 'Owner',
       'message': 'Vào nhóm chia tiền phòng nhé!',
     };
@@ -68,7 +67,7 @@ void main() {
     expect(extractInvitationToken('  tok-123  '), 'tok-123');
   });
 
-  testWidgets('xem trước: gửi token, hiện nhóm, vai trò, người mời, quỹ chung và lời nhắn', (tester) async {
+  testWidgets('xem trước: gửi token, hiện nhóm, vai trò, người mời và lời nhắn (không còn khối quỹ chung)', (tester) async {
     final adapter = makeAdapter();
     await pumpScreen(tester, adapter);
 
@@ -81,7 +80,7 @@ void main() {
     expect(find.text('Phòng trọ 302'), findsOneWidget);
     expect(find.textContaining('Vai trò: Thành viên'), findsOneWidget);
     expect(find.textContaining('Minh (Trưởng nhóm) đã mời bạn tham gia'), findsOneWidget);
-    expect(find.text('QUỸ CHUNG HIỆN CÓ'), findsOneWidget);
+    expect(find.text('QUỸ CHUNG HIỆN CÓ'), findsNothing);
     expect(find.textContaining('Vào nhóm chia tiền phòng nhé!'), findsOneWidget);
     expect(find.textContaining('4 thành viên hiện tại'), findsOneWidget);
     expect(find.byKey(const ValueKey('accept-invitation')), findsOneWidget);

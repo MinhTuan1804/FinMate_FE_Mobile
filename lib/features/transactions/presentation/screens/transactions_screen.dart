@@ -356,10 +356,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.alertCircle,
                           size: 36,
-                          color: AppColors.danger,
+                          color: AppColors.dangerFg,
                         ),
                         const SizedBox(height: 8),
                         Text(errorMessage(err), textAlign: TextAlign.center),
@@ -500,9 +500,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   Widget _syncBadge(TransactionEntity tx) {
     if (tx.isSynced) return const SizedBox.shrink();
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(left: 6),
-      child: Icon(LucideIcons.cloudOff, size: 12, color: AppColors.warning),
+      child: Icon(LucideIcons.cloudOff, size: 12, color: AppColors.warningFg),
     );
   }
 

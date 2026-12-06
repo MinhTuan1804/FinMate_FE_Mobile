@@ -16,6 +16,7 @@ class NotificationRuntime private constructor(context: Context) {
     }
     val store: SessionStore = EncryptedSessionStore(context)
     val monitored = MonitoredPackages(context)
+    val filterStore = NotificationFilterStore(context)
     val refresher = TokenRefresher(store, UrlConnectionRefreshHttp())
     private val sender = NotificationSender(queue, store, refresher, UrlConnectionAnalyzeHttp())
     val statusStore: ListenerStatusStore = SharedPrefsListenerStatusStore(context)

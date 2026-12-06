@@ -200,7 +200,7 @@ class GroupSettingsSection extends ConsumerWidget {
                       activeTrackColor: GlassColors.ink,
                       activeThumbColor: GlassColors.onInk,
                       key: const ValueKey('notify-new-transaction'),
-                      title: const Text('Thông báo khi có giao dịch mới'),
+                      title: Text('Thông báo khi có giao dịch mới', style: TextStyle(color: GlassColors.textPrimary)),
                       value: s.notifyOnNewTransaction,
                       onChanged: canEdit ? (v) => _save(context, ref, s.copyWith(notifyOnNewTransaction: v)) : null,
                     ),

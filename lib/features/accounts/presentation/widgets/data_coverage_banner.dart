@@ -16,7 +16,7 @@ Widget? dataCoverageBanner(BuildContext context, DataCoverage coverage) {
   final IconData icon;
   if (coverage.hasPermissionLost) {
     text = 'Quyền đọc thông báo đang tắt, nên FinMate không đọc được thông báo ngân hàng và số liệu có thể thiếu giao dịch.';
-    color = AppColors.danger;
+    color = AppColors.dangerFg;
     icon = LucideIcons.bellOff;
   } else if (percent == null) {
     return null;
@@ -25,15 +25,15 @@ Widget? dataCoverageBanner(BuildContext context, DataCoverage coverage) {
     switch (coverage.level) {
       case CoverageLevel.good:
         text = 'FinMate đọc được thông báo ngân hàng $percent% số ngày trong $days ngày gần đây.';
-        color = AppColors.safe;
+        color = AppColors.safeFg;
         icon = LucideIcons.circleCheck;
       case CoverageLevel.partial:
         text = 'FinMate chỉ đọc được thông báo ngân hàng $percent% số ngày trong $days ngày gần đây, nên có thể thiếu một vài giao dịch.';
-        color = AppColors.warning;
+        color = AppColors.warningFg;
         icon = LucideIcons.triangleAlert;
       case CoverageLevel.poor:
         text = 'Chỉ $percent% số ngày trong $days ngày gần đây FinMate đọc được thông báo ngân hàng, nên số liệu có thể thiếu giao dịch.';
-        color = AppColors.danger;
+        color = AppColors.dangerFg;
         icon = LucideIcons.triangleAlert;
       case CoverageLevel.unknown:
         return null;

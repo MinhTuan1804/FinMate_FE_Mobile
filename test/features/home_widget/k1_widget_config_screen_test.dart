@@ -103,14 +103,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cỡ 2×1'), findsOneWidget);
     // mức an toàn hôm nay 2.000.000, đã chi hôm nay 1.000.000: còn 1.000.000, đã dùng 50%
-    expect(find.text('Hôm nay · đã dùng 50%'), findsOneWidget);
-    expect(find.text(formatVnd(BigInt.from(1000000))), findsOneWidget);
+    expect(find.text('Còn lại hôm nay · đã dùng 50%'), findsOneWidget);
+    expect(find.text('1 tr'), findsOneWidget);
     expect(find.text('SỐ DƯ CÁC VÍ'), findsNothing);
 
     await tester.tap(find.text('4 × 4'));
     await tester.pumpAndSettle();
     expect(find.text('Cỡ 4×4'), findsOneWidget);
-    expect(find.text('DỰ BÁO CUỐI THÁNG'), findsOneWidget);
+    expect(find.textContaining('DỰ BÁO ĐẾN'), findsOneWidget); // như widget thật: "DỰ BÁO ĐẾN dd/MM" theo ngày cuối kỳ dự báo
+    expect(find.text('TỔNG SỐ DƯ CÁC VÍ'), findsOneWidget);
+    expect(find.text('Hỏi FinMate'), findsOneWidget);
     // dự báo cuối tháng lấy từ fixture cashflow (3.200.000), không phải số cứng
     expect(find.text(formatVnd(BigInt.from(3200000))), findsOneWidget);
   });
@@ -219,8 +221,8 @@ void main() {
 
     await tester.tap(find.text('2 × 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa đặt ngân sách'), findsOneWidget);
-    expect(find.textContaining('Chưa có dữ liệu'), findsOneWidget);
+    expect(find.text('Chưa có mức chi an toàn'), findsOneWidget);
+    expect(find.text('Mở app để xem'), findsOneWidget);
     expect(find.textContaining('₫'), findsNothing);
   });
 

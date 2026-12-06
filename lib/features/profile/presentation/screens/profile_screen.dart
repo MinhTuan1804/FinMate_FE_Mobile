@@ -86,7 +86,7 @@ class _RowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = row.danger ? AppColors.danger : AppColors.textPrimary(context);
+    final color = row.danger ? AppColors.dangerFg : AppColors.textPrimary(context);
     return InkWell(
       key: row.key,
       onTap: () => context.push(row.route),
@@ -96,7 +96,7 @@ class _RowTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              Icon(row.icon, size: 20, color: row.danger ? AppColors.danger : AppColors.textSecondary(context)),
+              Icon(row.icon, size: 20, color: row.danger ? AppColors.dangerFg : AppColors.textSecondary(context)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -268,6 +268,13 @@ class ProfileScreen extends ConsumerWidget {
                   route: '/profile/financial-accounts',
                 ),
                 const _Row(
+                  key: ValueKey('open-notification-guide'),
+                  icon: LucideIcons.bellRing,
+                  label: 'Hướng dẫn bật đọc thông báo ngân hàng',
+                  subtitle: 'Để FinMate tự ghi giao dịch',
+                  route: '/notification-guide',
+                ),
+                const _Row(
                   key: ValueKey('open-backup'),
                   icon: LucideIcons.cloudUpload,
                   label: 'Sao lưu, xuất và nhập dữ liệu',
@@ -343,8 +350,8 @@ class ProfileScreen extends ConsumerWidget {
               onPressed: () => _logout(context, ref),
               builder: (_, onTap, running) => OutlinedButton.icon(
                 onPressed: onTap,
-                icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(LucideIcons.logOut, size: 18, color: AppColors.danger),
-                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Đăng xuất tài khoản', style: TextStyle(color: AppColors.danger), maxLines: 1)),
+                icon: running ? const ButtonLoadingIndicator(size: 16) : Icon(LucideIcons.logOut, size: 18, color: AppColors.dangerFg),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text('Đăng xuất tài khoản', style: TextStyle(color: AppColors.dangerFg), maxLines: 1)),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.inset(context, 0.7),
                   side: BorderSide(color: AppColors.danger.withValues(alpha: 0.5)),

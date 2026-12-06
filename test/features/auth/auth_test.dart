@@ -116,7 +116,7 @@ class FakeAuthRepository implements IAuthRepository {
   ApiException? consentError;
 
   @override
-  Future<UserProfile> acceptConsent(ConsentKind kind) async {
+  Future<UserProfile> acceptConsent(ConsentKind kind, {int? version}) async {
     if (consentError != null) throw consentError!;
     final u = mockUser!;
     return mockUser = u.copyWith(
@@ -166,12 +166,16 @@ class FakeAuthRepository implements IAuthRepository {
   }
 
   @override
-  Future<void> deleteAccount({required String password}) async {
+  Future<DateTime?> deleteAccount({String? password, String? otp}) async {
     if (password == 'sai') throw ApiException(message: 'Mật khẩu không đúng.', code: 'INVALID_CREDENTIALS');
     deletedWithPassword = password;
     isAuthed = false;
     mockUser = null;
+    return DateTime.utc(2026, 12, 19);
   }
+
+  @override
+  Future<void> requestAccountDeletionOtp() async {}
 
   @override
   Future<void> logoutAllDevices() async {

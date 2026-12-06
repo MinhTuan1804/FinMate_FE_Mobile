@@ -8,6 +8,7 @@ import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:finmate/features/notifications/data/notification_filter_repository.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/transactions/presentation/widgets/create_transaction_bottom_sheet.dart';
 import 'package:finmate/routes/app_router.dart';
@@ -83,6 +84,7 @@ class _NotificationCaptureScopeState extends ConsumerState<NotificationCaptureSc
         // Quyền đọc thông báo có thể vừa đổi trong Cài đặt: báo cho BE để nó nhắc đúng lúc (BR-LH-01). Không await: native
         // gọi mạng, không được làm chậm việc tải lại số liệu bên dưới; lỗi bị nuốt, lần báo hằng ngày ở native sẽ bù.
         unawaited(bridge.reportListenerStatus().catchError((Object _) => 'error'));
+        unawaited(_refreshFilter());
         if (await bridge.consumeSessionExpired() && mounted) {
           // Native bị từ chối refresh lúc app đóng: dọn gói theo dõi/baseUrl còn sót TRƯỚC khi báo hết phiên.
           await bridge.clearSession();
@@ -134,6 +136,21 @@ class _NotificationCaptureScopeState extends ConsumerState<NotificationCaptureSc
     // push (không phải go): go() thay cả stack nên không còn gì bên dưới để Navigator.maybePop
     // (dùng bởi K1WidgetConfigScreen's Hoàn tất/X) quay lại — giữ lịch sử để back hoạt động đúng.
     ref.read(routerProvider).push(route);
+  }
+
+  /// Làm mới dấu hiệu lọc thông báo ở native. Lỗi (offline, AI Service tạm tắt) thì giữ danh sách cũ; chưa từng có thì native gửi hết như trước.
+  Future<void> _refreshFilter() async {
+    try {
+      if (ref.read(currentUserIdProvider) == null) return;
+      final markers = await ref.read(notificationFilterRepositoryProvider).fetch();
+      if (markers == null || !mounted) return;
+      await ref.read(notificationBridgeProvider).setNotificationFilter(
+            nonFinancialMarkers: markers.nonFinancial,
+            financialMarkers: markers.financial,
+          );
+    } catch (_) {
+      // Không log; lần mở app sau sẽ thử lại.
+    }
   }
 
   Future<void> _pushPackages(List<FinancialAccount> accounts) async {

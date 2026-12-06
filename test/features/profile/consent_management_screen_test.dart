@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:finmate/features/auth/domain/entities/consent.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:finmate/features/profile/data/legal_repository.dart';
+import 'package:finmate/features/profile/domain/legal_document.dart';
 import 'package:finmate/features/profile/presentation/screens/consent_management_screen.dart';
 import '../auth/consent_fakes.dart';
 
@@ -16,6 +17,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         authControllerProvider.overrideWith((ref) => auth),
+        legalDocumentProvider.overrideWith((ref, kind) async => const LegalDocument(version: 7, updatedAt: null, sections: [LegalSection(title: 'a', body: 'b')])),
       ],
       child: const MaterialApp(home: ConsentManagementScreen()),
     ));
@@ -29,7 +31,7 @@ void main() {
 
     expect(find.byType(Switch), findsNWidgets(3)); // điều khoản, AI, huấn luyện
     expect(find.text('Bắt buộc'), findsOneWidget);
-    expect(find.text('Bản v${ConsentVersions.terms}'), findsOneWidget);
+    expect(find.text('Bản v7'), findsOneWidget, reason: 'số phiên bản lấy từ văn bản máy chủ');
     expect(isOn(tester, 'consent-terms'), isTrue);
     expect(isOn(tester, 'consent-ai'), isTrue);
     expect(isOn(tester, 'consent-training'), isFalse);

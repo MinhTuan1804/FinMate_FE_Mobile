@@ -457,8 +457,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppColors.safe,
+                              decoration: BoxDecoration(
+                                color: AppColors.safeFg,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -536,7 +536,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               width: 14,
               height: 14,
               decoration: BoxDecoration(
-                color: AppColors.safe,
+                color: AppColors.safeFg,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.surface(context), width: 2),
               ),
@@ -702,7 +702,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               : 'Nói để ghi chép',
                           onPressed: sending ? null : _toggleVoice,
                           style: roundStyle(
-                            foreground: _listening ? AppColors.danger : null,
+                            foreground: _listening ? AppColors.dangerFg : null,
                           ),
                           icon: Icon(
                             _listening ? LucideIcons.square : LucideIcons.mic,
@@ -783,7 +783,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             key: const ValueKey('voice-level'),
             value: _level,
             minHeight: 4,
-            color: AppColors.danger,
+            color: AppColors.dangerFg,
           ),
         ),
         row,

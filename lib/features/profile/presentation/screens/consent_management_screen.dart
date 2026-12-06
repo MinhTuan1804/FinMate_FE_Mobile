@@ -11,6 +11,7 @@ import 'package:finmate/features/auth/domain/entities/consent.dart';
 import 'package:finmate/features/auth/domain/entities/user_profile.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/auth/presentation/screens/training_consent_screen.dart';
+import 'package:finmate/features/profile/data/legal_repository.dart';
 
 /// Màn H11: Quản lý quyền đồng ý. Trạng thái lấy từ hồ sơ người dùng (server tính), bật/tắt gọi server ngay;
 /// lỗi thì công tắc giữ nguyên. Điều khoản là bắt buộc nên không rút lại được ở đây.
@@ -57,7 +58,7 @@ class _ConsentManagementScreenState extends ConsumerState<ConsentManagementScree
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Hủy')),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerFg),
             child: const Text('Rút lại và xóa'),
           ),
         ],
@@ -114,7 +115,7 @@ class _ConsentManagementScreenState extends ConsumerState<ConsentManagementScree
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: AppColors.safe.withValues(alpha: 0.15), shape: BoxShape.circle),
-                child: const Icon(LucideIcons.shieldCheck, color: AppColors.safe, size: 24),
+                child: Icon(LucideIcons.shieldCheck, color: AppColors.safeFg, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -128,7 +129,8 @@ class _ConsentManagementScreenState extends ConsumerState<ConsentManagementScree
                       style: AppTypography.body(context).copyWith(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                     const SizedBox(height: 6),
-                    Text('Bản v${ConsentVersions.terms}', style: AppTypography.caption(context).copyWith(fontSize: 12)),
+                    if (ref.watch(legalDocumentProvider('terms')).valueOrNull?.version case final version?)
+                      Text('Bản v$version', style: AppTypography.caption(context).copyWith(fontSize: 12)),
                   ],
                 ),
               ),
@@ -179,7 +181,7 @@ class _ConsentManagementScreenState extends ConsumerState<ConsentManagementScree
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(LucideIcons.info, size: 20, color: AppColors.warning),
+              Icon(LucideIcons.info, size: 20, color: AppColors.warningFg),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -248,14 +250,14 @@ class _ConsentManagementScreenState extends ConsumerState<ConsentManagementScree
             const Divider(height: 20),
             Row(
               children: [
-                Icon(granted ? LucideIcons.shieldCheck : LucideIcons.circleOff, size: 14, color: granted ? AppColors.safe : AppColors.textMuted(context)),
+                Icon(granted ? LucideIcons.shieldCheck : LucideIcons.circleOff, size: 14, color: granted ? AppColors.safeFg : AppColors.textMuted(context)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     granted ? onText : offText,
                     style: AppTypography.caption(context).copyWith(
                       fontSize: 12,
-                      color: granted ? AppColors.safe : AppColors.textMuted(context),
+                      color: granted ? AppColors.safeFg : AppColors.textMuted(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

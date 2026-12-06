@@ -9,6 +9,7 @@ import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/onboarding/presentation/controllers/onboarding_controller.dart';
+import 'package:finmate/features/onboarding/presentation/widgets/flow_step_label.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
@@ -120,7 +121,8 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const stepLabels = ['Hồ sơ cá nhân', 'Phân loại quỹ', 'Hoàn tất thiết lập'];
+    // Tên từng phần đúng với nội dung màn: nguồn theo dõi, thu nhập và số dư. Quyền đọc thông báo chỉ xin MỘT lần, ở màn riêng ngay sau thiết lập này.
+    const stepLabels = ['Chọn nguồn theo dõi', 'Thu nhập và số dư'];
 
     return GlassBackground(
       child: Scaffold(
@@ -129,11 +131,11 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
           backgroundColor: Colors.transparent,
           elevation: 0,
           title: Text(
-            'Thiết lập ban đầu (${_currentStep + 1}/3) · ${stepLabels[_currentStep]}',
+            stepLabels[_currentStep],
             style: GlassTypography.headlineSm(),
           ),
           actions: [
-            if (_currentStep < 2)
+            if (_currentStep < 1)
               TextButton(
                 onPressed: () => setState(() => _currentStep++),
                 child: Text('Bỏ qua', style: GlassTypography.bodyMd(color: GlassColors.textMuted)),
@@ -146,10 +148,11 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                FlowStepLabel(step: 1, title: 'Thiết lập ban đầu', detail: 'phần ${_currentStep + 1}/2'),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: (_currentStep + 1) / 3,
+                    value: (_currentStep + 1) / 2,
                     backgroundColor: GlassColors.secondarySurface,
                     color: GlassColors.ink,
                     minHeight: 6,
@@ -161,10 +164,10 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
 
                 const SizedBox(height: 16),
                 GlassPrimaryButton(
-                  label: _currentStep < 2 ? 'Tiếp tục' : 'Hoàn tất & Khám phá FinMate',
+                  label: _currentStep < 1 ? 'Tiếp tục' : 'Hoàn tất & Khám phá FinMate',
                   loading: _isSaving,
                   onPressed: () {
-                    if (_currentStep < 2) {
+                    if (_currentStep < 1) {
                       setState(() => _currentStep++);
                     } else {
                       _completeSetup();
@@ -183,65 +186,11 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
   Widget _buildCurrentStep(BuildContext context) {
     switch (_currentStep) {
       case 0:
-        return _buildStep1Permissions(context);
-      case 1:
         return _buildStep2AppSelection(context);
-      case 2:
+      case 1:
       default:
         return _buildStep3FinancialInit(context);
     }
-  }
-
-  // Bước 1: Quyền & ROM Defense (BR-03, BR-05, BR-10)
-  Widget _buildStep1Permissions(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Tự động ghi nhận thông minh', style: GlassTypography.headlineMd()),
-        const SizedBox(height: 8),
-        Text(
-          'FinMate lắng nghe thông báo biến động số dư từ ngân hàng để tự động ghi chép tức thì mà không cần bạn nhập tay.',
-          style: GlassTypography.bodyMd(),
-        ),
-        const SizedBox(height: 24),
-        _permissionItem(
-          icon: LucideIcons.bellRing,
-          title: 'Quyền truy cập thông báo',
-          desc: 'Cho phép FinMate nhận diện biến động số dư từ ngân hàng và ví điện tử.',
-        ),
-        const SizedBox(height: 16),
-        _permissionItem(
-          icon: LucideIcons.batteryCharging,
-          title: 'Tắt tối ưu hóa pin (ROM Defense)',
-          desc: 'Ngăn hệ điều hành Android tự động tắt ngầm dịch vụ lắng nghe thông báo.',
-        ),
-        const SizedBox(height: 16),
-        Text('Các quyền này sẽ được yêu cầu khi tính năng tự động ghi nhận sẵn sàng.', style: GlassTypography.bodySm()),
-      ],
-    );
-  }
-
-  Widget _permissionItem({required IconData icon, required String title, required String desc}) {
-    return GlassCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: GlassColors.slateAnchor, size: 24),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: GlassTypography.bodyLg().copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(desc, style: GlassTypography.bodySm()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // Bước 2: Chọn ứng dụng theo dõi (BR-07, BR-11)
@@ -321,6 +270,12 @@ class _InitialSetupScreenState extends ConsumerState<InitialSetupScreen> {
           inputFormatters: [ThousandsSeparatorInputFormatter()],
           prefixIcon: LucideIcons.banknote,
           suffixIcon: const Padding(padding: EdgeInsets.only(right: 16), child: Center(widthFactor: 1, child: Text('₫'))),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Chỉ cần nhập một lần. Các bước sau sẽ dùng sẵn số này, bạn chỉ phải kiểm lại.',
+          key: const ValueKey('setup-income-note'),
+          style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 20),
         GlassTextField(

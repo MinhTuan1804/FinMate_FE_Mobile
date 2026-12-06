@@ -78,12 +78,15 @@ class GroupDebtsRepository {
   }
 
   /// Ghi nhận đã trả nợ. Chỉ người trả, người nhận hoặc chủ nhóm; vượt số đang nợ 422 GROUP_SETTLEMENT_EXCEEDS_DEBT.
+  /// [clientRequestId] (UUID): gửi lại ĐÚNG mã đó khi bấm lại/thử lại thì server trả 200 bản đã ghi, không ghi thêm (201 = tạo mới);
+  /// cùng mã mà khác người nhận/số tiền là 422 GROUP_SETTLEMENT_REQUEST_REUSED.
   Future<GroupSettlementEntity> settle({
     required String groupId,
     required String fromUserId,
     required String toUserId,
     required BigInt amountCents,
     String? note,
+    String? clientRequestId,
   }) async {
     final res = await apiClient.post<GroupSettlementEntity>(
       '/api/v1/groups/$groupId/settlements',
@@ -92,6 +95,7 @@ class GroupDebtsRepository {
         'toUserId': toUserId,
         'amountCents': amountCents.toInt(),
         if (note != null && note.isNotEmpty) 'note': note,
+        if (clientRequestId != null) 'clientRequestId': clientRequestId,
       },
       fromJsonT: (json) => GroupSettlementEntity.fromJson(json as Map<String, dynamic>),
     );

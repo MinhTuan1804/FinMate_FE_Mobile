@@ -71,6 +71,7 @@ internal fun interpretRefreshResponse(code: Int, text: String?): RefreshHttpResu
     } catch (e: Exception) {
         RefreshHttpResult.Rejected
     }
+    code == 401 && text?.contains("AUTH_ACCOUNT_LOCKED") == true -> RefreshHttpResult.RejectedLocked
     code == 400 || code == 401 || code == 403 -> RefreshHttpResult.Rejected
     else -> RefreshHttpResult.NetworkError
 }

@@ -195,19 +195,19 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                 style: AppTypography.displayBalance(context).copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  color: _selectedTab == 0 ? AppColors.danger : AppColors.safe, fontVariations: [FontVariation('wght', FontWeight.w800.value.toDouble())]),
+                  color: _selectedTab == 0 ? AppColors.dangerFg : AppColors.safeFg, fontVariations: [FontVariation('wght', FontWeight.w800.value.toDouble())]),
               ),
               if (overdue > BigInt.zero) ...[
                 const SizedBox(height: 6),
                 Row(
                   key: const ValueKey('loans-overdue'),
                   children: [
-                    const Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.danger),
+                    Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.dangerFg),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         'Đã quá hạn: ${formatVnd(overdue)}',
-                        style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.danger),
+                        style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.dangerFg),
                       ),
                     ),
                   ],
@@ -310,7 +310,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                   style: AppTypography.body(context).copyWith(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    color: done ? AppColors.safe : AppColors.danger,
+                    color: done ? AppColors.safeFg : AppColors.dangerFg,
                   ),
                 )),
               ],
@@ -345,7 +345,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                     ),
                   )
                 else
-                  Text('Đã tất toán', style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.safe)),
+                  Text('Đã tất toán', style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.safeFg)),
               ],
             ),
           ],

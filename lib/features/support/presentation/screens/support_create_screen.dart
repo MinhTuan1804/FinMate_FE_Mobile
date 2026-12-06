@@ -106,7 +106,7 @@ class _SupportCreateScreenState extends ConsumerState<SupportCreateScreen> {
                     variant: LiquidGlassVariant.subtle,
                     padding: const EdgeInsets.all(12),
                     borderColor: AppColors.danger.withValues(alpha: 0.4),
-                    child: Text(_error!, style: AppTypography.caption(context).copyWith(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                    child: Text(_error!, style: AppTypography.caption(context).copyWith(color: AppColors.dangerFg, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -210,7 +210,7 @@ class _SupportCreateScreenState extends ConsumerState<SupportCreateScreen> {
       child: Text.rich(
         TextSpan(
           text: text,
-          children: [if (required) const TextSpan(text: ' *', style: TextStyle(color: AppColors.danger))],
+          children: [if (required) TextSpan(text: ' *', style: TextStyle(color: AppColors.dangerFg))],
         ),
         style: AppTypography.bodyMedium(context),
       ),

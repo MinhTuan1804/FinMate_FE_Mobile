@@ -84,12 +84,19 @@ class NotificationChannelHandler(private val context: Context) {
             "getRefreshToken" -> rt.store.refreshToken
             "refreshSession" -> when (val r = rt.refresher.refresh(call.argument<String>("staleAccessToken"))) {
                 is RefreshResult.Ok -> mapOf("status" to "ok", "accessToken" to r.accessToken)
-                RefreshResult.Expired -> mapOf("status" to "expired")
+                RefreshResult.Expired -> mapOf("status" to "expired", "locked" to rt.refresher.accountLocked)
                 RefreshResult.Network -> mapOf("status" to "network")
             }
             "setMonitoredPackages" -> {
                 val list = call.argument<List<*>>("packages")?.filterIsInstance<String>() ?: emptyList()
                 rt.monitored.set(list)
+                null
+            }
+            "setNotificationFilter" -> {
+                val non = call.argument<List<*>>("nonFinancialMarkers")?.filterIsInstance<String>()
+                val fin = call.argument<List<*>>("financialMarkers")?.filterIsInstance<String>()
+                // Thiếu một trong hai nhóm thì giữ danh sách cũ: không để một lệnh hỏng làm bộ lọc chỉ còn nửa luật.
+                if (non != null && fin != null) rt.filterStore.set(non, fin)
                 null
             }
             "isNotificationAccessEnabled" -> isNotificationAccessEnabled(context)

@@ -102,6 +102,12 @@ class AccountsController extends StateNotifier<AsyncValue<List<FinancialAccount>
     await _reloadAfterAction();
   }
 
+  /// Đặt lại số dư ví cho khớp thực tế; lỗi được ném lại, thành công thì tải lại danh sách để số trên thẻ đúng.
+  Future<void> adjustBalance(String id, BigInt targetBalanceCents) async {
+    await repository.adjustBalance(id: id, targetBalanceCents: targetBalanceCents);
+    await _reloadAfterAction();
+  }
+
   /// Số dư hiện tại; lỗi được ném lại cho màn hình
   Future<AccountBalance> getBalance(String id) => repository.getBalance(id);
 

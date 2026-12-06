@@ -70,11 +70,11 @@ class BudgetEntity {
   Color get statusColor {
     switch (statusLevel) {
       case BudgetStatusLevel.danger:
-        return AppColors.danger;
+        return AppColors.dangerFg;
       case BudgetStatusLevel.warning:
-        return AppColors.warning;
+        return AppColors.warningFg;
       case BudgetStatusLevel.safe:
-        return AppColors.safe;
+        return AppColors.safeFg;
     }
   }
 

@@ -55,6 +55,22 @@ class AccountsScreen extends ConsumerWidget {
     }
   }
 
+  /// "Số dư không khớp ngân hàng?": người dùng nhập số thật, server đặt lại số dư (không tạo giao dịch).
+  Future<void> _adjustBalance(BuildContext context, WidgetRef ref, FinancialAccount account) async {
+    final target = await showDialog<BigInt>(
+      context: context,
+      builder: (_) => _AdjustBalanceDialog(current: account.balanceCents),
+    );
+    if (target == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(accountsControllerProvider.notifier).adjustBalance(account.id, target);
+      messenger.showSnackBar(SnackBar(content: Text('Đã đặt số dư ${account.name} là ${formatVnd(target)}.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+    }
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref, FinancialAccount account) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -63,7 +79,7 @@ class AccountsScreen extends ConsumerWidget {
         content: Text('Xóa "${account.name}" khỏi FinMate. Giao dịch đã ghi nhận vẫn được giữ lại.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Xóa', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -159,6 +175,12 @@ class AccountsScreen extends ConsumerWidget {
                         ),
                         const Spacer(),
                         IconButton(
+                          key: ValueKey('adjust-${account.id}'),
+                          tooltip: 'Số dư không khớp ngân hàng?',
+                          onPressed: () => _adjustBalance(context, ref, account),
+                          icon: const Icon(LucideIcons.scale, size: 18),
+                        ),
+                        IconButton(
                           key: ValueKey('rename-${account.id}'),
                           tooltip: 'Đổi tên',
                           onPressed: () => _rename(context, ref, account),
@@ -168,7 +190,7 @@ class AccountsScreen extends ConsumerWidget {
                           key: ValueKey('delete-${account.id}'),
                           tooltip: 'Xóa',
                           onPressed: () => _delete(context, ref, account),
-                          icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                          icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                         ),
                       ],
                     ),
@@ -202,7 +224,7 @@ Widget? _coverageNote(BuildContext context, AccountCoverage? coverage) {
     key: ValueKey('coverage-note-${coverage.accountId}'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warning),
+      Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warningFg),
       const SizedBox(width: 6),
       Expanded(child: Text(text, style: AppTypography.caption(context))),
     ],
@@ -239,6 +261,63 @@ class _RenameAccountDialogState extends State<_RenameAccountDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         TextButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Lưu')),
+      ],
+    );
+  }
+}
+
+/// Dialog đặt lại số dư: nhập số thật (cho phép âm với thẻ tín dụng; giới hạn ±100 tỷ như server).
+class _AdjustBalanceDialog extends StatefulWidget {
+  final BigInt current;
+  const _AdjustBalanceDialog({required this.current});
+
+  @override
+  State<_AdjustBalanceDialog> createState() => _AdjustBalanceDialogState();
+}
+
+class _AdjustBalanceDialogState extends State<_AdjustBalanceDialog> {
+  static final _limit = BigInt.from(100000000000);
+  late final TextEditingController _controller = TextEditingController(text: widget.current.toString());
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text.trim().replaceAll(RegExp(r'[.,\s₫đ]'), '');
+    final value = BigInt.tryParse(text);
+    if (value == null || value.abs() > _limit) {
+      setState(() => _error = 'Số dư phải từ −100 tỷ đến 100 tỷ.');
+      return;
+    }
+    Navigator.pop(context, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Đặt lại số dư'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Nhập số dư thật của ví. FinMate đặt lại số dư và không ghi thêm khoản thu hay chi nào.', style: AppTypography.caption(context)),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('adjust-balance-input'),
+            controller: _controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(signed: true),
+            decoration: InputDecoration(labelText: 'Số dư thật (₫)', errorText: _error),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+        TextButton(onPressed: _submit, child: const Text('Đặt lại')),
       ],
     );
   }

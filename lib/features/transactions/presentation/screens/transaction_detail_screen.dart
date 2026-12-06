@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +45,8 @@ class _TransactionDetailScreenState
     final id = widget.transaction.id;
     ref.invalidate(transactionDetailProvider(id));
     ref.read(transactionControllerProvider.notifier).loadTransactions();
+    // Số dư ví do server giữ (xóa/sửa/gộp giao dịch ngân hàng có thể KHÔNG đổi số dư): luôn đọc lại, không tự tính.
+    unawaited(ref.read(accountsControllerProvider.notifier).load());
     try {
       await ref.read(transactionDetailProvider(id).future);
     } catch (_) {
@@ -95,7 +98,7 @@ class _TransactionDetailScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerFg),
             child: const Text('Xóa vĩnh viễn'),
           ),
         ],
@@ -267,9 +270,8 @@ class _TransactionDetailScreenState
           ),
           const SizedBox(height: 12),
           Text(
-            _tx.description.isNotEmpty
-                ? _tx.description
-                : 'Giao dịch không tên',
+            // Tiêu đề ngắn: người nhận/người gửi, không có thì tên ví; nội dung đầy đủ của thông báo nằm ở phần chi tiết bên dưới.
+            (_tx.merchantName?.trim().isNotEmpty ?? false) ? _tx.merchantName!.trim() : _accountName(),
             textAlign: TextAlign.center,
             style: AppTypography.h2(context).copyWith(
               fontSize: 20,
@@ -303,7 +305,7 @@ class _TransactionDetailScreenState
                 Icon(
                   isDraft ? LucideIcons.clock : LucideIcons.circleCheck,
                   size: 14,
-                  color: isDraft ? AppColors.warning : AppColors.safe,
+                  color: isDraft ? AppColors.warningFg : AppColors.safeFg,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -463,7 +465,7 @@ class _TransactionDetailScreenState
               _tx.isSynced ? 'Đã đồng bộ máy chủ' : 'Lưu trữ ngoại tuyến',
               textAlign: TextAlign.end,
               style: valueStyle.copyWith(
-                color: _tx.isSynced ? AppColors.safe : AppColors.warning,
+                color: _tx.isSynced ? AppColors.safeFg : AppColors.warningFg,
               ),
             ),
           ),

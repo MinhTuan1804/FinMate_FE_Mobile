@@ -214,7 +214,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
             context,
             'Còn lại',
             formatVnd(loan.remainingCents),
-            valueColor: loan.isClosed ? AppColors.safe : AppColors.danger,
+            valueColor: loan.isClosed ? AppColors.safeFg : AppColors.dangerFg,
             valueKey: const ValueKey('loan-remaining'),
           ),
           if (accrued > BigInt.zero && !loan.isClosed) _row(context, 'Lãi tạm tính (${loan.interestRateYear}%/năm)', formatVnd(accrued)),
@@ -265,7 +265,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                 key: const ValueKey('write-off'),
                 icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(LucideIcons.eraser, size: 16),
                 label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Xóa nợ', maxLines: 1)),
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: AppColors.dangerFg),
                 onPressed: onTap,
               ),
             ),
@@ -291,7 +291,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
         padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
         child: Row(
           children: [
-            Icon(principal ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft, size: 18, color: principal ? AppColors.danger : AppColors.safe),
+            Icon(principal ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft, size: 18, color: principal ? AppColors.dangerFg : AppColors.safeFg),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

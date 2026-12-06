@@ -67,7 +67,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       category: NotificationFilter.alerts,
       isRead: false,
       icon: LucideIcons.triangleAlert,
-      iconColor: AppColors.warning,
+      iconColor: AppColors.warningFg,
       deepLink: '/planning',
     ),
     AppNotificationItem(
@@ -89,7 +89,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       category: NotificationFilter.alerts,
       isRead: true,
       icon: LucideIcons.trophy,
-      iconColor: AppColors.safe,
+      iconColor: AppColors.safeFg,
       deepLink: '/planning',
     ),
     AppNotificationItem(

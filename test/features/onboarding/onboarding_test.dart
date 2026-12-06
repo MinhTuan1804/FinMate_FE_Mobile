@@ -149,7 +149,6 @@ void main() {
       child: const MaterialApp(home: InitialSetupScreen()),
     ));
 
-    await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
 
     expect(find.text('MB Bank'), findsOneWidget);

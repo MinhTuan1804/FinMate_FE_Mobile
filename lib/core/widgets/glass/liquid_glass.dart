@@ -1080,7 +1080,7 @@ class LiquidGlassPillButton extends StatelessWidget {
           isDark ? AppColors.borderDark : AppColors.borderLight,
         ),
       LiquidGlassButtonStyle.danger => (
-          AppColors.danger,
+          AppColors.dangerFg,
           AppColors.surfaceLightElevated,
           Colors.transparent,
         ),
@@ -1199,7 +1199,7 @@ class LiquidGlassIconButton extends StatelessWidget {
           isDark ? AppColors.borderDark : AppColors.borderLight,
         ),
       LiquidGlassButtonStyle.danger => (
-          AppColors.danger,
+          AppColors.dangerFg,
           AppColors.surfaceLightElevated,
           Colors.transparent,
         ),

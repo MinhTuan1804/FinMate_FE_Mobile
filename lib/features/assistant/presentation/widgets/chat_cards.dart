@@ -281,10 +281,10 @@ class SavedCardView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 LucideIcons.circleCheck,
                 size: 16,
-                color: AppColors.safe,
+                color: AppColors.safeFg,
               ),
             ],
           ),
@@ -390,8 +390,8 @@ class SavedCardView extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.safe,
+                        decoration: BoxDecoration(
+                          color: AppColors.safeFg,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -410,7 +410,7 @@ class SavedCardView extends ConsumerWidget {
                         style: AppTypography.tabular(
                           AppTypography.bodyMedium(context).copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.safe,
+                            color: AppColors.safeFg,
                           ),
                         ),
                       ),
@@ -500,8 +500,8 @@ class SummaryCardView extends StatelessWidget {
                         'Tổng số dư các ví',
                         formatVnd(summary.totalCents),
                         color: summary.totalCents < BigInt.zero
-                            ? AppColors.danger
-                            : AppColors.safe,
+                            ? AppColors.dangerFg
+                            : AppColors.safeFg,
                       ),
                     ]
                   : [
@@ -519,8 +519,8 @@ class SummaryCardView extends StatelessWidget {
                           'Còn lại',
                           formatVnd(summary.leftCents),
                           color: summary.leftCents < BigInt.zero
-                              ? AppColors.danger
-                              : AppColors.safe,
+                              ? AppColors.dangerFg
+                              : AppColors.safeFg,
                         ),
                     ],
             ),
@@ -614,10 +614,10 @@ class DraftCardView extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             LucideIcons.triangleAlert,
             size: 16,
-            color: AppColors.warning,
+            color: AppColors.warningFg,
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -625,7 +625,7 @@ class DraftCardView extends ConsumerWidget {
               text,
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.warning),
+              ).copyWith(color: AppColors.warningFg),
             ),
           ),
         ],
@@ -639,10 +639,10 @@ class DraftCardView extends ConsumerWidget {
         decoration: _cardDecoration(context),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               LucideIcons.circleCheck,
               size: 18,
-              color: AppColors.safe,
+              color: AppColors.safeFg,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -734,10 +734,10 @@ class DraftCardView extends ConsumerWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.triangleAlert,
                   size: 16,
-                  color: AppColors.warning,
+                  color: AppColors.warningFg,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -745,7 +745,7 @@ class DraftCardView extends ConsumerWidget {
                     'Cần bổ sung: ${draft.missingFields.map(_fieldLabel).join(', ')}',
                     style: AppTypography.caption(
                       context,
-                    ).copyWith(color: AppColors.warning),
+                    ).copyWith(color: AppColors.warningFg),
                   ),
                 ),
               ],
@@ -867,10 +867,10 @@ class DraftBatchCardView extends ConsumerWidget {
         decoration: _cardDecoration(context),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               LucideIcons.circleCheck,
               size: 18,
-              color: AppColors.safe,
+              color: AppColors.safeFg,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -996,10 +996,10 @@ class DraftBatchCardView extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.triangleAlert,
                     size: 16,
-                    color: AppColors.warning,
+                    color: AppColors.warningFg,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1007,7 +1007,7 @@ class DraftBatchCardView extends ConsumerWidget {
                       'Cần bổ sung thông tin cho ${incomplete.length} khoản trước khi lưu',
                       style: AppTypography.caption(
                         context,
-                      ).copyWith(color: AppColors.warning),
+                      ).copyWith(color: AppColors.warningFg),
                     ),
                   ),
                 ],
@@ -1020,7 +1020,7 @@ class DraftBatchCardView extends ConsumerWidget {
                 card.error!,
                 style: AppTypography.caption(
                   context,
-                ).copyWith(color: AppColors.danger),
+                ).copyWith(color: AppColors.dangerFg),
               ),
             ),
           const SizedBox(height: 8),
@@ -1132,9 +1132,9 @@ class ItemCardView extends ConsumerWidget {
       ItemCardStatus.saving => (LucideIcons.loader, null, 'Đang lưu...'),
       ItemCardStatus.declined => (LucideIcons.circleX, null, card.summary ?? 'Mình không tạo danh mục và không đặt ngân sách.'),
       ItemCardStatus.needsCategory || ItemCardStatus.needsConfirm => (LucideIcons.circleHelp, null, ''),
-      ItemCardStatus.created => (LucideIcons.circleCheck, AppColors.safe, '${card.summary ?? 'Đã lưu.'}${card.error == null ? '' : '\n${card.error}'}'),
-      ItemCardStatus.undone => card.summary != null ? (LucideIcons.circleCheck, AppColors.safe, card.summary!) : (LucideIcons.circleX, null, 'Đã hoàn tác, mình không lưu mục này.'),
-      ItemCardStatus.failed => (LucideIcons.circleAlert, AppColors.danger, 'Chưa lưu được: ${card.error ?? 'có lỗi xảy ra'}'),
+      ItemCardStatus.created => (LucideIcons.circleCheck, AppColors.safeFg, '${card.summary ?? 'Đã lưu.'}${card.error == null ? '' : '\n${card.error}'}'),
+      ItemCardStatus.undone => card.summary != null ? (LucideIcons.circleCheck, AppColors.safeFg, card.summary!) : (LucideIcons.circleX, null, 'Đã hoàn tác, mình không lưu mục này.'),
+      ItemCardStatus.failed => (LucideIcons.circleAlert, AppColors.dangerFg, 'Chưa lưu được: ${card.error ?? 'có lỗi xảy ra'}'),
     };
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1211,7 +1211,7 @@ class GoalDraftCardView extends ConsumerWidget {
             Icon(
               created ? LucideIcons.circleCheck : LucideIcons.circleX,
               size: 18,
-              color: created ? AppColors.safe : null,
+              color: created ? AppColors.safeFg : null,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1311,7 +1311,7 @@ class GoalDraftCardView extends ConsumerWidget {
                 card.error!,
                 style: AppTypography.caption(
                   context,
-                ).copyWith(color: AppColors.danger),
+                ).copyWith(color: AppColors.dangerFg),
               ),
             ),
           const SizedBox(height: 8),
@@ -1357,13 +1357,13 @@ class AgentCardView extends ConsumerWidget {
 
   static (String, Color?, IconData) _verdictStyle(String verdict) =>
       switch (verdict) {
-        'feasible' => ('Khả thi', AppColors.safe, LucideIcons.circleCheck),
+        'feasible' => ('Khả thi', AppColors.safeFg, LucideIcons.circleCheck),
         'tight' => (
           'Cần cân nhắc',
-          AppColors.warning,
+          AppColors.warningFg,
           LucideIcons.triangleAlert,
         ),
-        'infeasible' => ('Khó đạt', AppColors.danger, LucideIcons.circleX),
+        'infeasible' => ('Khó đạt', AppColors.dangerFg, LucideIcons.circleX),
         _ => ('', null, LucideIcons.circleHelp),
       };
 
@@ -1462,7 +1462,7 @@ class AgentCardView extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _tile(context, 'forecast-shortfall', 'Còn thiếu khi hết hạn', short ? formatVnd(shortfall.valueVnd!) : 'Đã đủ tiền', 'kịch bản cơ sở, ước tính', valueColor: short ? verdictColor : AppColors.safe),
+          _tile(context, 'forecast-shortfall', 'Còn thiếu khi hết hạn', short ? formatVnd(shortfall.valueVnd!) : 'Đã đủ tiền', 'kịch bản cơ sở, ước tính', valueColor: short ? verdictColor : AppColors.safeFg),
           const SizedBox(width: 8),
           _tile(context, 'forecast-capacity', 'Dư mỗi tháng', capacity == null ? 'Chưa biết' : formatVnd(capacity), 'thu trừ chi điển hình'),
         ],
@@ -1615,7 +1615,7 @@ class AgentCardView extends ConsumerWidget {
           Icon(
             applied ? LucideIcons.circleCheck : LucideIcons.lightbulb,
             size: 16,
-            color: applied ? AppColors.safe : AppColors.slateOn(context),
+            color: applied ? AppColors.safeFg : AppColors.slateOn(context),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -1638,7 +1638,7 @@ class AgentCardView extends ConsumerWidget {
               action.doneLabel,
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.safe),
+              ).copyWith(color: AppColors.safeFg),
             ),
           if (controller.canUndoAction(card, index))
             TextButton(
@@ -1786,7 +1786,7 @@ class AgentCardView extends ConsumerWidget {
                 key: const ValueKey('agent-action-error'),
                 style: AppTypography.caption(
                   context,
-                ).copyWith(color: AppColors.danger),
+                ).copyWith(color: AppColors.dangerFg),
               ),
             ),
           if (answer.preliminaryNote != null)
@@ -1894,22 +1894,22 @@ class PurchaseCardView extends ConsumerWidget {
       switch (verdict) {
         'fits_plan' => (
           'Phù hợp kế hoạch',
-          AppColors.safe,
+          AppColors.safeFg,
           LucideIcons.circleCheck,
         ),
         'off_plan' => (
           'Đủ tiền nhưng lệch kế hoạch',
-          AppColors.warning,
+          AppColors.warningFg,
           LucideIcons.triangleAlert,
         ),
         'consider' => (
           'Nên cân nhắc',
-          AppColors.warning,
+          AppColors.warningFg,
           LucideIcons.triangleAlert,
         ),
         'shortfall_risk' => (
           'Có nguy cơ thiếu tiền',
-          AppColors.danger,
+          AppColors.dangerFg,
           LucideIcons.circleX,
         ),
         _ => ('Chưa đủ dữ liệu để kết luận', null, LucideIcons.circleHelp),
@@ -2016,10 +2016,10 @@ class PurchaseCardView extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.triangleAlert,
                       size: 14,
-                      color: AppColors.warning,
+                      color: AppColors.warningFg,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -2027,7 +2027,7 @@ class PurchaseCardView extends ConsumerWidget {
                         warning,
                         style: AppTypography.caption(
                           context,
-                        ).copyWith(color: AppColors.warning),
+                        ).copyWith(color: AppColors.warningFg),
                       ),
                     ),
                   ],
@@ -2077,7 +2077,7 @@ class PurchaseCardView extends ConsumerWidget {
                   card.error!,
                   style: AppTypography.caption(
                     context,
-                  ).copyWith(color: AppColors.danger),
+                  ).copyWith(color: AppColors.dangerFg),
                 ),
               ),
             const SizedBox(height: 8),
@@ -2200,16 +2200,16 @@ class ErrorNoteView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             LucideIcons.alertCircle,
             size: 18,
-            color: AppColors.danger,
+            color: AppColors.dangerFg,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               note.message,
-              style: TextStyle(color: AppColors.danger, fontSize: 13),
+              style: TextStyle(color: AppColors.dangerFg, fontSize: 13),
             ),
           ),
           if (note.retryText != null)

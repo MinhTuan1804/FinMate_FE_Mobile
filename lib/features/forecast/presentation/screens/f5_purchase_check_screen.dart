@@ -330,6 +330,12 @@ class _F5PurchaseCheckScreenState extends ConsumerState<F5PurchaseCheckScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(result.summary, style: GlassTypography.bodyMd(color: GlassColors.textPrimary)),
+                  if (result.monthFreeRemainingCents != null || result.periodLabel != null) ...[
+                    const SizedBox(height: 8),
+                    if (result.monthFreeRemainingCents != null)
+                      Text('Tiền tự do còn lại tháng này: ${formatVnd(result.monthFreeRemainingCents!)}', key: const ValueKey('purchase-month-free'), style: GlassTypography.bodySm()),
+                    if (result.periodLabel != null) Text(result.periodLabel!, key: const ValueKey('purchase-period'), style: GlassTypography.bodySm()),
+                  ],
                   if (!b.isUnknown) ...[
                     const SizedBox(height: 14),
                     impactRow(

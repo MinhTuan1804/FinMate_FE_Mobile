@@ -22,12 +22,18 @@ final tokenStorageProvider = Provider<ITokenStorage>((ref) => !kIsWeb && Platfor
 
 final sessionExpiredProvider = StateProvider<bool>((ref) => false);
 
+/// Bật cùng lúc với [sessionExpiredProvider] khi phiên mất vì tài khoản bị khóa: màn đăng nhập nói đúng lý do.
+final accountLockedProvider = StateProvider<bool>((ref) => false);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final tokenStorage = ref.watch(tokenStorageProvider);
   return ApiClient(
     tokenStorage: tokenStorage,
     onSessionExpired: () {
       ref.read(sessionExpiredProvider.notifier).state = true;
+    },
+    onAccountLocked: () {
+      ref.read(accountLockedProvider.notifier).state = true;
     },
   );
 });
@@ -157,9 +163,9 @@ class AuthController extends StateNotifier<AsyncValue<UserProfile?>> {
   }
 
   /// Ghi đồng ý rồi cập nhật hồ sơ. Lỗi được ném lại cho màn hình (đặt state = error sẽ bị coi là đã đăng xuất).
-  Future<void> acceptConsent(ConsentKind kind) async {
+  Future<void> acceptConsent(ConsentKind kind, {int? version}) async {
     _requireUser();
-    final updated = await repository.acceptConsent(kind);
+    final updated = await repository.acceptConsent(kind, version: version);
     if (mounted) state = AsyncValue.data(updated);
   }
 
@@ -191,10 +197,13 @@ class AuthController extends StateNotifier<AsyncValue<UserProfile?>> {
   }
 
   /// Xóa tài khoản: BE xác thực bằng mật khẩu rồi khóa tài khoản. Lỗi được ném lại, chưa đăng xuất cục bộ.
-  Future<void> deleteAccount({required String password}) async {
-    await repository.deleteAccount(password: password);
+  Future<DateTime?> deleteAccount({String? password, String? otp}) async {
+    final hardDeleteAt = await repository.deleteAccount(password: password, otp: otp);
     await _signOutLocally();
+    return hardDeleteAt;
   }
+
+  Future<void> requestAccountDeletionOtp() => repository.requestAccountDeletionOtp();
 
   Future<void> handleSessionExpired() => _signOutLocally();
 }

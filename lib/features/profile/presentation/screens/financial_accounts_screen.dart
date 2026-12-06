@@ -62,7 +62,7 @@ class _FinancialAccountsScreenState extends ConsumerState<FinancialAccountsScree
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Giữ lại')),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerFg),
             child: const Text('Xóa'),
           ),
         ],
@@ -247,7 +247,7 @@ class _FinancialAccountsScreenState extends ConsumerState<FinancialAccountsScree
 
   Widget _row(BuildContext context, FinancialAccount a) {
     final isCash = a.type == AccountType.cash;
-    final statusColor = isCash ? AppColors.textMuted(context) : (a.isMonitored ? AppColors.safe : AppColors.textMuted(context));
+    final statusColor = isCash ? AppColors.textMuted(context) : (a.isMonitored ? AppColors.safeFg : AppColors.textMuted(context));
     final status = isCash ? 'Tự kiểm đếm' : (a.isMonitored ? 'Tự động đồng bộ' : 'Chưa theo dõi');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

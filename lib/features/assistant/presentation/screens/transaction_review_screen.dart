@@ -998,9 +998,9 @@ class _TransactionReviewScreenState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             LucideIcons.triangleAlert,
-            color: AppColors.warning,
+            color: AppColors.warningFg,
             size: 22,
           ),
           const SizedBox(width: 12),
@@ -1012,7 +1012,7 @@ class _TransactionReviewScreenState
                   'AI cần bạn kiểm tra lại một số chi tiết',
                   style: AppTypography.bodyMedium(context).copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.warning,
+                    color: AppColors.warningFg,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1077,7 +1077,7 @@ class _TransactionReviewScreenState
                 textAlign: TextAlign.center,
                 style: AppTypography.caption(
                   context,
-                ).copyWith(color: AppColors.danger, fontSize: 13),
+                ).copyWith(color: AppColors.dangerFg, fontSize: 13),
               ),
             ),
           ElevatedButton(
@@ -1180,7 +1180,7 @@ class _TransactionReviewScreenState
         enableBlur: false,
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        borderColor: g.status == _GroupStatus.failed ? AppColors.danger : null,
+        borderColor: g.status == _GroupStatus.failed ? AppColors.dangerFg : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1230,23 +1230,23 @@ class _TransactionReviewScreenState
               )
             else if (g.status == _GroupStatus.saved)
               _groupStatus(
-                const Icon(
+                Icon(
                   LucideIcons.circleCheck,
                   size: 16,
-                  color: AppColors.safe,
+                  color: AppColors.safeFg,
                 ),
                 'Đã lưu',
-                AppColors.safe,
+                AppColors.safeFg,
               )
             else if (g.status == _GroupStatus.failed)
               _groupStatus(
-                const Icon(
+                Icon(
                   LucideIcons.circleAlert,
                   size: 16,
-                  color: AppColors.danger,
+                  color: AppColors.dangerFg,
                 ),
                 g.error ?? 'Lưu thất bại',
-                AppColors.danger,
+                AppColors.dangerFg,
               ),
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
@@ -1334,8 +1334,8 @@ class _TransactionReviewScreenState
                       width: 8,
                       height: 8,
                       margin: const EdgeInsets.only(right: 6),
-                      decoration: const BoxDecoration(
-                        color: AppColors.safe,
+                      decoration: BoxDecoration(
+                        color: AppColors.safeFg,
                         shape: BoxShape.circle,
                       ),
                     ),

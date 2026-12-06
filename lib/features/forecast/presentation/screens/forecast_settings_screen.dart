@@ -445,7 +445,7 @@ class _ForecastSettingsScreenState
                 errorMessage(e),
                 style: AppTypography.caption(
                   context,
-                ).copyWith(color: AppColors.danger),
+                ).copyWith(color: AppColors.dangerFg),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextButton(

@@ -24,6 +24,8 @@ class _StubAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+ResponseBody _unauthorized([String code = 'UNAUTHORIZED']) => _json({'success': false, 'data': null, 'error': {'code': code, 'message': 'x'}}, 401);
+
 ResponseBody _json(Object body, int status) => ResponseBody.fromString(
       jsonEncode(body),
       status,
@@ -62,16 +64,18 @@ class _NativeStorage extends InMemoryTokenStorage implements NativeRefresher {
 void main() {
   late InMemoryTokenStorage storage;
   late int expiredCount;
+  late int lockedCount;
 
   ApiClient buildClient(_StubAdapter adapter) {
     final dio = Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = adapter;
-    return ApiClient(tokenStorage: storage, customDio: dio, onSessionExpired: () => expiredCount++);
+    return ApiClient(tokenStorage: storage, customDio: dio, onSessionExpired: () => expiredCount++, onAccountLocked: () => lockedCount++);
   }
 
   setUp(() async {
     storage = InMemoryTokenStorage();
     await storage.saveTokens(accessToken: 'old', refreshToken: 'r1');
     expiredCount = 0;
+    lockedCount = 0;
   });
 
   group('ApiClient - phản hồi không phải JSON', () {
@@ -206,7 +210,7 @@ void main() {
         }
         return o.headers['Authorization'] == 'Bearer new'
             ? _json({'data': {'ok': true}}, 200)
-            : _json({'errors': []}, 401);
+            : _unauthorized();
       });
       final client = buildClient(adapter);
 
@@ -218,10 +222,65 @@ void main() {
       expect(expiredCount, 0);
     });
 
+    test('401 nghiệp vụ (AUTH_INVALID_CREDENTIALS): trả thẳng lỗi, không refresh, không hết phiên', () async {
+      var refreshCalls = 0;
+      var calls = 0;
+      final client = buildClient(_StubAdapter((o) {
+        if (o.path.contains('/auth/refresh')) refreshCalls++;
+        calls++;
+        return _unauthorized('AUTH_INVALID_CREDENTIALS');
+      }));
+
+      await expectLater(client.get('/api/v1/users/me', fromJsonT: (j) => j), throwsA(isA<ApiException>()));
+      expect(refreshCalls, 0);
+      expect(calls, 1);
+      expect(expiredCount, 0);
+    });
+
+    test('429 RATE_LIMITED: đọc Retry-After thành câu "thử lại sau" và giữ số giây', () async {
+      final client = buildClient(_StubAdapter((_) => ResponseBody.fromString(
+            jsonEncode({'success': false, 'data': null, 'error': {'code': 'RATE_LIMITED', 'message': 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'}}),
+            429,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+              'retry-after': ['45'],
+            },
+          )));
+
+      await expectLater(
+        client.get('/api/v1/users/me', fromJsonT: (j) => j),
+        throwsA(isA<RateLimitedException>()
+            .having((e) => e.retryAfterSeconds, 'retryAfterSeconds', 45)
+            .having((e) => e.message, 'message', contains('45 giây'))),
+      );
+    });
+
+    test('401 không có mã (proxy, thân rỗng): vẫn refresh rồi gửi lại', () async {
+      final client = buildClient(_StubAdapter((o) {
+        if (o.path.contains('/auth/refresh')) return _json({'data': {'accessToken': 'new', 'refreshToken': 'r2'}}, 200);
+        return o.headers['Authorization'] == 'Bearer new' ? _json({'data': {'ok': true}}, 200) : _json({}, 401);
+      }));
+
+      final response = await client.get('/api/v1/users/me', fromJsonT: (j) => j);
+
+      expect((response.data as Map)['ok'], isTrue);
+      expect(expiredCount, 0);
+    });
+
+    test('Refresh bị từ chối vì AUTH_ACCOUNT_LOCKED: xóa token, báo khóa rồi mới hết phiên', () async {
+      final client = buildClient(_StubAdapter((o) =>
+          o.path.contains('/auth/refresh') ? _unauthorized('AUTH_ACCOUNT_LOCKED') : _unauthorized()));
+
+      await expectLater(client.get('/api/v1/users/me', fromJsonT: (j) => j), throwsA(isA<ApiException>()));
+      expect(lockedCount, 1);
+      expect(expiredCount, 1);
+      expect(await storage.getAccessToken(), isNull);
+    });
+
     test('Lỗi mạng khi refresh: giữ nguyên phiên, không đăng xuất', () async {
       final client = buildClient(_StubAdapter((o) {
         if (o.path.contains('/auth/refresh')) _networkDown(o);
-        return _json({'errors': []}, 401);
+        return _unauthorized();
       }));
 
       await expectLater(
@@ -233,7 +292,7 @@ void main() {
     });
 
     test('Refresh bị từ chối (401): xóa token và báo hết phiên', () async {
-      final client = buildClient(_StubAdapter((_) => _json({'errors': []}, 401)));
+      final client = buildClient(_StubAdapter((_) => _unauthorized()));
 
       await expectLater(
         client.get('/api/v1/users/me', fromJsonT: (j) => j),
@@ -259,7 +318,7 @@ void main() {
       await seed(nativeStorage);
       final adapter = _StubAdapter((o) => o.headers['Authorization'] == 'Bearer new'
           ? _json({'data': {'ok': true}}, 200)
-          : _json({'errors': []}, 401));
+          : _unauthorized());
 
       final response = await buildNativeClient(adapter).get('/api/v1/users/me', fromJsonT: (j) => j);
 
@@ -274,7 +333,7 @@ void main() {
       await seed(nativeStorage);
 
       await expectLater(
-        buildNativeClient(_StubAdapter((_) => _json({'errors': []}, 401))).get('/api/v1/users/me', fromJsonT: (j) => j),
+        buildNativeClient(_StubAdapter((_) => _unauthorized())).get('/api/v1/users/me', fromJsonT: (j) => j),
         throwsA(isA<ApiException>()),
       );
       expect(expiredCount, 1);
@@ -286,7 +345,7 @@ void main() {
       await seed(nativeStorage);
 
       await expectLater(
-        buildNativeClient(_StubAdapter((_) => _json({'errors': []}, 401))).get('/api/v1/users/me', fromJsonT: (j) => j),
+        buildNativeClient(_StubAdapter((_) => _unauthorized())).get('/api/v1/users/me', fromJsonT: (j) => j),
         throwsA(isA<NetworkException>()),
       );
       expect(expiredCount, 0);
@@ -298,7 +357,7 @@ void main() {
       await seed(nativeStorage);
 
       await expectLater(
-        buildNativeClient(_StubAdapter((_) => _json({'errors': []}, 401))).get('/api/v1/users/me', fromJsonT: (j) => j),
+        buildNativeClient(_StubAdapter((_) => _unauthorized())).get('/api/v1/users/me', fromJsonT: (j) => j),
         throwsA(isA<NetworkException>()),
       );
       expect(expiredCount, 0);

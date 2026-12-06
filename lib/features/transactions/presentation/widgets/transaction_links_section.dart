@@ -239,7 +239,7 @@ class TransactionLinksSection extends ConsumerWidget {
       context,
       key: const ValueKey('links-duplicate'),
       icon: LucideIcons.copy,
-      color: AppColors.warning,
+      color: AppColors.warningFg,
       title: 'Có thể trùng với một giao dịch khác',
       body: '${sourceLabel(other.source)}: ${formatVnd(other.amountCents)}$when${who.isEmpty ? '' : '\n$who'}',
       actions: [
@@ -378,7 +378,7 @@ class TransactionLinksSection extends ConsumerWidget {
         context,
         key: const ValueKey('links-related'),
         icon: LucideIcons.undo2,
-        color: AppColors.safe,
+        color: AppColors.safeFg,
         title: refund ? 'Đây là khoản hoàn tiền của một khoản chi' : 'Đây là khoản đảo của một khoản chi',
         body: 'Không tính vào thu nhập; trừ vào chi tiêu của khoản gốc.',
         actions: [
@@ -462,7 +462,7 @@ class TransactionLinksSection extends ConsumerWidget {
   Widget? _refundInfo(BuildContext context, WidgetRef ref) {
     final refunded = _links.refundedCents ?? BigInt.zero;
     if (_links.isReversed) {
-      return _card(context, key: const ValueKey('links-reversed'), icon: LucideIcons.undo2, color: AppColors.safe, title: 'Khoản chi này đã bị đảo');
+      return _card(context, key: const ValueKey('links-reversed'), icon: LucideIcons.undo2, color: AppColors.safeFg, title: 'Khoản chi này đã bị đảo');
     }
     final remaining = _links.remainingRefundableCents;
     final canRefund = tx.type == TransactionType.expense && tx.status == TransactionStatus.confirmed && remaining != null && remaining > BigInt.zero;
@@ -471,7 +471,7 @@ class TransactionLinksSection extends ConsumerWidget {
       context,
       key: const ValueKey('links-refunded'),
       icon: LucideIcons.undo2,
-      color: AppColors.safe,
+      color: AppColors.safeFg,
       title: refunded > BigInt.zero ? 'Đã được hoàn ${formatVnd(refunded)}' : 'Được hoàn tiền cho khoản này?',
       body: remaining == null ? null : 'Còn có thể hoàn tối đa ${formatVnd(remaining)}.',
       actions: [
@@ -608,7 +608,7 @@ class TransactionLinksSection extends ConsumerWidget {
       context,
       key: const ValueKey('links-fund-deleted'),
       icon: LucideIcons.piggyBank,
-      color: AppColors.warning,
+      color: AppColors.warningFg,
       title: 'Dòng quỹ "${fund.fundName}" đã bị người quản lý nhóm xóa',
       body: canRestore
           ? 'Giao dịch này vẫn ở sổ cá nhân của bạn dưới dạng chuyển. Bạn có thể khôi phục thành khoản chi với danh mục ban đầu.'
@@ -656,7 +656,7 @@ class _PreviewBody extends StatelessWidget {
           const SizedBox(height: 8),
           Text('$feeLabel: ${formatVnd(preview.fee!.amountCents)}', key: const ValueKey('preview-fee')),
         ],
-        for (final w in preview.warnings) ...[const SizedBox(height: 8), Text(w, style: TextStyle(color: AppColors.warning))],
+        for (final w in preview.warnings) ...[const SizedBox(height: 8), Text(w, style: TextStyle(color: AppColors.warningFg))],
       ],
     );
   }

@@ -196,10 +196,11 @@ class ForecastRepository {
   }
 
   /// "Dùng làm ngân sách kỳ tới": lưu hạn mức (đã xem, có thể đã chỉnh) cho từng danh mục.
-  Future<List<AppliedCategoryBudgetEntity>> applyCategoryBudgets(List<CategoryBudgetItemInput> items) async {
+  /// [applyNow] true: danh mục đã có ngân sách đổi hạn mức ngay trong tháng này (kế hoạch từ cách quản lý); false: từ kỳ sau (dự báo tháng tới).
+  Future<List<AppliedCategoryBudgetEntity>> applyCategoryBudgets(List<CategoryBudgetItemInput> items, {bool applyNow = false}) async {
     final response = await apiClient.post(
       '$_path/categories/apply',
-      data: {'items': items.map((i) => i.toJson()).toList()},
+      data: {'items': items.map((i) => i.toJson()).toList(), if (applyNow) 'applyNow': true},
       fromJsonT: (json) =>
           (json as List).map((e) => AppliedCategoryBudgetEntity.fromJson(e as Map<String, dynamic>)).toList(),
     );

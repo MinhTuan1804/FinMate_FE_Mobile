@@ -69,7 +69,7 @@ class GroupFinanceScreen extends ConsumerWidget {
         content: Text('Xóa danh mục "${category.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -104,7 +104,7 @@ class GroupFinanceScreen extends ConsumerWidget {
         content: const Text('Xóa quy tắc tự chia sẻ này?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -166,7 +166,7 @@ class GroupFinanceScreen extends ConsumerWidget {
         content: const Text('Xóa ngân sách này?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Xóa', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -220,7 +220,7 @@ class GroupFinanceScreen extends ConsumerWidget {
         content: Text('Hủy mục tiêu "${goal.title}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Hủy mục tiêu', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Hủy mục tiêu', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -324,7 +324,7 @@ class GroupFinanceScreen extends ConsumerWidget {
         content: Text('Bỏ chia sẻ giao dịch "${tx.description ?? tx.categoryName}" khỏi nhóm?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Bỏ chia sẻ', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Bỏ chia sẻ', style: TextStyle(color: AppColors.dangerFg))),
         ],
       ),
     );
@@ -394,7 +394,7 @@ class GroupFinanceScreen extends ConsumerWidget {
                             title: Text(c.name),
                             trailing: IconButton(
                               key: ValueKey('delete-category-${c.id}'),
-                              icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                              icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                               onPressed: () => _deleteCategory(context, ref, c),
                             ),
                           ))
@@ -445,7 +445,7 @@ class GroupFinanceScreen extends ConsumerWidget {
                           title: Text(label),
                           trailing: IconButton(
                             key: ValueKey('delete-share-rule-${r.id}'),
-                            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                            icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                             onPressed: () => _deleteShareRule(context, ref, r),
                           ),
                         );
@@ -486,17 +486,17 @@ class GroupFinanceScreen extends ConsumerWidget {
                               LucideIcons.wallet,
                               size: 18,
                               color: b.statusLevel == GroupBudgetStatusLevel.danger
-                                  ? AppColors.danger
+                                  ? AppColors.dangerFg
                                   : b.statusLevel == GroupBudgetStatusLevel.warning
-                                      ? AppColors.warning
-                                      : AppColors.safe,
+                                      ? AppColors.warningFg
+                                      : AppColors.safeFg,
                             ),
                             title: Text(b.isTotal ? 'Ngân sách tổng' : (b.categoryName ?? 'Danh mục')),
                             subtitle: Text('${b.formattedSpent} / ${b.formattedLimit} (${b.percentUsed}%)'),
                             onTap: () => _editBudgetLimit(context, ref, b),
                             trailing: IconButton(
                               key: ValueKey('delete-budget-${b.id}'),
-                              icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                              icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                               onPressed: () => _deleteBudget(context, ref, b),
                             ),
                           ))
@@ -538,7 +538,7 @@ class GroupFinanceScreen extends ConsumerWidget {
                                 IconButton(
                                   key: ValueKey('remove-transaction-${tx.id}'),
                                   tooltip: 'Bỏ chia sẻ',
-                                  icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.danger),
+                                  icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerFg),
                                   onPressed: () => _removeTransaction(context, ref, tx),
                                 ),
                               ],
@@ -594,7 +594,7 @@ class GroupFinanceScreen extends ConsumerWidget {
                                 IconButton(
                                   key: ValueKey('cancel-goal-${g.id}'),
                                   tooltip: 'Hủy mục tiêu',
-                                  icon: Icon(LucideIcons.x, size: 18, color: AppColors.danger),
+                                  icon: Icon(LucideIcons.x, size: 18, color: AppColors.dangerFg),
                                   onPressed: () => _cancelGoal(context, ref, g),
                                 ),
                               ],

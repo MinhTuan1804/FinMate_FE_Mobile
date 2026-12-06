@@ -49,9 +49,9 @@ String _budgetStatusLabel(String value) => switch (value) {
 };
 
 Color _budgetStatusColor(String value) => switch (value) {
-  'over' => AppColors.danger,
-  'at_risk' => AppColors.warning,
-  _ => AppColors.safe,
+  'over' => AppColors.dangerFg,
+  'at_risk' => AppColors.warningFg,
+  _ => AppColors.safeFg,
 };
 
 String _budgetBasisLabel(String value) => switch (value) {
@@ -111,10 +111,10 @@ String _forecastStatusLabel(String value) => switch (value) {
 };
 
 Color _forecastStatusColor(String value) => switch (value) {
-  'reached' => AppColors.safe,
-  'on_track' => AppColors.safe,
-  'behind' => AppColors.warning,
-  'unreachable' => AppColors.danger,
+  'reached' => AppColors.safeFg,
+  'on_track' => AppColors.safeFg,
+  'behind' => AppColors.warningFg,
+  'unreachable' => AppColors.dangerFg,
   _ => AppColors.secondary,
 };
 
@@ -374,7 +374,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
@@ -401,7 +401,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.warning,
+                      color: AppColors.warningFg,
                     ),
                   ),
                 ),
@@ -497,7 +497,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
@@ -529,7 +529,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
@@ -633,7 +633,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
@@ -654,7 +654,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   'Thu nhập trễ hạn',
                   style: AppTypography.caption(context).copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.danger,
+                    color: AppColors.dangerFg,
                   ),
                 ),
                 for (final l in income.late)
@@ -665,7 +665,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                       '${l.name}: ${l.formattedAmount} (trễ ${l.daysLate} ngày, dự kiến ${_dayFormat.format(l.expectedDate)})',
                       style: AppTypography.caption(
                         context,
-                      ).copyWith(color: AppColors.danger),
+                      ).copyWith(color: AppColors.dangerFg),
                     ),
                   ),
               ],
@@ -735,7 +735,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(
               onPressed: () => ref.invalidate(forecastAlertsControllerProvider),
@@ -789,7 +789,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                           'Đã báo không chính xác',
                           style: AppTypography.caption(
                             context,
-                          ).copyWith(color: AppColors.warning),
+                          ).copyWith(color: AppColors.warningFg),
                         )
                       else
                         Align(
@@ -847,7 +847,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   errorMessage(e),
                   style: AppTypography.caption(
                     context,
-                  ).copyWith(color: AppColors.danger),
+                  ).copyWith(color: AppColors.dangerFg),
                 ),
                 TextButton(
                   onPressed: () => ref.invalidate(anomaliesControllerProvider),
@@ -894,7 +894,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                               'Đã phản hồi: ${_anomalyResolutionLabel(a.resolution!)}',
                               style: AppTypography.caption(
                                 context,
-                              ).copyWith(color: AppColors.safe),
+                              ).copyWith(color: AppColors.safeFg),
                             )
                           else
                             Wrap(
@@ -963,7 +963,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               errorMessage(e),
               style: AppTypography.caption(
                 context,
-              ).copyWith(color: AppColors.danger),
+              ).copyWith(color: AppColors.dangerFg),
             ),
             TextButton(
               onPressed: () =>
@@ -998,7 +998,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     'Chưa đủ dữ liệu lịch sử (mới có ${forecast.monthsWithData} tháng) — độ tin cậy thấp.',
                     style: AppTypography.caption(
                       context,
-                    ).copyWith(color: AppColors.warning),
+                    ).copyWith(color: AppColors.warningFg),
                   ),
                 ),
               Text(
@@ -1084,7 +1084,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           errorMessage(e),
           style: AppTypography.caption(
             context,
-          ).copyWith(color: AppColors.danger),
+          ).copyWith(color: AppColors.dangerFg),
         ),
         data: (planning) {
           final goals = planning.savingsGoals;
@@ -1139,7 +1139,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             errorMessage(e),
             style: AppTypography.caption(
               context,
-            ).copyWith(color: AppColors.danger),
+            ).copyWith(color: AppColors.dangerFg),
           ),
           TextButton(
             onPressed: () => ref.invalidate(goalForecastProvider(goalId)),
@@ -1166,7 +1166,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.warning,
+                    color: AppColors.warningFg,
                   ),
                 ),
               ),
@@ -1441,7 +1441,7 @@ class _SpendableView extends StatelessWidget {
             AppTypography.h1(context).copyWith(
               fontSize: 30,
               // Màu "an toàn" chỉ dùng khi số dựa trên chi tiêu thật: chưa đủ dữ liệu thì đây chỉ là tiền còn lại
-              color: short ? AppColors.danger : (s.isEstimate ? null : AppColors.safe),
+              color: short ? AppColors.dangerFg : (s.isEstimate ? null : AppColors.safeFg),
             ),
           ),
         ),
@@ -1480,7 +1480,7 @@ class _SpendableView extends StatelessWidget {
                     b.formattedAmount,
                     style: AppTypography.tabular(
                       caption.copyWith(
-                        color: AppColors.danger,
+                        color: AppColors.dangerFg,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1537,10 +1537,10 @@ class _Waterfall extends StatelessWidget {
     final s = spendable;
     final steps = <_Step>[
       _Step('Số dư hiện có', s.balanceCents, AppColors.slateOn(context)),
-      _Step('Thu nhập dự kiến', s.expectedIncomeCents, AppColors.safe),
-      _Step('Hóa đơn sắp tới', -s.upcomingBillsCents, AppColors.danger),
-      _Step('Dành cho mục tiêu', -s.goalSetAsideCents, AppColors.danger),
-      _Step('Khoản dự phòng', -s.reserveCents, AppColors.danger),
+      _Step('Thu nhập dự kiến', s.expectedIncomeCents, AppColors.safeFg),
+      _Step('Hóa đơn sắp tới', -s.upcomingBillsCents, AppColors.dangerFg),
+      _Step('Dành cho mục tiêu', -s.goalSetAsideCents, AppColors.dangerFg),
+      _Step('Khoản dự phòng', -s.reserveCents, AppColors.dangerFg),
     ].where((st) => st.deltaCents != BigInt.zero).toList();
 
     // Thang vẽ: từ min(0, các mốc) tới max các mốc cộng dồn
@@ -1651,7 +1651,7 @@ class _Waterfall extends StatelessWidget {
             s.hasShortfall ? 'Còn thiếu' : s.amountLabel,
             BigInt.zero > lo ? BigInt.zero : lo,
             total,
-            s.hasShortfall ? AppColors.danger : AppColors.safe,
+            s.hasShortfall ? AppColors.dangerFg : AppColors.safeFg,
             s.hasShortfall ? s.formattedShortfall : s.formattedSpendable,
             strong: true,
           ),
@@ -1717,10 +1717,10 @@ class _WalletBar extends StatelessWidget {
         for (final a in negative)
           _legend(
             context,
-            AppColors.danger,
+            AppColors.dangerFg,
             '${a.name} (âm)',
             a.formattedBalance,
-            valueColor: AppColors.danger,
+            valueColor: AppColors.dangerFg,
           ),
         if (zero > 0)
           Padding(

@@ -68,8 +68,8 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     builder: (_, onTap, running) => OutlinedButton(
                       key: const ValueKey('device-logout-all'),
                       onPressed: onTap,
-                      style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.danger)),
-                      child: running ? const ButtonLoadingIndicator() : const Text('Đăng xuất tất cả thiết bị', style: TextStyle(color: AppColors.danger)),
+                      style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.dangerFg)),
+                      child: running ? const ButtonLoadingIndicator() : Text('Đăng xuất tất cả thiết bị', style: TextStyle(color: AppColors.dangerFg)),
                     ),
                   ),
                 ],

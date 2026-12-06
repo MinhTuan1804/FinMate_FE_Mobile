@@ -124,9 +124,29 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('cost-save')));
       await tester.pumpAndSettle();
 
-      expect(declarations.confirmed, ['debt', 'fixed', 'saving']);
+      // "Khoản không đều" còn trống và chưa xác nhận: hỏi một lần; chọn "Tôi không có" thì ghi là không có rồi lưu.
+      expect(find.byKey(const ValueKey('cost-unresolved-dialog')), findsOneWidget);
+      expect(find.textContaining('Khoản không đều'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('cost-unresolved-none')));
+      await tester.pumpAndSettle();
+
+      expect(declarations.confirmed, ['debt', 'fixed', 'irregular', 'saving']);
       expect(declarations.savingAmount, BigInt.from(1500000));
       expect(find.text('trang chủ'), findsOneWidget);
+    });
+
+    testWidgets('lưu khi còn nhóm trống: chọn "Quay lại thêm" thì không lưu gì', (tester) async {
+      final declarations = _FakeDeclarations();
+      await _pumpSetup(tester, declarations);
+
+      await tester.tap(find.byKey(const ValueKey('cost-save')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cost-unresolved-dialog')), findsOneWidget);
+      await tester.tap(find.text('Quay lại thêm'));
+      await tester.pumpAndSettle();
+
+      expect(declarations.confirmed, isNull);
+      expect(find.text('trang chủ'), findsNothing);
     });
 
     testWidgets('"Để sau" không lưu gì và về trang chủ; sau khảo sát thì đi tiếp sang gợi ý cách quản lý', (tester) async {

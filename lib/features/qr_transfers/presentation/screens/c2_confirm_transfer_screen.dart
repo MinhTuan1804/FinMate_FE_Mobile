@@ -10,6 +10,7 @@ import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
+import 'package:finmate/features/qr_transfers/domain/bank_message.dart';
 import 'package:finmate/features/qr_transfers/data/qr_transfer_repository.dart';
 import 'package:finmate/features/qr_transfers/domain/qr_transfer.dart';
 import 'package:finmate/features/qr_transfers/presentation/controllers/qr_transfer_controller.dart';
@@ -136,7 +137,7 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
       return;
     }
 
-    final message = _messageController.text.trim();
+    final message = toBankMessage(_messageController.text);
     final deepLink = Uri.parse('https://dl.vietqr.io/pay').replace(queryParameters: {
       'app': senderAppCode,
       'ba': '$account@$receiverAppCode',
@@ -144,6 +145,8 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
       if (message.isNotEmpty) 'tn': message,
       'url': 'https://www.vietqr.io/deeplink',
     });
+    // Uri mã hóa khoảng trắng thành '+', một số app ngân hàng đọc nguyên chữ '+': dùng %20.
+    final deepLinkUri = Uri.parse(deepLink.toString().replaceAll('+', '%20'));
 
     // VietQR chỉ điền sẵn được ở một số app (VCB chỉ mở app, không vào màn chuyển tiền): sao chép số tài khoản trước để người dùng dán, và nhắc số tiền/nội dung.
     await Clipboard.setData(ClipboardData(text: account));
@@ -158,7 +161,7 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
     }
 
     try {
-      final opened = await launchUrl(deepLink, mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(deepLinkUri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) await _showManualTransferDialog(account: account, amount: amount);
     } catch (_) {
       if (mounted) await _showManualTransferDialog(account: account, amount: amount);

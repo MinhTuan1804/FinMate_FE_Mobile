@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/core/config/app_config_controller.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/app_colors.dart';
@@ -33,6 +34,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   bool _acknowledged = false;
   bool _isLoading = false;
   bool _obscure = true;
+  final _otpController = TextEditingController();
+  bool _otpSent = false;
+  bool _sendingOtp = false;
   String? _errorMessage;
 
   @override
@@ -40,16 +44,49 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     super.initState();
     _confirmationController.addListener(() => setState(() {}));
     _passwordController.addListener(() => setState(() {}));
+    _otpController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _confirmationController.dispose();
     _passwordController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
-  bool get _canDelete => !_isLoading && _acknowledged && isDeleteConfirmation(_confirmationController.text) && _passwordController.text.isNotEmpty;
+  /// Tài khoản chỉ có Google (không có mật khẩu) xác nhận bằng mã OTP gửi qua email.
+  bool get _usesOtp => ref.read(authControllerProvider).valueOrNull?.hasPassword == false;
+
+  bool get _hasCredential => _usesOtp ? _otpController.text.trim().length == 6 : _passwordController.text.isNotEmpty;
+
+  bool get _canDelete => !_isLoading && _acknowledged && isDeleteConfirmation(_confirmationController.text) && _hasCredential;
+
+  Future<void> _sendOtp() async {
+    setState(() {
+      _sendingOtp = true;
+      _errorMessage = null;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).requestAccountDeletionOtp();
+      if (!mounted) return;
+      setState(() {
+        _otpSent = true;
+        _sendingOtp = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sendingOtp = false;
+        _errorMessage = errorMessage(e);
+      });
+    }
+  }
+
+  static String _dmy(DateTime d) {
+    final l = d.toLocal();
+    return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')}/${l.year}';
+  }
 
   Future<void> _handleDelete() async {
     if (!_canDelete) return;
@@ -61,9 +98,17 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(authControllerProvider.notifier).deleteAccount(password: _passwordController.text);
+      final usesOtp = _usesOtp;
+      final hardDeleteAt = await ref
+          .read(authControllerProvider.notifier)
+          .deleteAccount(password: usesOtp ? null : _passwordController.text, otp: usesOtp ? _otpController.text.trim() : null);
+      // Ngày xóa hẳn do server tính (cấu hình có thể đổi), không tự ghi cứng số ngày.
       messenger.showSnackBar(
-        const SnackBar(content: Text('Tài khoản đã bị khóa. Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn sau 30 ngày.')),
+        SnackBar(
+          content: Text(hardDeleteAt == null
+              ? 'Tài khoản đã bị khóa. Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn theo thời hạn đã thông báo qua email.'
+              : 'Tài khoản đã bị khóa. Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn chậm nhất vào ${_dmy(hardDeleteAt)}.'),
+        ),
       );
       router.go('/');
     } catch (e) {
@@ -81,6 +126,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final plan = ref.watch(mySubscriptionProvider).valueOrNull;
     final total = accounts.fold(BigInt.zero, (sum, a) => sum + a.balanceCents);
     final monitored = accounts.where((a) => a.isMonitored).length;
+    final usesOtp = ref.watch(authControllerProvider.select((a) => a.valueOrNull?.hasPassword == false));
+    final deadline = ref.watch(appConfigProvider.select((c) => c.accountDeletion.label));
     final items = <({IconData icon, String text})>[
       (
         icon: LucideIcons.wallet,
@@ -105,7 +152,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.16), borderRadius: AppSpacing.roundedPill),
-                child: Text('VÙNG NGUY HIỂM', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.danger, letterSpacing: 0.4)),
+                child: Text('VÙNG NGUY HIỂM', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.dangerFg, letterSpacing: 0.4)),
               ),
             ),
           ),
@@ -131,27 +178,27 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.16), shape: BoxShape.circle),
-                          child: const Icon(LucideIcons.triangleAlert, color: AppColors.danger, size: 22),
+                          child: Icon(LucideIcons.triangleAlert, color: AppColors.dangerFg, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Bạn có chắc chắn muốn xóa tài khoản?',
-                            style: AppTypography.h2(context).copyWith(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.danger),
+                            style: AppTypography.h2(context).copyWith(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.dangerFg),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Tài khoản bị khóa ngay và bạn bị đăng xuất khỏi mọi thiết bị. Sau 30 ngày, toàn bộ lịch sử thu chi, danh mục, ngân sách, mục tiêu và bộ nhớ học máy sẽ bị xóa vĩnh viễn khỏi hệ thống FinMate.',
+                      'Tài khoản bị khóa ngay và bạn bị đăng xuất khỏi mọi thiết bị. ${deadline == null ? 'Sau thời hạn xử lý' : 'Chậm nhất sau $deadline'}, toàn bộ lịch sử thu chi, danh mục, ngân sách, mục tiêu và bộ nhớ học máy sẽ bị xóa vĩnh viễn khỏi hệ thống FinMate.',
                       style: AppTypography.caption(context).copyWith(fontSize: 13, height: 1.45),
                     ),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.14), borderRadius: AppSpacing.roundedPill),
-                      child: Text('Không hoàn tác', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.danger)),
+                      child: Text('Không hoàn tác', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.dangerFg)),
                     ),
                   ],
                 ),
@@ -181,11 +228,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.14), shape: BoxShape.circle),
-                                child: Icon(item.icon, size: 18, color: AppColors.danger),
+                                child: Icon(item.icon, size: 18, color: AppColors.dangerFg),
                               ),
                               const SizedBox(width: 12),
                               Expanded(child: Text(item.text, style: AppTypography.body(context).copyWith(fontSize: 14, fontWeight: FontWeight.w600))),
-                              const Icon(LucideIcons.x, size: 16, color: AppColors.danger),
+                              Icon(LucideIcons.x, size: 16, color: AppColors.dangerFg),
                             ],
                           ),
                         ),
@@ -198,8 +245,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 LiquidGlassCard(
                   variant: LiquidGlassVariant.subtle,
                   padding: const EdgeInsets.all(12),
-                  borderColor: AppColors.danger,
-                  child: Text(_errorMessage!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                  borderColor: AppColors.dangerFg,
+                  child: Text(_errorMessage!, style: TextStyle(color: AppColors.dangerFg, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -210,7 +257,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   children: [
                     Text('Xác nhận hành động xóa', style: AppTypography.h2(context).copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
-                    Text('Để đảm bảo an toàn, hãy gõ chính xác dòng chữ "XÓA TÀI KHOẢN" và nhập mật khẩu đăng nhập của bạn.', style: AppTypography.caption(context).copyWith(fontSize: 13)),
+                    Text('Để đảm bảo an toàn, hãy gõ chính xác dòng chữ "XÓA TÀI KHOẢN" và ${usesOtp ? 'nhập mã xác nhận gửi qua email' : 'nhập mật khẩu đăng nhập'} của bạn.', style: AppTypography.caption(context).copyWith(fontSize: 13)),
                     const SizedBox(height: 12),
                     TextFormField(
                       key: const ValueKey('delete-phrase'),
@@ -219,6 +266,24 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       decoration: const InputDecoration(hintText: 'Gõ "XÓA TÀI KHOẢN"'),
                     ),
                     const SizedBox(height: 12),
+                    if (usesOtp) ...[
+                      OutlinedButton.icon(
+                        key: const ValueKey('delete-send-otp'),
+                        onPressed: _sendingOtp ? null : _sendOtp,
+                        icon: _sendingOtp
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(LucideIcons.mail, size: 18),
+                        label: Text(_otpSent ? 'Gửi lại mã xác nhận' : 'Gửi mã xác nhận qua email'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey('delete-otp'),
+                        controller: _otpController,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: const InputDecoration(hintText: 'Nhập mã 6 số', prefixIcon: Icon(LucideIcons.keyRound, size: 18), counterText: ''),
+                      ),
+                    ] else
                     TextFormField(
                       key: const ValueKey('delete-password'),
                       controller: _passwordController,

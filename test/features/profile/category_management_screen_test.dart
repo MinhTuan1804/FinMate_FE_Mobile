@@ -55,12 +55,46 @@ void main() {
     expect(find.text('Tự tạo (1)'), findsOneWidget);
     expect(find.text('Danh mục của bạn'), findsOneWidget);
     expect(find.text('Danh mục hệ thống'), findsOneWidget);
-    expect(find.text('Chưa cài đặt hạn mức'), findsNWidgets(2));
+    expect(find.text('Chưa cài đặt hạn mức'), findsNothing);
 
     await tester.tap(find.text('Tự tạo (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Danh mục hệ thống'), findsNothing);
     expect(find.text('Cà phê'), findsOneWidget);
+  });
+
+  testWidgets('tách chi tiêu / thu nhập, con đứng ngay sau cha', (tester) async {
+    const salary = Category(id: 'i1', name: 'Tiền lương', slug: 'income_salary', kind: 'income', parentCategoryId: 'i0');
+    const income = Category(id: 'i0', name: 'Thu nhập', slug: 'income', kind: 'income');
+    const coffee = Category(id: 'c1', name: 'Cà phê, trà sữa', slug: 'food_coffee', parentCategoryId: 'f0');
+    const food = Category(id: 'f0', name: 'Ăn uống', slug: 'food');
+    await pump(tester, () async => [coffee, salary, income, food]);
+
+    expect(find.text('Ăn uống'), findsOneWidget);
+    expect(find.text('Tiền lương'), findsNothing, reason: 'tab Chi tiêu không có danh mục thu nhập');
+    expect(tester.getTopLeft(find.text('Ăn uống')).dy, lessThan(tester.getTopLeft(find.text('Cà phê, trà sữa')).dy));
+
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('category-kind')), matching: find.text('Thu nhập')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tiền lương'), findsOneWidget);
+    expect(find.text('Ăn uống'), findsNothing);
+  });
+
+  testWidgets('danh mục cha thu gọn / mở được, hiện số con', (tester) async {
+    const food = Category(id: 'f0', name: 'Ăn uống', slug: 'food');
+    const coffee = Category(id: 'c1', name: 'Cà phê, trà sữa', slug: 'food_coffee', parentCategoryId: 'f0');
+    await pump(tester, () async => [food, coffee]);
+
+    expect(find.text('1 danh mục con'), findsOneWidget);
+    expect(find.text('Cà phê, trà sữa'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('toggle-category-f0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cà phê, trà sữa'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('toggle-category-f0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cà phê, trà sữa'), findsOneWidget);
   });
 
   testWidgets('danh mục hệ thống: chạm mở hộp đặt hạn mức (không mở form sửa), để trống thì báo lỗi', (tester) async {

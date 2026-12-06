@@ -6,6 +6,7 @@ import 'package:finmate/features/accounts/data/accounts_repository.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:finmate/features/notifications/data/notification_filter_repository.dart';
 import 'package:finmate/features/notifications/presentation/notification_capture_scope.dart';
 import 'package:finmate/features/planning/data/planning_repository.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
@@ -16,6 +17,7 @@ class _FakeBridge extends NotificationBridge {
   int flushes = 0;
   bool sessionExpired = false;
   int clears = 0;
+  final List<(List<String>, List<String>)> filters = [];
   bool? expiredFlagWhenCleared; // giá trị sessionExpiredProvider tại lúc clearSession được gọi
   bool Function()? readExpiredFlag;
 
@@ -29,6 +31,10 @@ class _FakeBridge extends NotificationBridge {
   Future<void> setMonitoredPackages(List<String> packages) async => pushed.add(packages);
 
   @override
+  Future<void> setNotificationFilter({required List<String> nonFinancialMarkers, required List<String> financialMarkers}) async =>
+      filters.add((nonFinancialMarkers, financialMarkers));
+
+  @override
   Future<void> flushQueue() async => flushes++;
 
   @override
@@ -40,6 +46,21 @@ class _FakeBridge extends NotificationBridge {
 
   @override
   Future<bool> isNotificationAccessEnabled() async => true;
+}
+
+class _FakeFilterRepo extends NotificationFilterRepository {
+  _FakeFilterRepo(this.result) : super(apiClient: testApiClient(RouteAdapter((o) => respondFixture('accounts'))));
+
+  final Object? result; // NotificationFilterMarkers | null | Exception
+  int fetches = 0;
+
+  @override
+  Future<NotificationFilterMarkers?> fetch() async {
+    fetches++;
+    final r = result;
+    if (r is Exception) throw r;
+    return r as NotificationFilterMarkers?;
+  }
 }
 
 // Không đụng mạng: danh sách tài khoản do test đặt trực tiếp.
@@ -97,12 +118,15 @@ void main() {
       bool expired = false,
       String? userId = 'u1',
       AsyncValue<List<FinancialAccount>> initial = const AsyncValue.loading(),
+      Object? filter = const NotificationFilterMarkers(nonFinancial: ['otp'], financial: ['gd:']),
     }) async {
       final bridge = _FakeBridge()..sessionExpired = expired;
+      final filterRepo = _FakeFilterRepo(filter);
       final accounts = _StubAccounts()..emitState(initial);
       // Container dựng trước để fake đọc được sessionExpiredProvider ngay khi scope gọi clearSession.
       final container = ProviderContainer(overrides: [
         notificationBridgeProvider.overrideWithValue(bridge),
+        notificationFilterRepositoryProvider.overrideWithValue(filterRepo),
         currentUserIdProvider.overrideWith((ref) => userId),
         accountsControllerProvider.overrideWith((ref) => accounts),
         planningControllerProvider.overrideWith((ref) => _StubPlanning()),
@@ -116,6 +140,28 @@ void main() {
       await tester.pump();
       return (bridge, container, accounts);
     }
+
+    testWidgets('pushes_filter_markers_from_server_to_native_on_start', (tester) async {
+      final (bridge, _, _) = await mount(tester);
+      await tester.pump();
+
+      expect(bridge.filters.length, 1);
+      expect(bridge.filters.single.$1, ['otp']);
+      expect(bridge.filters.single.$2, ['gd:']);
+    });
+
+    testWidgets('keeps_old_filter_when_server_unreachable_or_signed_out', (tester) async {
+      final (failed, _, _) = await mount(tester, filter: Exception('offline'));
+      await tester.pump();
+      final (unknown, _, _) = await mount(tester, filter: null);
+      await tester.pump();
+      final (signedOut, _, _) = await mount(tester, userId: null);
+      await tester.pump();
+
+      expect(failed.filters, isEmpty);
+      expect(unknown.filters, isEmpty);
+      expect(signedOut.filters, isEmpty);
+    });
 
     testWidgets('pushes_packages_when_accounts_load', (tester) async {
       final (bridge, _, accounts) = await mount(tester);

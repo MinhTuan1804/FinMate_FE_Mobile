@@ -87,9 +87,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final score = [checks.length, checks.upperAndDigit, checks.special].where((v) => v).length;
     final hasInput = _newPasswordController.text.isNotEmpty;
     final strengthColor = switch (score) {
-      <= 1 => AppColors.danger,
-      2 => AppColors.warning,
-      _ => AppColors.safe,
+      <= 1 => AppColors.dangerFg,
+      2 => AppColors.warningFg,
+      _ => AppColors.safeFg,
     };
     final strengthLabel = switch (score) {
       0 || 1 => 'Yếu',
@@ -139,12 +139,12 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     borderColor: AppColors.danger.withValues(alpha: 0.4),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.circleAlert, color: AppColors.danger, size: 20),
+                        Icon(LucideIcons.circleAlert, color: AppColors.dangerFg, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: AppTypography.caption(context).copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+                            style: AppTypography.caption(context).copyWith(color: AppColors.dangerFg, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -284,7 +284,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleMinus, size: 16, color: ok ? AppColors.safe : AppColors.textMuted(context)),
+          Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleMinus, size: 16, color: ok ? AppColors.safeFg : AppColors.textMuted(context)),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: AppTypography.caption(context).copyWith(fontSize: 13, color: ok ? AppColors.textPrimary(context) : AppColors.textMuted(context)))),
         ],

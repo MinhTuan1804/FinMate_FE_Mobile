@@ -7,6 +7,7 @@ import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/core/widgets/glass/liquid_glass.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/features/onboarding/presentation/widgets/flow_step_label.dart';
 import 'package:finmate/features/safe_spend/data/cost_declaration_repository.dart';
 import 'package:finmate/features/safe_spend/domain/safe_spend.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
@@ -37,7 +38,10 @@ class CostSetupScreen extends ConsumerStatefulWidget {
   /// Màn đi tiếp sau khi lưu hoặc bỏ qua; null = về trang chủ.
   final String? next;
 
-  const CostSetupScreen({super.key, this.next});
+  /// Đang ở cuối chuỗi thiết lập tài khoản mới: hiện nhãn "Bước 4/4".
+  final bool inFlow;
+
+  const CostSetupScreen({super.key, this.next, this.inFlow = false});
 
   @override
   ConsumerState<CostSetupScreen> createState() => _CostSetupScreenState();
@@ -82,7 +86,39 @@ class _CostSetupScreenState extends ConsumerState<CostSetupScreen> {
 
   void _leave() => context.go(widget.next ?? '/home');
 
+  /// Nhóm chưa có khoản nào và chưa xác nhận: nếu im lặng thì chi an toàn không ra số (BR-SAFE-10), nên hỏi một lần thay vì bắt lật từng công tắc.
+  List<_Group> _unresolved() {
+    final deductions = ref.read(spendableProvider).valueOrNull?.safeSpend?.deductions;
+    return [
+      for (final g in _groups)
+        if (!_confirmed.contains(g.code) &&
+            (deductions?[g.code] ?? BigInt.zero) == BigInt.zero &&
+            !(g.code == 'saving' && _savingController.text.isNotEmpty))
+          g,
+    ];
+  }
+
   Future<void> _save() async {
+    final unresolved = _unresolved();
+    if (unresolved.isNotEmpty) {
+      final none = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          key: const ValueKey('cost-unresolved-dialog'),
+          title: const Text('Bạn chưa có khoản nào?'),
+          content: Text(
+            'Bạn chưa khai khoản nào ở: ${unresolved.map((g) => g.title).join(', ')}.\n\n'
+            'Nếu bạn thật sự không có, FinMate sẽ ghi là "không có" và tính chi an toàn. Nếu còn khoản chưa khai, hãy quay lại thêm.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Quay lại thêm')),
+            FilledButton(key: const ValueKey('cost-unresolved-none'), onPressed: () => Navigator.pop(context, true), child: const Text('Tôi không có')),
+          ],
+        ),
+      );
+      if (none != true || !mounted) return;
+      setState(() => _confirmed.addAll(unresolved.map((g) => g.code)));
+    }
     setState(() => _saving = true);
     try {
       await ref.read(costDeclarationRepositoryProvider).save(
@@ -124,9 +160,17 @@ class _CostSetupScreenState extends ConsumerState<CostSetupScreen> {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
                     children: [
+                      if (widget.inFlow) const FlowStepLabel(step: 4, title: 'Các khoản phải trừ'),
                       Text(
                         'Chi an toàn = thu nhập trừ các khoản dưới đây. Còn mục chưa xác nhận thì FinMate chưa đưa ra con số.',
                         style: GlassTypography.bodyMd(),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Đây là danh sách từng khoản cụ thể, có ngày đến hạn. Các số ước tính ở khảo sát chỉ dùng để lập kế hoạch tháng. '
+                        'Mục nào bạn không có thì chọn "Tôi không có".',
+                        key: const ValueKey('cost-setup-explain'),
+                        style: GlassTypography.bodySm(color: GlassColors.textSecondary),
                       ),
                       const SizedBox(height: 14),
                       for (final group in _groups) ...[

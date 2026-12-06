@@ -395,7 +395,7 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isError
-                ? AppColors.danger
+                ? AppColors.dangerFg
                 : AppColors.onCamera.withValues(alpha: 0.18),
           ),
         ),
@@ -679,7 +679,7 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
           const SizedBox(height: 8),
           Text(
             'AI chưa chắc chắn về một số chi tiết, bạn kiểm tra kỹ ở bước rà soát.',
-            style: secondary.copyWith(color: AppColors.warning),
+            style: secondary.copyWith(color: AppColors.warningFg),
           ),
         ],
         const SizedBox(height: 16),

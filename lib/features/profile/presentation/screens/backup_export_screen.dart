@@ -81,7 +81,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
   Widget _statusCard(BuildContext context, {required String email, required int walletCount, required AsyncValue<int> pending}) {
     final pendingCount = pending.valueOrNull;
     final synced = pendingCount == 0;
-    final statusColor = pendingCount == null ? AppColors.textMuted(context) : (synced ? AppColors.safe : AppColors.warning);
+    final statusColor = pendingCount == null ? AppColors.textMuted(context) : (synced ? AppColors.safeFg : AppColors.warningFg);
     final statusText = pending.when(
       loading: () => 'ĐANG KIỂM TRA ĐỒNG BỘ',
       error: (_, __) => 'KHÔNG ĐỌC ĐƯỢC TRẠNG THÁI ĐỒNG BỘ',

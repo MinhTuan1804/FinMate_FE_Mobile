@@ -191,7 +191,7 @@ class _ErrorRetry extends StatelessWidget {
       borderColor: AppColors.danger.withValues(alpha: 0.4),
       child: Row(
         children: [
-          const Icon(LucideIcons.circleAlert, color: AppColors.danger, size: 20),
+          Icon(LucideIcons.circleAlert, color: AppColors.dangerFg, size: 20),
           const SizedBox(width: 12),
           Expanded(child: Text(errorMessage(error), style: AppTypography.caption(context))),
           TextButton(onPressed: onRetry, child: const Text('Thử lại')),
@@ -354,7 +354,7 @@ class _PlanCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  Icon(f.enabled ? LucideIcons.check : LucideIcons.x, size: 16, color: f.enabled ? AppColors.safe : AppColors.textMutedDark),
+                  Icon(f.enabled ? LucideIcons.check : LucideIcons.x, size: 16, color: f.enabled ? AppColors.safeFg : AppColors.textMutedDark),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -388,9 +388,9 @@ String _statusLabel(String s) => switch (s) {
     };
 
 Color _statusColor(String s) => switch (s) {
-      'Paid' => AppColors.safe,
-      'Pending' => AppColors.warning,
-      'NeedsReview' => AppColors.danger,
+      'Paid' => AppColors.safeFg,
+      'Pending' => AppColors.warningFg,
+      'NeedsReview' => AppColors.dangerFg,
       _ => AppColors.textMutedDark,
     };
 

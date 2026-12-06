@@ -28,7 +28,7 @@ class ReportsRepository {
   Future<CategoryBreakdown> getCategoryBreakdown({required int year, required int month, String type = 'expense'}) async {
     final response = await apiClient.get(
       '/api/v1/reports/category-breakdown',
-      queryParameters: {'year': year, 'month': month, 'type': type},
+      queryParameters: {'year': year, 'month': month, 'type': type, 'groupByParent': true},
       fromJsonT: (json) => CategoryBreakdown.fromJson(json as Map<String, dynamic>),
     );
     return response.data ?? CategoryBreakdown.empty;

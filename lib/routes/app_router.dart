@@ -69,6 +69,7 @@ import 'package:finmate/features/transactions/presentation/screens/receipt_scann
 import 'package:finmate/features/transactions/presentation/screens/transaction_detail_screen.dart';
 import 'package:finmate/features/transactions/presentation/screens/transaction_detail_by_id_screen.dart';
 import 'package:finmate/features/accounts/presentation/screens/battery_guide_screen.dart';
+import 'package:finmate/features/notifications/presentation/screens/notification_setup_guide_screen.dart';
 import 'package:finmate/features/transactions/presentation/screens/transfer_screen.dart';
 import 'package:finmate/features/profile/presentation/screens/appearance_settings_screen.dart';
 import 'package:finmate/features/profile/presentation/screens/backup_export_screen.dart';
@@ -248,7 +249,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/cost-setup',
-        builder: (context, state) => CostSetupScreen(next: state.uri.queryParameters['next']),
+        builder: (context, state) => CostSetupScreen(next: state.uri.queryParameters['next'], inFlow: state.uri.queryParameters['flow'] == '1'),
       ),
       GoRoute(
         path: '/transactions',
@@ -357,6 +358,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/transaction-detail',
         builder: (context, state) => TransactionDetailScreen(transaction: state.extra as TransactionEntity),
+      ),
+      GoRoute(
+        path: '/notification-guide',
+        builder: (context, state) => const NotificationSetupGuideScreen(),
       ),
       GoRoute(
         path: '/battery-guide',
