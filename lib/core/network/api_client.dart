@@ -262,6 +262,15 @@ class ApiClient {
     final status = response?.statusCode;
     final data = response?.data;
 
+    // Server tắt nhưng đường hầm/cổng vẫn trả lời (trang endpoint-offline của ngrok, 502..504 không phải JSON của BE):
+    // coi như ngoại tuyến để dùng bản lưu và xếp giao dịch vào hàng chờ. Cùng quy tắc với phần native (mapAnalyzeStatus).
+    final gateway = status != null && status >= 502 && status <= 504 && data is! Map;
+    final tunnelDown = status == 404 && response?.headers.value('ngrok-error-code') != null;
+    if (gateway || tunnelDown) {
+      offline.value = true;
+      return NetworkException(message: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.');
+    }
+
     String? code;
     String? message;
     if (data is Map<String, dynamic>) {

@@ -144,5 +144,23 @@ void main() {
     await SyncService(db: db, apiClient: testApiClient(rejected)).processQueue();
     expect(await retries(), [1, 1]); // cả hai đều được thử, mục đầu không chặn mục sau
   });
+
+  test('ghi lúc mất mạng giữ tên danh mục, cả khoản đã lưu thiếu tên', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final offline = testApiClient(RouteAdapter((o) => throwNetworkDown(o)));
+    // lưu bằng bản cũ: không có tên
+    await TransactionRepository(apiClient: offline, database: db).createTransactionsLocally([item('c1', 1000)]);
+
+    await db.saveResponse(
+        '/api/v1/categories?includeHidden=true',
+        '{"success":true,"data":[{"id":"parent","name":"Chi tiêu","children":[{"id":"cat-1","name":"Ăn uống"}]}]}');
+    final repo = TransactionRepository(apiClient: offline, database: db);
+    final saved = await repo.createTransactionsLocally([item('c2', 2000)]);
+    final listed = (await repo.getTransactions()).items;
+
+    expect(saved.single.categoryName, 'Ăn uống');
+    expect(listed.map((t) => t.categoryName), ['Ăn uống', 'Ăn uống']);
+  });
 }
 

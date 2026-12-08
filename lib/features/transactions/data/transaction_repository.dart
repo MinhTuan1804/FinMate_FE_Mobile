@@ -60,6 +60,32 @@ class TransactionRepository {
 
   TransactionRepository({required this.apiClient, required this.database});
 
+  /// Tên danh mục theo id, đọc từ danh sách danh mục đã lưu trên máy (không gọi mạng).
+  /// Giao dịch chưa lên server chỉ có id; thiếu tên thì danh sách hiện "Không phân loại".
+  Future<Map<String, String>> _categoryNames() async {
+    final names = <String, String>{};
+    try {
+      final raw = await database.cachedResponse('/api/v1/categories?includeHidden=true');
+      if (raw == null) return names;
+      void collect(Object? node) {
+        if (node is List) node.forEach(collect);
+        if (node is Map) {
+          final id = node['id'], name = node['name'];
+          if (id is String && name is String) names[id] = name;
+          node.values.forEach(collect);
+        }
+      }
+
+      collect((jsonDecode(raw) as Map)['data']);
+    } catch (_) {} // bản lưu hỏng thì chỉ thiếu tên
+    return names;
+  }
+
+  TransactionEntity _named(TransactionEntity t, Map<String, String> names) {
+    final name = names[t.categoryId];
+    return t.categoryName != null || name == null ? t : t.copyWith(categoryName: name);
+  }
+
   /// Lấy một trang giao dịch từ server (cache lại vào SQLite).
   /// Chỉ khi MẤT MẠNG mới trả dữ liệu cache; mọi lỗi khác (401, 4xx, 5xx) được ném lại.
   /// [status] mặc định là đã xác nhận vì BE trả MỌI trạng thái khi thiếu tham số; nháp không bao giờ được cache.
@@ -119,9 +145,10 @@ class TransactionRepository {
     DateTime? toDate,
   }) async {
     final rows = await database.getAllTransactions();
+    final names = await _categoryNames();
     final list =
         rows
-            .map(fromRow)
+            .map((r) => _named(fromRow(r), names))
             .where((t) => t.status == TransactionStatus.confirmed)
             .where((t) => type == null || t.type == type)
             .where((t) => fromDate == null || !t.date.isBefore(fromDate))
@@ -224,9 +251,10 @@ class TransactionRepository {
     List<NewTransaction> items,
   ) {
     return database.transaction(() async {
+      final names = await _categoryNames();
       final saved = <TransactionEntity>[];
       for (final item in items) {
-        final entity = TransactionEntity(
+        var entity = TransactionEntity(
           id: 'local-${item.clientRequestId}',
           amountCents: item.amountCents,
           type: item.type,
@@ -239,6 +267,7 @@ class TransactionRepository {
           clientRequestId: item.clientRequestId,
           source: item.source,
         );
+        entity = _named(entity, names);
         await database.insertLocalTransaction(toCompanion(entity));
         await database.enqueueSync(
           SyncQueueCompanion(
@@ -324,6 +353,7 @@ class TransactionRepository {
     TransactionEntity entity,
     String endpoint,
   ) async {
+    entity = _named(entity, await _categoryNames());
     final clientRequestId = entity.clientRequestId!;
     await database.insertLocalTransaction(toCompanion(entity));
 

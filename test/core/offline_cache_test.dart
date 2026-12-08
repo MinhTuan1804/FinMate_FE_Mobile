@@ -41,11 +41,19 @@ class _LoginThenOffline implements HttpClientAdapter {
 class _Adapter implements HttpClientAdapter {
   bool online = true;
   bool slow = false;
+  /// Mã lỗi của đường hầm/cổng khi server tắt (trang HTML)
+  int? gatewayStatus;
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? _, Future<void>? __) async {
     if (!online) throw DioException(requestOptions: o, type: DioExceptionType.connectionError);
     if (slow) throw DioException(requestOptions: o, type: DioExceptionType.receiveTimeout);
+    if (gatewayStatus case final status?) {
+      return ResponseBody.fromString('<html>offline</html>', status, headers: {
+        Headers.contentTypeHeader: ['text/html'],
+        if (status == 404) 'ngrok-error-code': ['ERR_NGROK_3200'],
+      });
+    }
     return ResponseBody.fromString(
       jsonEncode({'success': true, 'data': {'path': o.uri.toString()}}),
       200,
@@ -152,6 +160,17 @@ void main() {
     expect(await today(), saved);
     api.now = () => DateTime(2026, 12, 9, 1);
     await expectLater(today(), throwsA(isA<NetworkException>()));
+  });
+
+  test('server tắt (ngrok 404, 502..504): dùng bản lưu và đánh dấu ngoại tuyến; 404 thường thì không', () async {
+    final saved = await get('/api/v1/accounts');
+    for (final status in [404, 502, 503, 504]) {
+      api.offline.value = false;
+      adapter.gatewayStatus = status;
+      expect(await get('/api/v1/accounts'), saved, reason: '$status');
+      expect(api.offline.value, isTrue, reason: '$status');
+      await expectLater(api.post('/api/v1/transactions', fromJsonT: (j) => j), throwsA(isA<NetworkException>()));
+    }
   });
 }
 
