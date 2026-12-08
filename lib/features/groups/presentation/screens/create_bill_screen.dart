@@ -110,8 +110,12 @@ class _CreateBillScreenState extends ConsumerState<CreateBillScreen> {
       messenger.showSnackBar(SnackBar(
         content: Text(result.isPending ? 'Hóa đơn đã gửi, chờ chủ nhóm duyệt (chưa tính vào sổ nợ).' : 'Đã chia hóa đơn.'),
       ));
-      if (mounted) setState(() => _submitting = false);
-      if (router.canPop()) router.pop();
+      // Giữ nút khoá trong lúc rời màn: mở lại trước khi pop thì bấm nhanh lần nữa tạo hoá đơn trùng
+      if (router.canPop()) {
+        router.pop();
+      } else if (mounted) {
+        setState(() => _submitting = false);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {

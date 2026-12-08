@@ -219,6 +219,7 @@ class TransactionController
     required DateTime date,
     String? merchantName,
     String description = '',
+    String? toAccountId,
   }) async {
     final saved = await repository.updateDraft(
       id: id,
@@ -229,6 +230,7 @@ class TransactionController
       date: date,
       merchantName: merchantName,
       description: description,
+      toAccountId: toAccountId,
     );
     if (!mounted) return;
     state = AsyncValue.data([

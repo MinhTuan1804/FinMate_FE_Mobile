@@ -71,9 +71,14 @@ class _GroupApprovalsScreenState extends ConsumerState<GroupApprovalsScreen> {
         await repo.reject(groupId: widget.groupId, approvalId: a.id, reason: reason);
       }
       ref.invalidate(groupApprovalsProvider(widget.groupId));
+      ref.invalidate(_allApprovalsProvider(widget.groupId));
       ref.invalidate(groupBillsProvider(widget.groupId));
       ref.invalidate(groupBalancesProvider(widget.groupId));
       ref.invalidate(groupPrimaryFundProvider(widget.groupId));
+      // Duyệt khoản quỹ làm đổi sổ quỹ và phần "đã góp"
+      ref.invalidate(groupFundsProvider(widget.groupId));
+      ref.invalidate(groupFundSummaryProvider);
+      ref.invalidate(groupFundEntriesProvider);
       ref.read(groupsControllerProvider.notifier).load(silent: true);
       messenger.showSnackBar(SnackBar(content: Text(approve ? 'Đã duyệt khoản này' : 'Đã từ chối khoản này')));
     } catch (e) {

@@ -148,10 +148,10 @@ private fun HeaderBar(data: DetailPrefs.Data) {
             modifier = GlanceModifier.cornerRadius(12.dp).background(SafeSpendColors.softBg).padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             Text(
-                text = if (data.syncError) "Dữ liệu cũ" else formatTime(data.lastSyncAtMillis),
+                text = if (data.pendingCount > 0) "Chờ đồng bộ ${data.pendingCount}" else if (data.syncError) "Dữ liệu cũ" else formatTime(data.lastSyncAtMillis),
                 style = TextStyle(
                     fontSize = 10.sp,
-                    color = if (data.syncError) ColorProvider(Color(SafeSpendColors.CAUTION)) else SafeSpendColors.textSecondary,
+                    color = if (data.syncError || data.pendingCount > 0) ColorProvider(Color(SafeSpendColors.CAUTION)) else SafeSpendColors.textSecondary,
                 ),
                 maxLines = 1,
             )

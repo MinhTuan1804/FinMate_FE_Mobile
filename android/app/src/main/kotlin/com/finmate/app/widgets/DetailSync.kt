@@ -35,6 +35,7 @@ object DetailPrefs {
     private const val KEY_FORECAST_CONFIDENCE = "w4x4_forecastConfidence"
     private const val KEY_FORECAST_TO = "w4x4_forecastTo"
     private const val KEY_RECENT_TRANSACTIONS = "w4x4_recentTransactions"
+    private const val KEY_SOURCE_ACCOUNT = "w4x4_sourceAccountId"
 
     /** 1 dòng trong "GIAO DỊCH VỪA GHI NHẬN" (xem design_reference/W_widgets/w_4x4_detail.png) —
      * quyết định 2026-11-17: đảo ngược lần nữa quyết định thu gọn trước đó (bỏ danh sách chi tiết vì
@@ -95,6 +96,8 @@ object DetailPrefs {
         val forecastConfidence: String = "",
         /** Ngày "yyyy-MM-dd" mà [forecastEndBalanceCents] tính tới; rỗng = không rõ. */
         val forecastTo: String = "",
+        val sourceAccountId: String? = null,
+        val pendingCount: Int = 0,
     ) {
         /** Báo đỏ khi tháng đã vượt mức hoặc riêng hôm nay đã chi quá mức an toàn (xem [DailySafeSpend.over]). */
         val over: Boolean get() = hasBudget && (overMonth || percentUsed >= 100f)
@@ -104,7 +107,7 @@ object DetailPrefs {
         val prefs = context.getSharedPreferences(SafeSpendPrefs.FILE, Context.MODE_PRIVATE)
         val lastSync = prefs.getLong(KEY_LAST_SYNC_AT, 0L)
         if (lastSync == 0L) return null // chưa đồng bộ lần nào
-        return Data(
+        val stored = Data(
             balanceCents = prefs.getLong(KEY_BALANCE_CENTS, 0L),
             forecastEndBalanceCents = prefs.getLong(KEY_FORECAST_END_BALANCE_CENTS, 0L),
             transactionsTodayCount = prefs.getInt(KEY_TRANSACTIONS_TODAY_COUNT, 0),
@@ -124,6 +127,20 @@ object DetailPrefs {
             forecastSeries = (prefs.getString(KEY_FORECAST_SERIES, "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
             forecastConfidence = prefs.getString(KEY_FORECAST_CONFIDENCE, "") ?: "",
             forecastTo = prefs.getString(KEY_FORECAST_TO, "") ?: "",
+            sourceAccountId = prefs.getString(KEY_SOURCE_ACCOUNT, null),
+        )
+        // Dự báo, biểu đồ và khoản sắp đến hạn do server tính: giữ nguyên tới khi đồng bộ.
+        val pending = PendingOverlay.read(context)
+        val account = stored.sourceAccountId
+        return stored.copy(
+            balanceCents = stored.balanceCents + pending.balanceFor(account),
+            spentCents = stored.spentCents + pending.spentFor(account),
+            incomeCents = stored.incomeCents + pending.incomeFor(account),
+            spentTodayCents = stored.spentTodayCents + pending.todaySpentCents,
+            percentUsed = pending.percent(stored.percentUsed, stored.safeTodayCents, stored.spentTodayCents, stored.hasBudget, stored.overMonth),
+            transactionsTodayCount = stored.transactionsTodayCount + pending.todayCount,
+            recentTransactions = pending.recentFor(account) + stored.recentTransactions,
+            pendingCount = pending.count,
         )
     }
 
@@ -182,6 +199,7 @@ object DetailPrefs {
             .putString(KEY_FORECAST_SERIES, data.forecastSeries.joinToString(","))
             .putString(KEY_FORECAST_CONFIDENCE, data.forecastConfidence)
             .putString(KEY_FORECAST_TO, data.forecastTo)
+            .putString(KEY_SOURCE_ACCOUNT, data.sourceAccountId)
             .commit()
     }
 
@@ -254,7 +272,7 @@ object DetailSync {
                         summary = summary.body as JSONObject,
                         sourceAccountId = sourceAccountId,
                         upcoming = (recurring as? FetchResult.Ok)?.body?.let { nextUpcoming(it as? JSONArray) } ?: emptyList(),
-                    ),
+                    ).copy(sourceAccountId = sourceAccountId),
                 )
                 true
             } else {

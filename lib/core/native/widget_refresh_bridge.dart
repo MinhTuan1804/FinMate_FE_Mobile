@@ -21,3 +21,14 @@ Future<void> syncAllWidgets() async {
     debugPrint('[WidgetSync] syncAllWidgets() FAILED: $e');
   }
 }
+
+/// Gửi phần tiền chờ đồng bộ cho 3 widget (chúng cộng vào số đã lưu và vẽ lại, không cần mạng).
+Future<void> setWidgetPending(String json) async {
+  try {
+    await _channel.invokeMethod<void>('setPending', json);
+  } on MissingPluginException {
+    // Không chạy trên Android.
+  } catch (e) {
+    debugPrint('[WidgetSync] setPending FAILED: $e');
+  }
+}

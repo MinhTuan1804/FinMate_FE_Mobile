@@ -1,3 +1,4 @@
+import 'package:finmate/core/database/app_database.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -55,6 +56,9 @@ class _AppConfigGateState extends ConsumerState<AppConfigGate> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
+    // Tạo database của người dùng ngay khi đăng nhập (không đợi màn nào cần): từ lúc đó mọi lệnh GET được lưu để mở lại khi mất mạng,
+    // và có mạng lại thì tự gửi giao dịch ghi lúc offline.
+    ref.watch(offlineSyncProvider);
     final config = ref.watch(appConfigProvider);
     final Widget? blocker = config.maintenance.enabled
         ? MaintenanceNotice(config: config.maintenance, onRetry: ref.read(appConfigProvider.notifier).refresh)

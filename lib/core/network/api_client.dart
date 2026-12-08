@@ -1,14 +1,36 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/network/api_response.dart';
 import 'package:finmate/core/network/auth_interceptor.dart';
 import 'package:finmate/core/network/token_storage.dart';
 
+/// Nơi giữ bản trả về của lệnh GET để mở lại khi mất mạng (database của người đang đăng nhập)
+abstract class ResponseCache {
+  Future<String?> cachedResponse(String key);
+  Future<void> saveResponse(String key, String body);
+  /// Các khoá đã lưu bắt đầu bằng [prefix], mới lưu nhất trước
+  Future<List<String>> cachedKeys(String prefix, {required int limit});
+}
+
 /// Central HTTP API Client cho ứng dụng FinMate
 class ApiClient {
   final Dio dio;
   final ITokenStorage tokenStorage;
+
+  /// Gắn khi có người đăng nhập (xem `databaseProvider`); null = không lưu, không đọc bản lưu
+  ResponseCache? responseCache;
+
+  /// Đồng hồ cho bản lưu theo ngày; test đổi được
+  DateTime Function() now = DateTime.now;
+
+  /// Gọi một lần khi một lệnh thành công ngay sau lúc mất mạng (vd. gửi hàng đợi đồng bộ)
+  void Function()? onBackOnline;
+
+  /// true từ lần gọi đầu tiên bị lỗi mạng tới lần gọi thành công kế tiếp; giao diện nghe để báo "đang ngoại tuyến"
+  final ValueNotifier<bool> offline = ValueNotifier(false);
 
   // Mặc định trỏ tới tunnel ngrok. Ghi đè khi cần:
   // --dart-define=API_BASE_URL=http://10.0.2.2:8080
@@ -43,16 +65,55 @@ class ApiClient {
     ));
   }
 
+  /// Tải lại những bản đã lưu dưới [prefix] (vd. báo cáo) sau khi dữ liệu đổi, để lần mất mạng sau không xem số cũ.
+  Future<void> refreshCached(String prefix) async {
+    final cache = responseCache;
+    if (cache == null || offline.value) return;
+    try {
+      for (final key in await cache.cachedKeys(prefix, limit: 12)) {
+        final uri = Uri.parse(key);
+        await get(uri.path, queryParameters: uri.queryParameters.isEmpty ? null : uri.queryParameters, fromJsonT: (json) => json);
+      }
+    } catch (_) {} // làm mới nền: lỗi thì giữ bản cũ
+  }
+
+  /// GET; có mạng thì lưu bản trả về, mất mạng thì trả bản lưu lần trước (nếu có) thay vì ném [NetworkException].
+  /// [cacheOffline] = false cho chỗ tự lo phần offline (vd. danh sách giao dịch đọc SQLite có cả giao dịch chưa đồng bộ).
+  /// [todayOnly] cho số chỉ đúng trong ngày (đã chi hôm nay, mức chi an toàn): bản lưu của ngày khác coi như không có.
   Future<ApiResponse<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
+    bool cacheOffline = true,
+    bool todayOnly = false,
     required T Function(dynamic json) fromJsonT,
   }) async {
+    final cache = cacheOffline ? responseCache : null;
+    var key = Uri(path: path, queryParameters: queryParameters?.map((k, v) => MapEntry(k, '$v'))).toString();
+    if (todayOnly) {
+      final day = now();
+      key = '$key@${day.year}-${day.month}-${day.day}';
+    }
     try {
       final response = await dio.get(path, queryParameters: queryParameters);
-      return _parse(response, fromJsonT);
+      final parsed = _parse(response, fromJsonT);
+      final body = response.data;
+      if (cache != null && body is Map) {
+        // Lưu chạy nền: bản dự phòng không được làm chậm hay làm hỏng lệnh đã thành công
+        unawaited(cache.saveResponse(key, jsonEncode(body)).catchError((Object _) {}));
+      }
+      return parsed;
     } on DioException catch (e) {
-      throw _handleError(e);
+      final error = _handleError(e);
+      if (error is NetworkException && cache != null) {
+        // Bản lưu hỏng hoặc database đã đóng (vừa đổi người dùng) thì vẫn báo mất mạng như chưa có bản lưu
+        try {
+          final raw = await cache.cachedResponse(key);
+          if (raw != null) {
+            return _parse(Response(requestOptions: e.requestOptions, data: jsonDecode(raw), statusCode: 200), fromJsonT, fromCache: true);
+          }
+        } catch (_) {}
+      }
+      throw error;
     }
   }
 
@@ -145,7 +206,11 @@ class ApiClient {
 
   /// Parse phản hồi chuẩn; nếu server trả về không phải JSON (HTML từ proxy/tunnel, lỗi 502...)
   /// thì ném ApiException thân thiện thay vì lỗi ép kiểu.
-  ApiResponse<T> _parse<T>(Response response, T Function(dynamic json) fromJsonT) {
+  ApiResponse<T> _parse<T>(Response response, T Function(dynamic json) fromJsonT, {bool fromCache = false}) {
+    if (!fromCache && offline.value) {
+      offline.value = false;
+      onBackOnline?.call();
+    }
     final body = response.data;
     // 204 No Content (ví dụ resend-verification) hoặc body rỗng: thành công, không có dữ liệu
     if (body == null || (body is String && body.trim().isEmpty)) return ApiResponse<T>();
@@ -188,6 +253,8 @@ class ApiClient {
     if (err.type == DioExceptionType.connectionTimeout ||
         err.type == DioExceptionType.receiveTimeout ||
         err.type == DioExceptionType.connectionError) {
+      // Hết hạn chờ phản hồi (AI, OCR chậm) là máy chủ chậm, không phải mất mạng: không bật trạng thái ngoại tuyến
+      if (err.type != DioExceptionType.receiveTimeout) offline.value = true;
       return NetworkException();
     }
 

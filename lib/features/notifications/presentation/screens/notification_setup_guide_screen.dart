@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/core/native/notification_bridge.dart';
@@ -144,9 +145,9 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, text) = switch (enabled) {
-      null => (Icons.hourglass_empty, 'Đang kiểm tra quyền đọc thông báo…'),
-      true => (Icons.check_circle_outline, 'Quyền đọc thông báo: đã bật'),
-      false => (Icons.error_outline, 'Quyền đọc thông báo: chưa bật. Làm bước 1.'),
+      null => (LucideIcons.hourglass, 'Đang kiểm tra quyền đọc thông báo…'),
+      true => (LucideIcons.circleCheck, 'Quyền đọc thông báo: đã bật'),
+      false => (LucideIcons.circleAlert, 'Quyền đọc thông báo: chưa bật. Làm bước 1.'),
     };
     return Card(
       key: const ValueKey('guide-status'),

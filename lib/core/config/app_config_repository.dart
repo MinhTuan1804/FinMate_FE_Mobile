@@ -15,8 +15,13 @@ abstract class AppConfigStore {
 }
 
 /// Một file JSON nhỏ trong thư mục hỗ trợ của app. Cấu hình không bí mật (màu, chữ, lời nhắn bảo trì) nên không cần kho mã hóa.
+/// [fileName] khác để giữ bản đệm khác cùng kiểu (vd hồ sơ người dùng cho lúc mở app khi mất mạng).
 class FileAppConfigStore implements AppConfigStore {
-  Future<File> _file() async => File(p.join((await getApplicationSupportDirectory()).path, 'app_config.json'));
+  FileAppConfigStore({this.fileName = 'app_config.json'});
+
+  final String fileName;
+
+  Future<File> _file() async => File(p.join((await getApplicationSupportDirectory()).path, fileName));
 
   @override
   Future<String?> read() async {

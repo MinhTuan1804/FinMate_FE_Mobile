@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:finmate/core/format/money.dart';
@@ -58,7 +59,7 @@ class _CashFlowCardState extends State<CashFlowCard> {
           children: [
             Row(children: [
               Expanded(child: Text('Số dư thay đổi', style: GlassTypography.bodyMd())),
-              Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18),
+              Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
             ]),
             const SizedBox(height: 8),
             Text(

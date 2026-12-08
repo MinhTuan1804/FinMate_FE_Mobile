@@ -22,6 +22,7 @@ object OverviewPrefs {
     private const val KEY_PER_DAY_CENTS = "w2_perDayCents"
     private const val KEY_SPENT_TODAY_CENTS = "w2_spentTodayCents"
     private const val KEY_OVER_MONTH = "w2_overMonth"
+    private const val KEY_SOURCE_ACCOUNT = "w2_sourceAccountId"
 
     data class Data(
         val balanceCents: Long,
@@ -34,6 +35,9 @@ object OverviewPrefs {
         val perDayCents: Long,
         val spentTodayCents: Long = 0L,
         val overMonth: Boolean = false,
+        /** Ví đang hiển thị (null = tất cả), để cộng đúng khoản chờ đồng bộ. */
+        val sourceAccountId: String? = null,
+        val pendingCount: Int = 0,
     ) {
         /** Báo đỏ khi tháng đã vượt mức hoặc riêng hôm nay đã chi quá mức an toàn (xem [DailySafeSpend.over]). */
         val over: Boolean get() = hasBudget && (overMonth || percentUsed >= 100f)
@@ -43,7 +47,7 @@ object OverviewPrefs {
         val prefs = context.getSharedPreferences(SafeSpendPrefs.FILE, Context.MODE_PRIVATE)
         val lastSync = prefs.getLong(KEY_LAST_SYNC_AT, 0L)
         if (lastSync == 0L) return null // chưa đồng bộ lần nào
-        return Data(
+        val stored = Data(
             balanceCents = prefs.getLong(KEY_BALANCE_CENTS, 0L),
             percentUsed = prefs.getFloat(KEY_PERCENT_USED, 0f),
             hasBudget = prefs.getBoolean(KEY_HAS_BUDGET, false),
@@ -54,6 +58,15 @@ object OverviewPrefs {
             perDayCents = prefs.getLong(KEY_PER_DAY_CENTS, 0L),
             spentTodayCents = prefs.getLong(KEY_SPENT_TODAY_CENTS, 0L),
             overMonth = prefs.getBoolean(KEY_OVER_MONTH, false),
+            sourceAccountId = prefs.getString(KEY_SOURCE_ACCOUNT, null),
+        )
+        val pending = PendingOverlay.read(context)
+        return stored.copy(
+            balanceCents = stored.balanceCents + pending.balanceFor(stored.sourceAccountId),
+            spentCents = stored.spentCents + pending.spentFor(null),
+            spentTodayCents = stored.spentTodayCents + pending.todaySpentCents,
+            percentUsed = pending.percent(stored.percentUsed, stored.perDayCents, stored.spentTodayCents, stored.hasBudget, stored.overMonth),
+            pendingCount = pending.count,
         )
     }
 
@@ -69,6 +82,7 @@ object OverviewPrefs {
             .putLong(KEY_PER_DAY_CENTS, data.perDayCents)
             .putLong(KEY_SPENT_TODAY_CENTS, data.spentTodayCents)
             .putBoolean(KEY_OVER_MONTH, data.overMonth)
+            .putString(KEY_SOURCE_ACCOUNT, data.sourceAccountId)
             .commit()
     }
 
@@ -194,6 +208,7 @@ object OverviewSync {
             perDayCents = daily.safeTodayCents,
             spentTodayCents = daily.spentTodayCents,
             overMonth = daily.overMonth,
+            sourceAccountId = sourceAccountId,
         )
     }
 }

@@ -75,6 +75,7 @@ class TransactionRepository {
     try {
       final response = await apiClient.get(
         _transactionsPath,
+        cacheOffline: false,
         queryParameters: {
           if (type != null) 'type': type.apiValue,
           'status': status == TransactionStatus.draft ? 'Draft' : 'Confirmed',
@@ -154,12 +155,13 @@ class TransactionRepository {
     required DateTime date,
     String? merchantName,
     String description = '',
+    String? toAccountId,
   }) async {
     final response = await apiClient.patch(
       '$_transactionsPath/$id',
       data: {
         'financialAccountId': accountId,
-        'counterAccountId': null,
+        'counterAccountId': toAccountId, // giữ ví đích của giao dịch chuyển tiền
         'categoryId': categoryId,
         'amountCents': amountCents.toInt(),
         'transactionType': type.apiValue,
@@ -170,7 +172,12 @@ class TransactionRepository {
       fromJsonT: (json) =>
           TransactionEntity.fromJson(json as Map<String, dynamic>),
     );
-    return response.data!;
+    final saved = response.data!;
+    // Sửa giao dịch đã xác nhận thì cập nhật luôn bản trên máy, để xem lúc mất mạng không ra số cũ (nháp không lưu)
+    if (saved.status != TransactionStatus.draft) {
+      await database.insertLocalTransaction(toCompanion(saved.copyWith(isSynced: true)));
+    }
+    return saved;
   }
 
   /// Tạo giao dịch (offline-first): ghi local trước rồi gửi server kèm clientRequestId.
@@ -293,6 +300,22 @@ class TransactionRepository {
   /// Xoá vĩnh viễn một giao dịch (DELETE); BE tự khôi phục số dư/ngân sách liên quan. Cần mạng:
   /// không xếp hàng đồng bộ, lỗi được ném thẳng để người dùng biết việc xoá chưa thành công.
   Future<void> deleteTransaction(String id) async {
+    // Giao dịch ghi lúc mất mạng chưa lên server (id `local-<mã chống trùng>`): huỷ ở máy và gỡ khỏi hàng đợi,
+    // nếu không hàng đợi vẫn gửi nó lên khi có mạng dù người dùng đã hoàn tác.
+    if (id.startsWith('local-')) {
+      final clientRequestId = id.substring('local-'.length);
+      await SyncService.idle(); // đang gửi dở thì chờ xong rồi mới biết còn huỷ được không
+      final removed = await database.transaction(() async {
+        final count = await database.removeSyncItemByClientRequestId(clientRequestId);
+        if (count > 0) await database.deleteTransactionByClientRequestId(clientRequestId);
+        return count;
+      });
+      // Không còn trong hàng đợi = đã lên máy chủ: không được báo "đã hoàn tác"
+      if (removed == 0) {
+        throw ApiException(message: 'Giao dịch này đã được gửi lên máy chủ. Hãy xoá trong danh sách giao dịch.');
+      }
+      return;
+    }
     await apiClient.delete('$_transactionsPath/$id');
     await database.deleteTransactionById(id);
   }

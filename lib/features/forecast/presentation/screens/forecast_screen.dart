@@ -1319,7 +1319,7 @@ class _ScenarioDialogState extends State<_ScenarioDialog> {
             TextButton.icon(
               key: const ValueKey('scenario-date'),
               onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today, size: 16),
+              icon: const Icon(LucideIcons.calendar, size: 16),
               label: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

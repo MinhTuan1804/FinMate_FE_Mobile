@@ -174,6 +174,7 @@ void main() {
       final v2 = AppDatabase.forUser('user-a', directory: dir);
       await insertRow(v2, 'tx-1');
       await v2.customStatement('DROP TABLE user_category_memory');
+      await v2.customStatement('ALTER TABLE local_transactions DROP COLUMN category_name'); // cột của v4
       await v2.customStatement('PRAGMA user_version = 1');
       await v2.close();
       expect(file.existsSync(), isTrue);

@@ -96,6 +96,7 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
         date: widget.draft.date,
         merchantName: merchant.isEmpty ? null : merchant,
         description: _note.text.trim(),
+        toAccountId: widget.draft.toAccountId,
       );
       saved = true;
       // Giao dịch đã xác nhận trước đó chỉ cần PATCH lại các trường, không gọi confirm nữa

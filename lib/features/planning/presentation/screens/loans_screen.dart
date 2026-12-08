@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/core/network/offline_route_guard.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/app_colors.dart';
@@ -50,6 +51,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
 
   Future<void> _addLoan() async {
     final type = _selectedTab == 0 ? LoanType.borrow : LoanType.lend;
+    if (blockIfOffline(context, ref)) return; // lưu khoản vay cần máy chủ: báo trước, không để nhập xong mới lỗi
     final input = await showDialog<_LoanInput>(context: context, builder: (_) => _LoanFormDialog(type: type));
     if (input == null) return;
     await _run(
@@ -67,6 +69,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
   }
 
   Future<void> _editLoan(LoanItem loan) async {
+    if (blockIfOffline(context, ref)) return; // lưu khoản vay cần máy chủ: báo trước, không để nhập xong mới lỗi
     final input = await showDialog<_LoanInput>(context: context, builder: (_) => _LoanFormDialog(type: loan.type, loan: loan));
     if (input == null) return;
     await _run(

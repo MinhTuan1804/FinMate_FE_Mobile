@@ -25,6 +25,12 @@ final spendableProvider = FutureProvider.autoDispose<SpendableEntity>(
 
 /// Các cách quản lý tôi đang dùng; chọn/chỉnh tham số/kết thúc đều cập nhật lại list.
 class MyMethodsController extends StateNotifier<AsyncValue<List<UserMethodEntity>>> {
+  /// Màn đã đóng (provider autoDispose) trong lúc chờ máy chủ: bỏ kết quả thay vì ném lỗi gán state sau dispose
+  @override
+  set state(AsyncValue<List<UserMethodEntity>> value) {
+    if (mounted) super.state = value;
+  }
+
   final FinanceMethodsRepository repository;
 
   MyMethodsController(this.repository) : super(const AsyncValue.loading()) {
@@ -61,6 +67,12 @@ final myMethodsControllerProvider = StateNotifierProvider.autoDispose<MyMethodsC
 
 /// Gợi ý phương pháp mới nhất (null = chưa có lần nào, vd chưa làm khảo sát xong).
 class RecommendationController extends StateNotifier<AsyncValue<RecommendationEntity?>> {
+  /// Màn đã đóng (provider autoDispose) trong lúc chờ máy chủ: bỏ kết quả thay vì ném lỗi gán state sau dispose
+  @override
+  set state(AsyncValue<RecommendationEntity?> value) {
+    if (mounted) super.state = value;
+  }
+
   final FinanceMethodsRepository repository;
 
   RecommendationController(this.repository) : super(const AsyncValue.data(null)) {
@@ -114,6 +126,12 @@ final recommendationControllerProvider = StateNotifierProvider.autoDispose<Recom
 
 /// Ngưỡng cảnh báo của tôi và nguồn của nó.
 class AlertThresholdsController extends StateNotifier<AsyncValue<AlertThresholdSettingsEntity>> {
+  /// Màn đã đóng (provider autoDispose) trong lúc chờ máy chủ: bỏ kết quả thay vì ném lỗi gán state sau dispose
+  @override
+  set state(AsyncValue<AlertThresholdSettingsEntity> value) {
+    if (mounted) super.state = value;
+  }
+
   final FinanceMethodsRepository repository;
 
   AlertThresholdsController(this.repository) : super(const AsyncValue.loading()) {

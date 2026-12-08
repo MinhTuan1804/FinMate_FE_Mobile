@@ -51,7 +51,13 @@ class SavingsGoalEntity {
 
   bool get isCompleted => status == 'completed' || (targetAmountCents > BigInt.zero && currentAmountCents >= targetAmountCents);
 
-  bool isOverdue({DateTime? asOf}) => !isCompleted && targetDate != null && targetDate!.isBefore(asOf ?? DateTime.now());
+  /// Trễ hạn từ ngày sau hạn chót (giờ máy): suốt ngày đến hạn vẫn còn hạn
+  bool isOverdue({DateTime? asOf}) {
+    final target = targetDate?.toLocal();
+    if (isCompleted || target == null) return false;
+    final dayAfter = DateTime(target.year, target.month, target.day + 1);
+    return !(asOf ?? DateTime.now()).isBefore(dayAfter);
+  }
 
   /// Số tiền cần nạp mỗi tháng để kịp hạn chót (làm tròn lên, tối thiểu 1 tháng);
   /// null nếu không có hạn chót, đã hoàn thành hoặc đã trễ hạn.

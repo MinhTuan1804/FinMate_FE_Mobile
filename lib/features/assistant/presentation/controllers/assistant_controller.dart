@@ -561,6 +561,7 @@ Future<void> _patchTransaction(TransactionRepository repository, TransactionEnti
       date: t.date,
       merchantName: t.merchantName,
       description: t.description,
+      toAccountId: t.toAccountId,
     );
 
 DateTime _endOfDay(DateTime day) => DateTime(day.year, day.month, day.day, 23, 59, 59);
@@ -1111,7 +1112,7 @@ class AssistantController extends StateNotifier<AssistantState> {
   }
 
   static const _heldNotice =
-      'Đang không có mạng. Mình giữ câu này trên máy và sẽ phân tích khi có mạng lại.';
+      'Đang không có mạng. Mình giữ câu này trên máy. Khi có mạng, mở trợ lý là mình phân tích.';
 
   /// Phân tích lại các câu đã giữ lại vì mất mạng, theo thứ tự, bằng đúng mã chống trùng cũ. Dừng ngay khi vẫn mất mạng (câu sau không
   /// được vượt mặt câu trước). Chạy tự động theo chu kỳ, khi mở app, và sau mỗi lần gửi thành công.
@@ -1130,6 +1131,7 @@ class AssistantController extends StateNotifier<AssistantState> {
             UserText(_nextId++, item.content),
           ); // câu giữ từ lần chạy trước: hiện lại câu gốc trước kết quả
         }
+        final failedVoicesBefore = _failedVoices.length;
         final reached = item.kind == PendingKind.text
             ? await _deliver(
                 item.content,
@@ -1139,7 +1141,8 @@ class AssistantController extends StateNotifier<AssistantState> {
               )
             : await _deliverVoice(item.content, item.id, fromQueue: true);
         if (!reached) return;
-        await store.remove(item.id);
+        // Gửi lại ghi âm mà máy chủ báo lỗi: nút Thử lại trên lỗi đó cần tệp, không xoá
+        await store.remove(item.id, keepFile: _failedVoices.length > failedVoicesBefore);
       }
     } finally {
       _retrying = false;

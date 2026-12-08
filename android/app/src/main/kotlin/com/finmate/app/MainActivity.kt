@@ -9,6 +9,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.finmate.app.widgets.PendingOverlay
 import com.finmate.app.widgets.redrawAll
 import androidx.lifecycle.lifecycleScope
 import com.finmate.app.bubble.AssistantBubbleChannel
@@ -155,6 +156,19 @@ class MainActivity : FlutterActivity() {
                         Log.d(TAG_WIDGET_SYNC, "4x4 refresh ok=$ok, updateAll done")
                     } catch (e: Exception) {
                         Log.e(TAG_WIDGET_SYNC, "4x4 sync failed", e)
+                    }
+                }
+                result.success(null)
+            } else if (call.method == "setPending") {
+                // Khoản ghi lúc mất mạng chưa lên server: lưu rồi vẽ lại ngay, không gọi mạng
+                PendingOverlay.save(this, call.arguments as String)
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        SafeSpendWidget().redrawAll(this@MainActivity)
+                        OverviewWidget().redrawAll(this@MainActivity)
+                        DetailWidget().redrawAll(this@MainActivity)
+                    } catch (e: Exception) {
+                        Log.e(TAG_WIDGET_SYNC, "pending redraw failed", e)
                     }
                 }
                 result.success(null)

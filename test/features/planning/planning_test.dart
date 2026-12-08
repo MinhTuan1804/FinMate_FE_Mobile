@@ -181,6 +181,10 @@ void main() {
       expect(late.isOverdue(asOf: asOf), isTrue);
       expect(late.statusLabel(asOf: asOf), 'Trễ hạn');
       expect(late.requiredPerMonth(asOf: asOf), isNull);
+      // Đúng ngày đến hạn (kể cả cuối ngày) chưa trễ; sang ngày hôm sau mới trễ
+      final dueToday = _goal(deadline: DateTime(2026, 8, 1));
+      expect(dueToday.isOverdue(asOf: DateTime(2026, 8, 1, 23, 59)), isFalse);
+      expect(dueToday.isOverdue(asOf: DateTime(2026, 8, 2)), isTrue);
     });
   });
 }

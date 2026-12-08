@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finmate/core/database/app_database.dart';
 import 'package:finmate/core/database/sync_service.dart';
+import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/features/transactions/data/transaction_repository.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import '../../fixtures/fixture.dart';
@@ -90,4 +91,58 @@ void main() {
     expect(rows.single.clientRequestId, 'r1');
     expect(rows.single.syncStatus, 'failed');
   });
+
+  test('hoàn tác giao dịch chưa gửi (id local-): xoá ở máy và gỡ khỏi hàng đợi, không gọi server', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final adapter = RouteAdapter((o) => throw StateError('không được gọi server'));
+    final repo = TransactionRepository(apiClient: testApiClient(adapter), database: db);
+    final saved = await repo.createTransactionsLocally([item('u1', 50000), item('u2', 10000)]);
+
+    await repo.deleteTransaction(saved.first.id);
+
+    expect((await db.getAllTransactions()).map((r) => r.clientRequestId), ['u2']);
+    expect((await db.getPendingSyncItems()).map((q) => q.clientRequestId), ['u2']);
+  });
+
+  test('đồng bộ: phản hồi server đọc không được thì dòng tạm vẫn còn, không biến mất', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TransactionRepository(apiClient: testApiClient(RouteAdapter((o) => throw StateError('x'))), database: db);
+    await repo.createTransactionsLocally([item('s1', 50000)]);
+    // 201 nhưng thân thiếu trường bắt buộc: TransactionEntity.fromJson ném lỗi
+    final adapter = RouteAdapter((o) => respondJson({'success': true, 'data': {'id': 'srv-1'}}));
+
+    await SyncService(db: db, apiClient: testApiClient(adapter)).processQueue();
+
+    expect((await db.getAllTransactions()).single.clientRequestId, 's1');
+  });
+
+  test('hoàn tác sau khi giao dịch đã được gửi: báo lỗi, không báo hoàn tác giả', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TransactionRepository(apiClient: testApiClient(RouteAdapter((o) => throw StateError('x'))), database: db);
+    final saved = await repo.createTransactionsLocally([item('d1', 50000)]);
+    final queued = (await db.getPendingSyncItems()).single;
+    await db.removeSyncItem(queued.id); // đã gửi xong
+
+    await expectLater(repo.deleteTransaction(saved.single.id), throwsA(isA<ApiException>()));
+  });
+
+  test('giao dịch bị máy chủ từ chối (403 có mã) không chặn các giao dịch sau; 404 không mã là lỗi tạm', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TransactionRepository(apiClient: testApiClient(RouteAdapter((o) => throw StateError('x'))), database: db);
+    await repo.createTransactionsLocally([item('a', 1000), item('b', 2000)]);
+    Future<List<int>> retries() async => [for (final q in await db.getPendingSyncItems()) q.retryCount];
+
+    // đường hầm tắt: 404 không kèm mã lỗi
+    await SyncService(db: db, apiClient: testApiClient(RouteAdapter((o) => respondJson({'x': 1}, status: 404)))).processQueue();
+    expect(await retries(), [0, 0]);
+
+    final rejected = RouteAdapter((o) => respondJson({'success': false, 'data': null, 'error': {'code': 'FORBIDDEN', 'message': 'x'}}, status: 403));
+    await SyncService(db: db, apiClient: testApiClient(rejected)).processQueue();
+    expect(await retries(), [1, 1]); // cả hai đều được thử, mục đầu không chặn mục sau
+  });
 }
+

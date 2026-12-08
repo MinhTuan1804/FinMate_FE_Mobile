@@ -37,6 +37,8 @@ object SafeSpendPrefs {
         val monthOverCents: Long = 0L,
         /** `safeTodayBasis` của server: vì sao chưa có số (`incomplete`, `shortfall`, `no_income`). */
         val basis: String = "",
+        /** Số giao dịch ghi lúc mất mạng đã cộng tạm vào các số trên. */
+        val pendingCount: Int = 0,
     ) {
         /** Báo đỏ khi tháng đã vượt mức hoặc riêng hôm nay đã chi quá mức an toàn (xem [DailySafeSpend.over]). */
         val over: Boolean get() = hasBudget && (overMonth || percentUsed >= 100f)
@@ -46,7 +48,7 @@ object SafeSpendPrefs {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val lastSync = prefs.getLong(KEY_LAST_SYNC_AT, 0L)
         if (lastSync == 0L) return null // chưa đồng bộ lần nào
-        return Data(
+        val stored = Data(
             perDayCents = prefs.getLong(KEY_PER_DAY_CENTS, 0L),
             spentCents = prefs.getLong(KEY_SPENT_CENTS, 0L),
             percentUsed = prefs.getFloat(KEY_PERCENT_USED, 0f),
@@ -57,6 +59,13 @@ object SafeSpendPrefs {
             overMonth = prefs.getBoolean(KEY_OVER_MONTH, false),
             monthOverCents = prefs.getLong(KEY_MONTH_OVER_CENTS, 0L),
             basis = prefs.getString(KEY_BASIS, "") ?: "",
+        )
+        val pending = PendingOverlay.read(context)
+        return stored.copy(
+            spentCents = stored.spentCents + pending.spentFor(null),
+            spentTodayCents = stored.spentTodayCents + pending.todaySpentCents,
+            percentUsed = pending.percent(stored.percentUsed, stored.perDayCents, stored.spentTodayCents, stored.hasBudget, stored.overMonth),
+            pendingCount = pending.count,
         )
     }
 

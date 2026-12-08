@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -276,7 +277,7 @@ class _GoalsBlock extends StatelessWidget {
                     Expanded(child: Text(g.name, style: GlassTypography.bodyMd())),
                     Text('${formatVnd(BigInt.from(g.requiredPerMonthVnd))}/tháng', style: GlassTypography.bodyMd(color: GlassColors.textSecondary)),
                     const SizedBox(width: 4),
-                    Icon(Icons.chevron_right, size: 18, color: GlassColors.textMuted),
+                    Icon(LucideIcons.chevronRight, size: 18, color: GlassColors.textMuted),
                   ],
                 ),
               ),

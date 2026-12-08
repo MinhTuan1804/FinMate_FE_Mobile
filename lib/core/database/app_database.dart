@@ -1,9 +1,17 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/core/database/sync_service.dart';
+import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/database/pending_totals.dart';
+import 'package:finmate/core/native/widget_refresh_bridge.dart';
+import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
+import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:finmate/core/database/tables/transactions_table.dart';
 import 'package:finmate/core/database/tables/pending_messages_table.dart';
 import 'package:finmate/core/database/tables/sync_queue_table.dart';
@@ -14,22 +22,112 @@ part 'app_database.g.dart';
 
 /// Database của NGƯỜI DÙNG ĐANG ĐĂNG NHẬP (mỗi người một tệp). Đăng xuất không xóa gì: dữ liệu chưa đồng bộ nằm ở đây và phải sống sót.
 /// Chưa đăng nhập thì chỉ là một database rỗng trong bộ nhớ.
-final databaseProvider = Provider<AppDatabase>((ref) {
+final Provider<AppDatabase> databaseProvider = Provider<AppDatabase>((ref) {
   final userId = ref.watch(currentUserIdProvider);
   final db = userId == null ? AppDatabase.forTesting(NativeDatabase.memory()) : AppDatabase.forUser(userId);
-  ref.onDispose(db.close);
+  // Chỉ người đã đăng nhập mới có bản lưu để mở khi mất mạng (đồng bộ khi có mạng lại: xem [offlineSyncProvider]).
+  final api = ref.read(apiClientProvider);
+  if (userId != null) {
+    api.responseCache = db;
+  }
+  ref.onDispose(() {
+    if (identical(api.responseCache, db)) {
+      api.responseCache = null;
+    }
+    db.close();
+  });
   return db;
 });
 
+/// Chu kỳ dò mạng và gửi những gì còn chờ; tách ra để test chỉnh được
+final offlineSyncIntervalProvider = Provider<Duration>((ref) => const Duration(seconds: 5));
+
+/// Có mạng lại thì gửi hàng đợi của người đang đăng nhập rồi làm mới số liệu như sau mọi lần ghi giao dịch.
+/// Provider riêng mà không provider nào phụ thuộc, để được invalidate các màn (chúng đều phụ thuộc [databaseProvider]).
+final Provider<void> offlineSyncProvider = Provider<void>((ref) {
+  final db = ref.watch(databaseProvider);
+  final api = ref.read(apiClientProvider);
+  if (ref.watch(currentUserIdProvider) == null) return;
+  // Widget nhận đúng phần cộng thêm mà trang chủ đang dùng
+  ref.listen(pendingTotalsProvider, (_, next) {
+    final totals = next.valueOrNull;
+    if (totals != null) setWidgetPending(totals.toWidgetJson()).ignore();
+  }, fireImmediately: true);
+  Future<void> send() async {
+    try {
+      final synced = await SyncService(db: db, apiClient: api).processQueue();
+      // Kể cả khi không gửi được gì: khoản bị server từ chối đủ số lần phải thôi được cộng tạm
+      ref.invalidate(pendingTotalsProvider);
+      if (synced == 0) return;
+      ref.invalidate(transactionControllerProvider);
+      await refreshDerivedData(ref);
+    } catch (e) {
+      debugPrint('[OfflineSync] $e'); // đồng bộ nền: lỗi để lần có mạng sau thử lại
+    }
+  }
+
+  // Còn chờ gửi = chưa bị server từ chối đủ số lần (khoản đã "failed" không gửi và không cộng tạm nữa)
+  Future<int> waiting() async => (await db.getPendingSyncItems()).where((i) => i.retryCount < SyncService.maxRetries).length;
+
+  var lastWaiting = -1;
+  Future<int> refreshPending() async {
+    final count = await waiting();
+    if (lastWaiting >= 0 && count != lastWaiting) ref.invalidate(pendingTotalsProvider);
+    return lastWaiting = count;
+  }
+
+  // Câu chat/giọng nói chờ gửi KHÔNG gửi ngầm ở đây: kết quả (bản nháp cần xác nhận) chỉ nằm trong màn trợ lý,
+  // gửi khi chưa mở màn đó thì tắt app là mất. Trợ lý tự gửi khi được mở.
+  final backoff = RetryBackoff();
+  Future<void> sendWaiting() async {
+    final before = await refreshPending(); // hàng đợi có thể đổi từ chỗ không gọi refreshDerivedData
+    if (before == 0) return backoff.reset();
+    if (!backoff.ready()) return;
+    await send();
+    backoff.result(progressed: await waiting() < before);
+  }
+
+  Future<void> onBackOnline() {
+    backoff.reset(); // vừa có mạng lại: gửi ngay
+    return send();
+  }
+
+  // Không đợi lượt hỏi cấu hình 60 giây: đang mất mạng thì dò mỗi vài giây; còn việc chờ gửi (kể cả từ lần mở app trước) thì gửi.
+  var busy = false;
+  Future<void> tick() async {
+    if (busy) return;
+    busy = true;
+    try {
+      if (api.offline.value) {
+        await refreshPending();
+        await api.get('/api/v1/app-config', cacheOffline: false, fromJsonT: (json) => json); // thành công thì onBackOnline chạy
+      } else {
+        await sendWaiting();
+      }
+    } catch (_) {
+      // chưa có mạng: chu kỳ sau thử lại
+    } finally {
+      busy = false;
+    }
+  }
+
+  final timer = Timer.periodic(ref.watch(offlineSyncIntervalProvider), (_) => tick());
+  api.onBackOnline = onBackOnline;
+  ref.onDispose(() {
+    timer.cancel();
+    if (api.onBackOnline == onBackOnline) api.onBackOnline = null;
+  });
+});
+
 @DriftDatabase(tables: [LocalTransactions, SyncQueue, UserCategoryMemory, PendingMessages])
-class AppDatabase extends _$AppDatabase {
+class AppDatabase extends _$AppDatabase implements ResponseCache {
   /// Tệp riêng của một người dùng. Tệp dùng chung của bản cũ (`finmate_local.sqlite`) được gán cho người đăng nhập đầu tiên sau khi nâng cấp.
   AppDatabase.forUser(String userId, {Directory? directory}) : super(_openUserConnection(userId, directory));
 
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,7 +135,12 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(userCategoryMemory);
           if (from < 3) await m.createTable(pendingMessages);
+          if (from < 4) await m.addColumn(localTransactions, localTransactions.categoryName);
         },
+        // Bản đệm phản hồi GET: bảng thô (không qua drift codegen), tạo nếu chưa có ở mọi lần mở
+        beforeOpen: (_) => customStatement(
+          'CREATE TABLE IF NOT EXISTS cached_responses (key TEXT NOT NULL PRIMARY KEY, body TEXT NOT NULL)',
+        ),
       );
 
   /// Xóa tệp database của một người dùng (khi người dùng xóa tài khoản)
@@ -48,6 +151,25 @@ class AppDatabase extends _$AppDatabase {
       if (await file.exists()) await file.delete();
     }
   }
+
+  @override
+  Future<String?> cachedResponse(String key) async {
+    final row = await customSelect('SELECT body FROM cached_responses WHERE key = ?', variables: [Variable.withString(key)]).getSingleOrNull();
+    return row?.read<String>('body');
+  }
+
+  @override
+  Future<List<String>> cachedKeys(String prefix, {required int limit}) async {
+    final rows = await customSelect(
+      'SELECT key FROM cached_responses WHERE key LIKE ? ORDER BY rowid DESC LIMIT ?',
+      variables: [Variable.withString('$prefix%'), Variable.withInt(limit)],
+    ).get();
+    return [for (final r in rows) r.read<String>('key')];
+  }
+
+  @override
+  Future<void> saveResponse(String key, String body) =>
+      customStatement('INSERT OR REPLACE INTO cached_responses (key, body) VALUES (?, ?)', [key, body]);
 
   // Hàng chờ câu chat/giọng nói chưa phân tích được vì mất mạng
   Future<void> insertPending(PendingMessagesCompanion entry) => into(pendingMessages).insert(entry, mode: InsertMode.insertOrIgnore);
@@ -115,6 +237,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> pendingSyncCount() async => (await select(syncQueue).get()).length;
 
+
   /// Giao dịch ở máy mà server đã từ chối nhiều lần (xem [markSyncFailed]); chúng được giữ lại chứ không xóa
   Future<int> failedSyncCount() async => (await (select(localTransactions)..where((t) => t.syncStatus.equals('failed'))).get()).length;
 
@@ -124,7 +247,12 @@ class AppDatabase extends _$AppDatabase {
     await delete(syncQueue).go();
     await delete(userCategoryMemory).go();
     await delete(pendingMessages).go();
+    await customStatement('DELETE FROM cached_responses');
   }
+
+  /// Bỏ một giao dịch còn chờ gửi khỏi hàng đợi (người dùng huỷ trước khi nó lên server)
+  Future<int> removeSyncItemByClientRequestId(String clientRequestId) =>
+      (delete(syncQueue)..where((t) => t.clientRequestId.equals(clientRequestId))).go();
 
   Future<int> removeSyncItem(int id) =>
       (delete(syncQueue)..where((t) => t.id.equals(id))).go();

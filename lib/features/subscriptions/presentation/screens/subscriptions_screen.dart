@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -198,7 +199,7 @@ class _WebSessionButton extends ConsumerWidget {
       },
       builder: (_, onTap, running) => OutlinedButton.icon(
         key: const ValueKey('create-web-session'),
-        icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(Icons.open_in_browser),
+        icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(LucideIcons.externalLink),
         label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Tạo liên kết mua/gia hạn gói', maxLines: 1)),
         onPressed: onTap,
       ),

@@ -14,6 +14,12 @@ class NotificationsInboxController extends StateNotifier<AsyncValue<Notification
 
   NotificationInboxTab get currentTab => _currentTab;
 
+  /// Màn đã đóng (autoDispose) trong lúc chờ máy chủ: bỏ kết quả thay vì ném lỗi gán state sau dispose
+  @override
+  set state(AsyncValue<NotificationInboxPage> value) {
+    if (mounted) super.state = value;
+  }
+
   Future<void> load({NotificationInboxTab? tab}) async {
     _currentTab = tab ?? _currentTab;
     state = const AsyncValue.loading();
@@ -39,7 +45,9 @@ class NotificationsInboxController extends StateNotifier<AsyncValue<Notification
       await repository.markRead(id);
       return;
     }
+    final tab = _currentTab;
     final updated = await repository.markRead(id);
+    if (!mounted || tab != _currentTab) return;
     state = AsyncValue.data(
       NotificationInboxPage(
         items: [for (final n in page!.items) n.id == id ? updated : n],
@@ -61,7 +69,8 @@ class NotificationsInboxController extends StateNotifier<AsyncValue<Notification
 
   Future<void> delete(String id) async {
     await repository.delete(id);
-    final page = state.value;
+    if (!mounted) return;
+    final page = state.value; // đọc sau khi chờ nên là trang đang hiện
     if (page == null) return;
     final removed = _find(page.items, id);
     state = AsyncValue.data(

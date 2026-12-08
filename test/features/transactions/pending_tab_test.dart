@@ -72,6 +72,7 @@ class _FakeTx extends StateNotifier<AsyncValue<List<TransactionEntity>>> impleme
     required DateTime date,
     String? merchantName,
     String description = '',
+    String? toAccountId,
   }) async {
     calls.add('save:$id');
     await saveGate?.future;

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/shared/widgets/permission_prompt.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
@@ -451,27 +452,31 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             ),
                           ],
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: AppColors.safeFg,
-                                shape: BoxShape.circle,
+                        // Trạng thái thật của kết nối: mất mạng thì câu chat được giữ ở máy và tự gửi khi có mạng lại
+                        ValueListenableBuilder<bool>(
+                          valueListenable: ref.watch(apiClientProvider).offline,
+                          builder: (context, offline, _) => Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: offline ? AppColors.warningFg : AppColors.safeFg,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Đang trực tuyến • Trợ lý tài chính',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: secondary,
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  offline ? 'Ngoại tuyến • Câu chat được giữ trên máy' : 'Đang trực tuyến • Trợ lý tài chính',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: secondary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -493,7 +498,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
-  /// Avatar trợ lý: viền chuyển màu xanh-hồng, lõi trắng, chấm trực tuyến
+  /// Avatar trợ lý: viền chuyển màu xanh-hồng, lõi trắng, chấm trạng thái kết nối (xanh: trực tuyến, vàng: ngoại tuyến)
   Widget _buildAvatar(BuildContext context) {
     return SizedBox(
       width: 44,
@@ -532,13 +537,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           Positioned(
             right: -2,
             bottom: -2,
-            child: Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: AppColors.safeFg,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface(context), width: 2),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: ref.watch(apiClientProvider).offline,
+              builder: (context, offline, _) => Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: offline ? AppColors.warningFg : AppColors.safeFg,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface(context), width: 2),
+                ),
               ),
             ),
           ),

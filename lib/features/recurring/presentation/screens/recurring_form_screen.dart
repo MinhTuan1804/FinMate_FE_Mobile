@@ -63,10 +63,13 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final earliest = DateTime(now.year - 1);
+    final initial = _nextDueDate ?? now;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _nextDueDate ?? now,
-      firstDate: DateTime(now.year - 1),
+      initialDate: initial,
+      // Khoản cũ có hạn trước mốc này: lùi mốc theo, nếu không showDatePicker báo lỗi initialDate < firstDate
+      firstDate: initial.isBefore(earliest) ? initial : earliest,
       lastDate: DateTime(now.year + 5),
     );
     if (picked != null) setState(() => _nextDueDate = picked);
@@ -79,6 +82,16 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     if (name.isEmpty) return setState(() => _error = 'Vui lòng nhập tên');
     if (amount == null) return setState(() => _error = 'Vui lòng nhập số tiền hợp lệ');
     if (due == null) return setState(() => _error = 'Vui lòng chọn ngày đến hạn tiếp theo');
+    final total = int.tryParse(_total.text.trim());
+    final prepaid = int.tryParse(_prepaid.text.trim());
+    if (widget.item == null) {
+      if (_total.text.trim().isNotEmpty && (total == null || total <= 0)) {
+        return setState(() => _error = 'Tổng số kỳ phải là số lớn hơn 0');
+      }
+      if (_prepaid.text.trim().isNotEmpty && (prepaid == null || prepaid < 0 || (total != null && prepaid > total))) {
+        return setState(() => _error = 'Số kỳ đã trả phải từ 0 đến tổng số kỳ');
+      }
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -99,8 +112,8 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           nextDueDate: due,
           categoryId: _categoryId,
           financialAccountId: _accountId,
-          totalOccurrences: int.tryParse(_total.text.trim()),
-          prepaidOccurrences: int.tryParse(_prepaid.text.trim()),
+          totalOccurrences: total,
+          prepaidOccurrences: prepaid,
         );
       } else {
         await controller.update(

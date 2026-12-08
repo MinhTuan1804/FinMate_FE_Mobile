@@ -16,6 +16,7 @@ LocalTransactionsCompanion toCompanion(
       tx.status == TransactionStatus.draft ? 'Draft' : 'Confirmed',
     ),
     categoryId: drift.Value(tx.categoryId),
+    categoryName: drift.Value(tx.categoryName),
     financialAccountId: drift.Value(tx.accountId),
     counterAccountId: drift.Value(tx.toAccountId),
     merchantName: drift.Value(tx.merchantName),
@@ -25,13 +26,14 @@ LocalTransactionsCompanion toCompanion(
   );
 }
 
-/// Dòng SQLite -> entity (tên danh mục không được lưu cục bộ)
+/// Dòng SQLite -> entity
 TransactionEntity fromRow(LocalTransaction row) {
   return TransactionEntity(
     id: row.id,
     amountCents: row.amountCents,
     type: TransactionType.fromApi(row.transactionType),
     categoryId: row.categoryId,
+    categoryName: row.categoryName,
     merchantName: row.merchantName,
     description: row.description ?? '',
     date: row.transactedAt,

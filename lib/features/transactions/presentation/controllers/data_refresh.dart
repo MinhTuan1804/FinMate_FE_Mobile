@@ -1,4 +1,7 @@
+import 'package:finmate/core/database/pending_totals.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
@@ -11,6 +14,9 @@ import 'package:finmate/features/planning/presentation/controllers/planning_cont
 /// giao dịch gọi `refreshDerivedData` mới được coi là xong, để tránh race lúc người dùng thoát app
 /// ngay sau khi lưu (widget có thể chưa kịp nhận dữ liệu mới, phải mở lại app 1 lần nữa mới đúng).
 Future<void> refreshDerivedData(Ref ref) async {
+  ref.invalidate(pendingTotalsProvider); // phần chờ gửi vừa đổi (ghi mới hoặc vừa đồng bộ): trang chủ và widget cộng lại
+  // Báo cáo của màn đang không mở cũng phải mới trong bản lưu (chạy nền)
+  unawaited(ref.read(apiClientProvider).refreshCached('/api/v1/reports/'));
   await ref.read(accountsControllerProvider.notifier).load();
   await ref.read(planningControllerProvider.notifier).loadPlanningData(silent: true);
   ref.invalidate(monthlySummaryProvider);

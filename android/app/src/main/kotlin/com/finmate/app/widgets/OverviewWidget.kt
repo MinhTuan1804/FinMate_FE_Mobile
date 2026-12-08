@@ -166,9 +166,9 @@ private fun OverviewContent(data: OverviewPrefs.Data) {
             style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = SafeSpendColors.textPrimary),
             maxLines = 1,
         )
-        if (data.syncError) {
+        if (data.pendingCount > 0 || data.syncError) {
             Text(
-                text = "Dữ liệu cũ — mất kết nối lần đồng bộ gần nhất",
+                text = if (data.pendingCount > 0) "Tạm tính · ${data.pendingCount} khoản chờ đồng bộ" else "Dữ liệu cũ — mất kết nối lần đồng bộ gần nhất",
                 style = TextStyle(fontSize = 9.sp, color = ColorProvider(Color(SafeSpendColors.CAUTION))),
                 maxLines = 1,
             )

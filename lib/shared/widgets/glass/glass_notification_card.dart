@@ -103,7 +103,7 @@ class GlassNotificationCard extends StatelessWidget {
                         if (onDismiss != null)
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            icon: Icon(Icons.close, size: 18, color: GlassColors.textMuted),
+                            icon: Icon(LucideIcons.x, size: 18, color: GlassColors.textMuted),
                             onPressed: onDismiss,
                           ),
                       ],

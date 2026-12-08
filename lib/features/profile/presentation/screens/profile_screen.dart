@@ -338,7 +338,7 @@ class ProfileScreen extends ConsumerWidget {
               title: 'Ứng dụng & tài khoản',
               rows: [
                 _Row(key: ValueKey('open-devices'), icon: LucideIcons.smartphone, label: 'Phiên đăng nhập', route: '/devices'),
-                _Row(key: ValueKey('open-widget-settings'), icon: Icons.widgets_outlined, label: 'Widget trên màn hình chính', route: '/widget-settings'),
+                _Row(key: ValueKey('open-widget-settings'), icon: LucideIcons.layoutGrid, label: 'Widget trên màn hình chính', route: '/widget-settings'),
                 _Row(key: ValueKey('open-survey'), icon: LucideIcons.clipboardList, label: 'Khảo sát đầu vào', route: '/survey'),
                 _Row(key: ValueKey('open-appearance'), icon: LucideIcons.eye, label: 'Giao diện và hiển thị', route: '/profile/appearance'),
                 _Row(key: ValueKey('open-change-password'), icon: LucideIcons.lock, label: 'Đổi mật khẩu', route: '/profile/change-password'),

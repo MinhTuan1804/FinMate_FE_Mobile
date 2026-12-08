@@ -307,6 +307,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         child: Column(
           children: [
             const FailedSyncBanner(),
+            const PendingSyncNotice(),
+            if (drafts) const DraftsOfflineNotice(),
             // Filter Chips (lọc phía server)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

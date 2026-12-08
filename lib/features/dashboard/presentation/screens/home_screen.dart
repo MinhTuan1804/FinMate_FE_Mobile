@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:finmate/core/database/pending_totals.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
@@ -181,10 +182,13 @@ class HomeScreen extends ConsumerWidget {
     final selectedAccount = accounts.valueOrNull
         ?.where((a) => a.id == selectedAccountId)
         .firstOrNull;
+    // Giao dịch chờ đồng bộ chưa có trong số của server: cộng tạm
+    final pending = ref.watch(pendingTotalsProvider).valueOrNull;
     final balanceText = accounts.when(
       data: (list) => formatVnd(
-        selectedAccount?.balanceCents ??
-            list.fold(BigInt.zero, (sum, a) => sum + a.balanceCents),
+        (selectedAccount?.balanceCents ??
+                list.fold<BigInt>(BigInt.zero, (sum, a) => sum + a.balanceCents)) +
+            (pending?.balanceFor(selectedAccount?.id) ?? BigInt.zero),
       ),
       loading: () => '...',
       error: (_, __) => '—',
@@ -193,10 +197,10 @@ class HomeScreen extends ConsumerWidget {
     final hasError = accounts.hasError || summary.hasError;
     final income = summary.valueOrNull == null
         ? '—'
-        : '+${formatVnd(summary.value!.totalIncomeCents)}';
+        : '+${formatVnd(summary.value!.totalIncomeCents + (pending?.incomeFor(selectedAccountId) ?? BigInt.zero))}';
     final expense = summary.valueOrNull == null
         ? '—'
-        : '-${formatVnd(summary.value!.totalSpentCents)}';
+        : '-${formatVnd(summary.value!.totalSpentCents + (pending?.spentFor(selectedAccountId) ?? BigInt.zero))}';
 
     void openNetWorth() => context.push('/net-worth');
 
@@ -215,6 +219,13 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(balanceText, style: GlassTypography.displayHero()),
+          if ((pending?.count ?? 0) > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Tạm tính · gồm ${pending!.count} giao dịch chờ đồng bộ',
+              style: GlassTypography.bodySm(color: GlassColors.warning),
+            ),
+          ],
           if (hasNoAccount) ...[
             const SizedBox(height: 4),
             Text(
@@ -340,9 +351,10 @@ class HomeScreen extends ConsumerWidget {
         // Vòng tròn = đã chi hôm nay ÷ mức hôm nay, sang ngày mới về 0.
         final overMonth = safeToday <= BigInt.zero;
         final perDay = overMonth ? BigInt.zero : safeToday;
+        final spentToday = s.spentTodayCents + (ref.watch(pendingTotalsProvider).valueOrNull?.todaySpent ?? BigInt.zero);
         final percentUsed = overMonth
             ? 100.0
-            : (s.spentTodayCents.toDouble() / safeToday.toDouble() * 100);
+            : (spentToday.toDouble() / safeToday.toDouble() * 100);
 
         return GlassCard(
           key: const ValueKey('safe-spend-card'),
@@ -364,8 +376,8 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       overMonth
-                          ? 'Tháng này đã chi vượt mức. Đã chi hôm nay: ${formatVnd(s.spentTodayCents)}'
-                          : 'Đã chi hôm nay: ${formatVnd(s.spentTodayCents)}',
+                          ? 'Tháng này đã chi vượt mức. Đã chi hôm nay: ${formatVnd(spentToday)}'
+                          : 'Đã chi hôm nay: ${formatVnd(spentToday)}',
                       style: GlassTypography.bodySm(),
                     ),
                     for (final note in notes) ...[
@@ -668,7 +680,7 @@ class _AccountChipRow extends ConsumerWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  formatVnd(account.balanceCents),
+                  formatVnd(account.balanceCents + (ref.watch(pendingTotalsProvider).valueOrNull?.balanceFor(account.id) ?? BigInt.zero)),
                   style: GlassTypography.labelNumeric(
                     color: isSelected
                         ? GlassColors.activeFg

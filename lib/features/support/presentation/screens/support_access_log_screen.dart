@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
@@ -35,7 +36,7 @@ class SupportAccessLogScreen extends ConsumerWidget {
               final e = entries[i];
               return ListTile(
                 key: ValueKey('support-access-log-$i'),
-                leading: const Icon(Icons.visibility_outlined),
+                leading: const Icon(LucideIcons.eye),
                 title: Text(_scopeLabel(e.scope)),
                 subtitle: Text('Ca #${e.ticketId.substring(0, 8)} • ${e.viewedAt}'),
               );

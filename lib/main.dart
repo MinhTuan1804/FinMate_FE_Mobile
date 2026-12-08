@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/core/network/offline_route_guard.dart';
 import 'package:finmate/core/config/app_config_controller.dart';
 import 'package:finmate/core/config/app_config_gate.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -82,8 +83,10 @@ class FinMateApp extends ConsumerWidget {
 
   Widget _app(Widget? child) => GlassThemeSync(
         child: AppConfigGate(
-          child: NotificationCaptureScope(
-            child: child ?? const SizedBox.shrink(),
+          child: OfflineRouteGuard(
+            child: NotificationCaptureScope(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       );

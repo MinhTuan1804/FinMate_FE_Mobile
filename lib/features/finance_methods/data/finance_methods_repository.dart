@@ -140,6 +140,7 @@ class FinanceMethodsRepository {
   Future<SpendableEntity> getSpendable() async {
     final response = await apiClient.get(
       '/api/v1/me/spendable',
+      todayOnly: true,
       fromJsonT: (json) => SpendableEntity.fromJson(json as Map<String, dynamic>),
     );
     return response.data!;

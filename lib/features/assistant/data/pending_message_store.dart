@@ -58,10 +58,11 @@ class PendingMessageStore {
       ),
   ];
 
-  Future<void> remove(String id) async {
+  /// [keepFile]: gỡ khỏi hàng chờ nhưng giữ tệp ghi âm (lỗi máy chủ đã hiện nút Thử lại dùng tệp này)
+  Future<void> remove(String id, {bool keepFile = false}) async {
     final item = (await all()).where((m) => m.id == id).firstOrNull;
     await db.deletePending(id);
-    if (item != null && item.kind == PendingKind.voice) {
+    if (!keepFile && item != null && item.kind == PendingKind.voice) {
       final file = File(item.content);
       if (await file.exists()) await file.delete();
     }

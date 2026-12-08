@@ -72,6 +72,17 @@ class $LocalTransactionsTable extends LocalTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryNameMeta = const VerificationMeta(
+    'categoryName',
+  );
+  @override
+  late final GeneratedColumn<String> categoryName = GeneratedColumn<String>(
+    'category_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _financialAccountIdMeta =
       const VerificationMeta('financialAccountId');
   @override
@@ -147,6 +158,7 @@ class $LocalTransactionsTable extends LocalTransactions
     transactionType,
     status,
     categoryId,
+    categoryName,
     financialAccountId,
     counterAccountId,
     merchantName,
@@ -216,6 +228,15 @@ class $LocalTransactionsTable extends LocalTransactions
       context.handle(
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('category_name')) {
+      context.handle(
+        _categoryNameMeta,
+        categoryName.isAcceptableOrUnknown(
+          data['category_name']!,
+          _categoryNameMeta,
+        ),
       );
     }
     if (data.containsKey('financial_account_id')) {
@@ -306,6 +327,10 @@ class $LocalTransactionsTable extends LocalTransactions
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
       ),
+      categoryName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_name'],
+      ),
       financialAccountId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}financial_account_id'],
@@ -347,6 +372,7 @@ class LocalTransaction extends DataClass
   final String transactionType;
   final String status;
   final String? categoryId;
+  final String? categoryName;
   final String financialAccountId;
   final String? counterAccountId;
   final String? merchantName;
@@ -360,6 +386,7 @@ class LocalTransaction extends DataClass
     required this.transactionType,
     required this.status,
     this.categoryId,
+    this.categoryName,
     required this.financialAccountId,
     this.counterAccountId,
     this.merchantName,
@@ -377,6 +404,9 @@ class LocalTransaction extends DataClass
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || categoryName != null) {
+      map['category_name'] = Variable<String>(categoryName);
     }
     map['financial_account_id'] = Variable<String>(financialAccountId);
     if (!nullToAbsent || counterAccountId != null) {
@@ -403,6 +433,9 @@ class LocalTransaction extends DataClass
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
+      categoryName: categoryName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryName),
       financialAccountId: Value(financialAccountId),
       counterAccountId: counterAccountId == null && nullToAbsent
           ? const Value.absent()
@@ -430,6 +463,7 @@ class LocalTransaction extends DataClass
       transactionType: serializer.fromJson<String>(json['transactionType']),
       status: serializer.fromJson<String>(json['status']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
+      categoryName: serializer.fromJson<String?>(json['categoryName']),
       financialAccountId: serializer.fromJson<String>(
         json['financialAccountId'],
       ),
@@ -450,6 +484,7 @@ class LocalTransaction extends DataClass
       'transactionType': serializer.toJson<String>(transactionType),
       'status': serializer.toJson<String>(status),
       'categoryId': serializer.toJson<String?>(categoryId),
+      'categoryName': serializer.toJson<String?>(categoryName),
       'financialAccountId': serializer.toJson<String>(financialAccountId),
       'counterAccountId': serializer.toJson<String?>(counterAccountId),
       'merchantName': serializer.toJson<String?>(merchantName),
@@ -466,6 +501,7 @@ class LocalTransaction extends DataClass
     String? transactionType,
     String? status,
     Value<String?> categoryId = const Value.absent(),
+    Value<String?> categoryName = const Value.absent(),
     String? financialAccountId,
     Value<String?> counterAccountId = const Value.absent(),
     Value<String?> merchantName = const Value.absent(),
@@ -479,6 +515,7 @@ class LocalTransaction extends DataClass
     transactionType: transactionType ?? this.transactionType,
     status: status ?? this.status,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    categoryName: categoryName.present ? categoryName.value : this.categoryName,
     financialAccountId: financialAccountId ?? this.financialAccountId,
     counterAccountId: counterAccountId.present
         ? counterAccountId.value
@@ -504,6 +541,9 @@ class LocalTransaction extends DataClass
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
       financialAccountId: data.financialAccountId.present
           ? data.financialAccountId.value
           : this.financialAccountId,
@@ -534,6 +574,7 @@ class LocalTransaction extends DataClass
           ..write('transactionType: $transactionType, ')
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
+          ..write('categoryName: $categoryName, ')
           ..write('financialAccountId: $financialAccountId, ')
           ..write('counterAccountId: $counterAccountId, ')
           ..write('merchantName: $merchantName, ')
@@ -552,6 +593,7 @@ class LocalTransaction extends DataClass
     transactionType,
     status,
     categoryId,
+    categoryName,
     financialAccountId,
     counterAccountId,
     merchantName,
@@ -569,6 +611,7 @@ class LocalTransaction extends DataClass
           other.transactionType == this.transactionType &&
           other.status == this.status &&
           other.categoryId == this.categoryId &&
+          other.categoryName == this.categoryName &&
           other.financialAccountId == this.financialAccountId &&
           other.counterAccountId == this.counterAccountId &&
           other.merchantName == this.merchantName &&
@@ -584,6 +627,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   final Value<String> transactionType;
   final Value<String> status;
   final Value<String?> categoryId;
+  final Value<String?> categoryName;
   final Value<String> financialAccountId;
   final Value<String?> counterAccountId;
   final Value<String?> merchantName;
@@ -598,6 +642,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     this.transactionType = const Value.absent(),
     this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.categoryName = const Value.absent(),
     this.financialAccountId = const Value.absent(),
     this.counterAccountId = const Value.absent(),
     this.merchantName = const Value.absent(),
@@ -613,6 +658,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     required String transactionType,
     required String status,
     this.categoryId = const Value.absent(),
+    this.categoryName = const Value.absent(),
     required String financialAccountId,
     this.counterAccountId = const Value.absent(),
     this.merchantName = const Value.absent(),
@@ -634,6 +680,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     Expression<String>? transactionType,
     Expression<String>? status,
     Expression<String>? categoryId,
+    Expression<String>? categoryName,
     Expression<String>? financialAccountId,
     Expression<String>? counterAccountId,
     Expression<String>? merchantName,
@@ -649,6 +696,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
       if (transactionType != null) 'transaction_type': transactionType,
       if (status != null) 'status': status,
       if (categoryId != null) 'category_id': categoryId,
+      if (categoryName != null) 'category_name': categoryName,
       if (financialAccountId != null)
         'financial_account_id': financialAccountId,
       if (counterAccountId != null) 'counter_account_id': counterAccountId,
@@ -667,6 +715,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     Value<String>? transactionType,
     Value<String>? status,
     Value<String?>? categoryId,
+    Value<String?>? categoryName,
     Value<String>? financialAccountId,
     Value<String?>? counterAccountId,
     Value<String?>? merchantName,
@@ -682,6 +731,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
       transactionType: transactionType ?? this.transactionType,
       status: status ?? this.status,
       categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
       financialAccountId: financialAccountId ?? this.financialAccountId,
       counterAccountId: counterAccountId ?? this.counterAccountId,
       merchantName: merchantName ?? this.merchantName,
@@ -712,6 +762,9 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
     }
     if (financialAccountId.present) {
       map['financial_account_id'] = Variable<String>(financialAccountId.value);
@@ -746,6 +799,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
           ..write('transactionType: $transactionType, ')
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
+          ..write('categoryName: $categoryName, ')
           ..write('financialAccountId: $financialAccountId, ')
           ..write('counterAccountId: $counterAccountId, ')
           ..write('merchantName: $merchantName, ')
@@ -1937,6 +1991,7 @@ typedef $$LocalTransactionsTableCreateCompanionBuilder =
       required String transactionType,
       required String status,
       Value<String?> categoryId,
+      Value<String?> categoryName,
       required String financialAccountId,
       Value<String?> counterAccountId,
       Value<String?> merchantName,
@@ -1953,6 +2008,7 @@ typedef $$LocalTransactionsTableUpdateCompanionBuilder =
       Value<String> transactionType,
       Value<String> status,
       Value<String?> categoryId,
+      Value<String?> categoryName,
       Value<String> financialAccountId,
       Value<String?> counterAccountId,
       Value<String?> merchantName,
@@ -1998,6 +2054,11 @@ class $$LocalTransactionsTableFilterComposer
 
   ColumnFilters<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2071,6 +2132,11 @@ class $$LocalTransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get financialAccountId => $composableBuilder(
     column: $table.financialAccountId,
     builder: (column) => ColumnOrderings(column),
@@ -2134,6 +2200,11 @@ class $$LocalTransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
     builder: (column) => column,
   );
 
@@ -2214,6 +2285,7 @@ class $$LocalTransactionsTableTableManager
                 Value<String> transactionType = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> categoryName = const Value.absent(),
                 Value<String> financialAccountId = const Value.absent(),
                 Value<String?> counterAccountId = const Value.absent(),
                 Value<String?> merchantName = const Value.absent(),
@@ -2228,6 +2300,7 @@ class $$LocalTransactionsTableTableManager
                 transactionType: transactionType,
                 status: status,
                 categoryId: categoryId,
+                categoryName: categoryName,
                 financialAccountId: financialAccountId,
                 counterAccountId: counterAccountId,
                 merchantName: merchantName,
@@ -2244,6 +2317,7 @@ class $$LocalTransactionsTableTableManager
                 required String transactionType,
                 required String status,
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> categoryName = const Value.absent(),
                 required String financialAccountId,
                 Value<String?> counterAccountId = const Value.absent(),
                 Value<String?> merchantName = const Value.absent(),
@@ -2258,6 +2332,7 @@ class $$LocalTransactionsTableTableManager
                 transactionType: transactionType,
                 status: status,
                 categoryId: categoryId,
+                categoryName: categoryName,
                 financialAccountId: financialAccountId,
                 counterAccountId: counterAccountId,
                 merchantName: merchantName,

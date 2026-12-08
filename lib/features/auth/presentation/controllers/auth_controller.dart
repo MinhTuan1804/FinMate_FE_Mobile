@@ -2,6 +2,10 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/core/config/app_config_repository.dart';
+import 'package:finmate/core/database/app_database.dart';
+import 'package:finmate/core/database/pending_totals.dart';
+import 'package:finmate/core/native/widget_refresh_bridge.dart';
 import 'package:finmate/core/native/notification_bridge.dart';
 import 'package:finmate/core/network/api_client.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -41,7 +45,11 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 final authRepositoryProvider = Provider<IAuthRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   final tokenStorage = ref.watch(tokenStorageProvider);
-  return AuthRepository(apiClient: apiClient, tokenStorage: tokenStorage);
+  return AuthRepository(
+    apiClient: apiClient,
+    tokenStorage: tokenStorage,
+    profileStore: kIsWeb ? null : FileAppConfigStore(fileName: 'last_profile.json'),
+  );
 });
 
 final authControllerProvider = StateNotifierProvider<AuthController, AsyncValue<UserProfile?>>((ref) {
@@ -73,6 +81,7 @@ class AuthController extends StateNotifier<AsyncValue<UserProfile?>> {
     } catch (_) {
       // Không để lỗi dọn dẹp chặn việc đăng xuất
     }
+    setWidgetPending(PendingTotals.empty().toWidgetJson()).ignore(); // widget không giữ khoản chờ của người vừa rời
     state = const AsyncValue.data(null);
   }
 
@@ -198,8 +207,15 @@ class AuthController extends StateNotifier<AsyncValue<UserProfile?>> {
 
   /// Xóa tài khoản: BE xác thực bằng mật khẩu rồi khóa tài khoản. Lỗi được ném lại, chưa đăng xuất cục bộ.
   Future<DateTime?> deleteAccount({String? password, String? otp}) async {
+    final userId = state.valueOrNull?.id;
     final hardDeleteAt = await repository.deleteAccount(password: password, otp: otp);
     await _signOutLocally();
+    // Tài khoản đã xoá thì dữ liệu tài chính trên máy (giao dịch, bản lưu, chat chờ gửi) cũng phải đi theo
+    if (userId != null) {
+      try {
+        await AppDatabase.deleteUserFiles(userId);
+      } catch (_) {} // xoá tệp hỏng không được chặn việc đăng xuất
+    }
     return hardDeleteAt;
   }
 

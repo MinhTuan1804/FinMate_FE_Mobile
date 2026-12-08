@@ -90,4 +90,35 @@ void main() {
 
     expect(adapter.requests.map((r) => r.path), ['/api/v1/transactions', '/api/v1/transactions/transfer']);
   });
+
+  test('lỗi tạm của máy chủ (500, 429): dừng lượt, không tính vào số lần thử', () async {
+    for (final status in [500, 429]) {
+      final adapter = RouteAdapter((o) => respondJson({'success': false, 'data': null, 'error': {'code': 'X', 'message': 'x'}}, status: status));
+      for (var i = 0; i < SyncService.maxRetries + 1; i++) {
+        await serviceFor(adapter).processQueue();
+      }
+      expect((await db.getPendingSyncItems()).single.retryCount, 0, reason: '$status');
+      expect((await db.getAllTransactions()).single.syncStatus, 'pending', reason: '$status');
+    }
+  });
+
+  test('RetryBackoff giãn dần khi không tiến triển, tiến triển thì gửi lại ngay', () {
+    final b = RetryBackoff(maxTicks: 4);
+    int ticksUntilReady() {
+      var n = 1;
+      while (!b.ready()) {
+        n++;
+      }
+      return n;
+    }
+
+    expect(ticksUntilReady(), 1);
+    for (final expected in [2, 4, 4]) {
+      b.result(progressed: false);
+      expect(ticksUntilReady(), expected);
+    }
+    b.result(progressed: true);
+    expect(ticksUntilReady(), 1);
+  });
 }
+

@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:finmate/core/config/app_config_repository.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/network/token_storage.dart';
 import 'package:finmate/features/auth/domain/entities/consent.dart';
 import 'package:finmate/features/auth/domain/entities/user_profile.dart';
@@ -49,9 +54,13 @@ class AuthRepository implements IAuthRepository {
   final ApiClient apiClient;
   final ITokenStorage tokenStorage;
 
+  /// Hồ sơ lần cuối tải được, cho [getMe] lúc mất mạng; null = không lưu
+  final AppConfigStore? profileStore;
+
   AuthRepository({
     required this.apiClient,
     required this.tokenStorage,
+    this.profileStore,
   });
 
   @override
@@ -67,6 +76,8 @@ class AuthRepository implements IAuthRepository {
 
   /// Backend chỉ trả token khi đăng nhập; hồ sơ lấy riêng từ users/me
   Future<UserProfile> _saveTokensAndLoadProfile(Map<String, dynamic> data) async {
+    // Phiên mới: bỏ hồ sơ của người dùng trước, để getMe lỗi mạng không trả nhầm hồ sơ người khác
+    _forgetProfile();
     await tokenStorage.saveTokens(
       accessToken: data['accessToken'] as String,
       refreshToken: data['refreshToken'] as String,
@@ -146,13 +157,29 @@ class AuthRepository implements IAuthRepository {
     return _saveTokensAndLoadProfile(response.data!);
   }
 
+  /// Mất mạng thì trả hồ sơ lần trước (lưu ở [profileStore]) để người còn token vẫn vào được app; không có bản lưu thì ném lỗi mạng như cũ.
+  /// Chỉ được gọi khi đã có token, nên bản lưu của người đã đăng xuất không bao giờ được dùng.
   @override
   Future<UserProfile> getMe() async {
-    final response = await apiClient.get(
-      '/api/v1/users/me',
-      fromJsonT: (json) => UserProfile.fromJson(json as Map<String, dynamic>),
-    );
-    return response.data!;
+    try {
+      Object? raw;
+      final response = await apiClient.get(
+        '/api/v1/users/me',
+        cacheOffline: false,
+        fromJsonT: (json) {
+          raw = json;
+          return UserProfile.fromJson(json as Map<String, dynamic>);
+        },
+      );
+      // Bản lưu chỉ dùng khi mất mạng: ghi chạy nền, không bắt người dùng chờ đĩa
+      unawaited(_writeProfile(jsonEncode(raw)));
+      return response.data!;
+    } on NetworkException {
+      await _profileWrites; // lệnh xoá/ghi đang chờ phải xong trước khi đọc
+      final cached = await profileStore?.read();
+      if (cached == null || cached.isEmpty) rethrow;
+      return UserProfile.fromJson(jsonDecode(cached) as Map<String, dynamic>);
+    }
   }
 
   @override
@@ -208,12 +235,14 @@ class AuthRepository implements IAuthRepository {
       }
     }
     await tokenStorage.clearTokens();
+    _forgetProfile();
   }
 
   @override
   Future<void> logoutAllDevices() async {
     await apiClient.post('/api/v1/auth/logout-all', fromJsonT: (json) => json);
     await tokenStorage.clearTokens();
+    _forgetProfile();
   }
 
   @override
@@ -224,6 +253,7 @@ class AuthRepository implements IAuthRepository {
       fromJsonT: (json) => json,
     );
     await tokenStorage.clearTokens();
+    _forgetProfile();
   }
 
   @override
@@ -239,9 +269,21 @@ class AuthRepository implements IAuthRepository {
       fromJsonT: (json) => json is Map<String, dynamic> ? json : <String, dynamic>{},
     );
     await tokenStorage.clearTokens();
+    _forgetProfile();
     return DateTime.tryParse(response.data?['scheduledHardDeleteAt'] as String? ?? '');
   }
 
   @override
   Future<bool> isAuthenticated() => tokenStorage.hasAccessToken();
+
+  /// Xoá hồ sơ lưu cho lúc mất mạng (thông tin cá nhân): khi phiên kết thúc hoặc trước khi mở phiên mới
+  void _forgetProfile() => unawaited(_writeProfile(''));
+
+  Future<void> _profileWrites = Future.value();
+
+  /// Ghi lần lượt theo đúng thứ tự gọi: bản ghi nền cũ không được chạy sau lệnh xoá. Hồ sơ về muộn khi đã đăng xuất thì bỏ.
+  Future<void> _writeProfile(String value) => _profileWrites = _profileWrites.then((_) async {
+        if (value.isNotEmpty && !await tokenStorage.hasAccessToken()) return;
+        await profileStore?.write(value);
+      }).catchError((Object _) {});
 }

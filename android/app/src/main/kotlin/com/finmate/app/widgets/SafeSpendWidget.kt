@@ -138,7 +138,7 @@ private fun SpendableContent(data: SafeSpendPrefs.Data) {
         over -> "Quá mức an toàn hôm nay"
         // Số lớn là phần CÒN LẠI; trong app số lớn là mức cả ngày, nên nhãn phải nói rõ
         else -> "Còn lại hôm nay · đã dùng ${WidgetFigures.percent(data.percentUsed)}%"
-    } + if (data.syncError) " · dữ liệu cũ" else ""
+    } + if (data.pendingCount > 0) " · tạm tính" else if (data.syncError) " · dữ liệu cũ" else ""
     val bigColor = when {
         over -> ColorProvider(Color(SafeSpendColors.OVER))
         caution -> ColorProvider(Color(SafeSpendColors.CAUTION))
