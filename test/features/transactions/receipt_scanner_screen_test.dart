@@ -18,18 +18,25 @@ Future<ReviewArgs?> _pumpAndPickGallery(
   required RouteAdapter adapter,
   ReceiptImageSource? source,
   bool pick = true,
+  bool fromHome = false,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   ReviewArgs? opened;
-  final router = GoRouter(routes: [
+  final router = GoRouter(initialLocation: fromHome ? '/home' : '/', routes: [
     GoRoute(path: '/', builder: (_, __) => const ReceiptScannerScreen()),
+    GoRoute(path: '/home', builder: (_, __) => const Text('HOME_PAGE')),
     GoRoute(
       path: '/assistant/review',
-      builder: (_, state) {
+      builder: (context, state) {
         opened = state.extra as ReviewArgs;
-        return const Text('REVIEW_PAGE');
+        return Column(children: [
+          const Text('REVIEW_PAGE'),
+          // Màn xác nhận thật: lưu xong thì pop(true), bấm quay lại thì pop().
+          TextButton(onPressed: () => context.pop(true), child: const Text('FAKE_SAVE')),
+          TextButton(onPressed: () => context.pop(), child: const Text('FAKE_BACK')),
+        ]);
       },
     ),
   ]);
@@ -72,6 +79,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('REVIEW_PAGE'), findsOneWidget);
   });
+
+  for (final fromHome in [true, false]) {
+    testWidgets('lưu xong ở màn xác nhận thì rời màn quét (${fromHome ? 'về màn đã mở nó' : 'không có màn trước thì về trang chủ'})', (tester) async {
+      await _pumpAndPickGallery(tester, adapter: RouteAdapter((o) => respondFixture('scan_receipt_success')), pick: false, fromHome: fromHome);
+      if (fromHome) {
+        GoRouter.of(tester.element(find.text('HOME_PAGE'))).push('/');
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Thư viện'));
+      await _settle(tester);
+      await tester.tap(find.text('Tiếp tục với kết quả này'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('FAKE_BACK'));
+      await tester.pumpAndSettle();
+      expect(find.text('WinMart'), findsWidgets, reason: 'chưa lưu thì vẫn ở màn quét');
+
+      await tester.tap(find.text('Tiếp tục với kết quả này'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('FAKE_SAVE'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReceiptScannerScreen), findsNothing);
+      expect(find.text('HOME_PAGE'), findsOneWidget);
+    });
+  }
 
   testWidgets('lỗi mạng hiện thông điệp và Thử lại quét lại ảnh cũ', (tester) async {
     var fail = true;

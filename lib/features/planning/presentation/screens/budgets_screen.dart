@@ -1,3 +1,4 @@
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -218,7 +219,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }
 
   Widget _hero(BuildContext context, PlanningState planning, BudgetEntity overall, DateTime now) {
-    final s = _status(overall);
+    final s = _status(overall, ref.watch(budgetThresholdsProvider));
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
 
     return Semantics(
@@ -273,7 +274,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  if (overall.isOverspent || overall.statusLevel != BudgetStatusLevel.safe) ...[
+                  if (overall.isOverspent || overall.levelFor(ref.watch(budgetThresholdsProvider)) != BudgetStatusLevel.safe) ...[
                     Icon(LucideIcons.triangleAlert, size: 14, color: s.color),
                     const SizedBox(width: 6),
                   ],
@@ -281,7 +282,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     child: Text(
                       overall.isOverspent
                           ? 'Bạn đã chi vượt ngân sách tháng'
-                          : overall.statusLevel == BudgetStatusLevel.safe
+                          : overall.levelFor(ref.watch(budgetThresholdsProvider)) == BudgetStatusLevel.safe
                               ? 'Chi tiêu đang trong tầm kiểm soát'
                               : 'Sắp chạm hạn mức tháng',
                       style: GlassTypography.bodySm(color: s.color).copyWith(fontWeight: FontWeight.w500),
@@ -341,7 +342,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }
 
   Widget _categoryCard(BuildContext context, BudgetEntity b, String? slug) {
-    final s = _status(b);
+    final s = _status(b, ref.watch(budgetThresholdsProvider));
     return Semantics(
       button: true,
       label: 'Sửa ngân sách ${b.category}',
@@ -435,9 +436,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     );
   }
 
-  static ({Color color, String label, GlassProgressState state}) _status(BudgetEntity b) {
+  static ({Color color, String label, GlassProgressState state}) _status(BudgetEntity b, BudgetThresholds t) {
     if (b.isOverspent) return (color: GlassColors.danger, label: 'Vượt hạn mức', state: GlassProgressState.danger);
-    return switch (b.statusLevel) {
+    return switch (b.levelFor(t)) {
       BudgetStatusLevel.safe => (color: GlassColors.success, label: 'An toàn', state: GlassProgressState.success),
       BudgetStatusLevel.warning => (color: GlassColors.warning, label: 'Cận hạn', state: GlassProgressState.warning),
       BudgetStatusLevel.danger => (color: GlassColors.danger, label: 'Sát mức', state: GlassProgressState.danger),

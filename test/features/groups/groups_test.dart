@@ -1,3 +1,4 @@
+import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
@@ -113,11 +114,11 @@ void main() {
     expect(list[0].isTotal, isTrue);
     expect(list[0].limitCents, BigInt.from(2000000));
     expect(list[0].percentUsed, 75);
-    expect(list[0].statusLevel, GroupBudgetStatusLevel.warning);
+    expect(list[0].levelFor(fallbackThresholds), GroupBudgetStatusLevel.warning);
     expect(list[1].isTotal, isFalse);
     expect(list[1].categoryName, 'Di chuyển');
     expect(list[1].isOverLimit, isTrue);
-    expect(list[1].statusLevel, GroupBudgetStatusLevel.danger);
+    expect(list[1].levelFor(fallbackThresholds), GroupBudgetStatusLevel.danger);
   });
 
   test('GroupContributionEntity.fromJson đọc group_goal_contributions.json thật', () {

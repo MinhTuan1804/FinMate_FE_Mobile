@@ -199,6 +199,17 @@ void main() {
       expect(find.byKey(const ValueKey('market-topic')), findsNothing);
     });
 
+    testWidgets('phần giá vàng đang ẩn: có chủ đề và tên nhắc tới vẫn không hiện', (tester) async {
+      await pumpGoalApp(tester,
+          home: const GoalFormScreen(), state: AsyncValue.data(planningWith(const [])), marketTopics: [_gold], showMarketTopics: false);
+
+      await fill(tester, 'Mua vàng cưới');
+
+      expect(find.byKey(const ValueKey('suggest-topic-gold')), findsNothing);
+      expect(find.byKey(const ValueKey('show-market-topic')), findsNothing);
+      expect(find.byKey(const ValueKey('market-topic')), findsNothing);
+    });
+
     testWidgets('tên có từ khóa: gợi ý theo giá vàng; bấm gợi ý chọn chủ đề và gửi marketTopic khi lưu', (tester) async {
       final mock = await pump(tester, topics: [_gold]);
 

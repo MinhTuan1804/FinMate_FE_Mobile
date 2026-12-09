@@ -71,8 +71,15 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
     _error = null;
   });
 
-  void _review(DraftTransaction draft) =>
-      context.push('/assistant/review', extra: ReviewArgs(draft));
+  /// Trả về true khi người dùng đã lưu ở màn xác nhận (bấm quay lại thì null).
+  Future<bool?> _review(DraftTransaction draft) =>
+      context.push<bool>('/assistant/review', extra: ReviewArgs(draft));
+
+  /// Ảnh chỉ có một hóa đơn: lưu xong là hết việc, rời màn quét. Ảnh nhiều đơn thì ở lại để lưu tiếp từng đơn.
+  Future<void> _reviewAndLeave(DraftTransaction draft) async {
+    if (await _review(draft) != true || !mounted) return;
+    context.canPop() ? context.pop() : context.go('/home');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -684,7 +691,7 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
         ],
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: () => _review(draft),
+          onPressed: () => _reviewAndLeave(draft),
           style: ElevatedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
             shape: const StadiumBorder(),

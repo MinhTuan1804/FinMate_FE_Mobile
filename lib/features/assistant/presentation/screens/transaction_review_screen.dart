@@ -310,7 +310,7 @@ class _TransactionReviewScreenState
               savedSummary(saved.length, total, _date),
             );
       }
-      navigator.pop();
+      navigator.pop(true); // true = đã lưu, để màn mở nó biết mà rời đi
       messenger.showSnackBar(
         SnackBar(
           content: Text('Đã ghi nhận ${saved.length} giao dịch thành công!'),
@@ -402,7 +402,7 @@ class _TransactionReviewScreenState
                         ?.slug,
             );
       }
-      navigator.pop();
+      navigator.pop(true);
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Đã ghi nhận giao dịch thành công!'),

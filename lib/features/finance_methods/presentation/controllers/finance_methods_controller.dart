@@ -1,3 +1,4 @@
+import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/features/finance_methods/data/finance_methods_repository.dart';
@@ -159,3 +160,15 @@ final alertThresholdsControllerProvider =
     StateNotifierProvider.autoDispose<AlertThresholdsController, AsyncValue<AlertThresholdSettingsEntity>>(
   (ref) => AlertThresholdsController(ref.watch(financeMethodsRepositoryProvider)),
 );
+
+/// Ngưỡng T1/T2 để tô mức ngân sách cá nhân, đúng bộ mà server dùng khi gửi cảnh báo
+final budgetThresholdsProvider = Provider.autoDispose<BudgetThresholds>((ref) {
+  final settings = ref.watch(alertThresholdsControllerProvider).valueOrNull;
+  return settings == null ? fallbackThresholds : (t1: settings.t1Pct, t2: settings.t2Pct);
+});
+
+/// Ngân sách nhóm: server chỉ dùng mặc định hệ thống (admin đặt), không theo từng người
+final groupThresholdsProvider = Provider.autoDispose<BudgetThresholds>((ref) {
+  final settings = ref.watch(alertThresholdsControllerProvider).valueOrNull;
+  return settings == null ? fallbackThresholds : (t1: settings.systemDefault.t1Pct, t2: settings.systemDefault.t2Pct);
+});

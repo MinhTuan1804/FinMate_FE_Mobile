@@ -173,6 +173,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   /// Lựa chọn "theo giá thị trường" (vàng...). Chỉ hiện khi BE có chủ đề nào đang bật và đã có giá. Tên mục tiêu có nhắc tới chủ đề
   /// thì chỉ GỢI Ý bằng một nút bấm, không bao giờ tự gắn.
   Widget _topicSection() {
+    if (!ref.watch(showMarketTopicsProvider)) return const SizedBox.shrink();
     final topics = ref.watch(marketTopicsProvider).valueOrNull ?? const <MarketTopic>[];
     if (topics.isEmpty) return const SizedBox.shrink();
     final suggested = _topic == null ? topics.where((t) => t.suggestedFor(_name.text)).firstOrNull : null;

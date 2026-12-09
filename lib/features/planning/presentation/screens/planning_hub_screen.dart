@@ -72,13 +72,13 @@ class PlanningHubScreen extends ConsumerWidget {
   }
 }
 
-GlassProgressState _stateOf(BudgetEntity b) => switch (b.statusLevel) {
+GlassProgressState _stateOf(BudgetEntity b, BudgetThresholds t) => switch (b.levelFor(t)) {
       BudgetStatusLevel.danger => GlassProgressState.danger,
       BudgetStatusLevel.warning => GlassProgressState.warning,
       BudgetStatusLevel.safe => GlassProgressState.success,
     };
 
-Color _colorOf(BudgetEntity b) => switch (b.statusLevel) {
+Color _colorOf(BudgetEntity b, BudgetThresholds t) => switch (b.levelFor(t)) {
       BudgetStatusLevel.danger => GlassColors.danger,
       BudgetStatusLevel.warning => GlassColors.warning,
       BudgetStatusLevel.safe => GlassColors.success,
@@ -115,8 +115,9 @@ class _DailyLimitCard extends ConsumerWidget {
         ),
       );
     }
-    final color = _colorOf(overall);
-    final badge = switch (overall.statusLevel) {
+    final thresholds = ref.watch(budgetThresholdsProvider);
+    final color = _colorOf(overall, thresholds);
+    final badge = switch (overall.levelFor(thresholds)) {
       BudgetStatusLevel.danger => overall.isOverspent ? 'Đã vượt ngân sách' : 'Sát ngưỡng',
       BudgetStatusLevel.warning => 'Cận ngưỡng',
       BudgetStatusLevel.safe => 'Trong vùng an toàn',
@@ -144,7 +145,7 @@ class _DailyLimitCard extends ConsumerWidget {
           Semantics(
             label: 'Đã dùng ${overall.spendingPercentage.round()}% ngân sách tháng',
             excludeSemantics: true,
-            child: GlassProgressBar(percent: percent, state: _stateOf(overall), height: 8),
+            child: GlassProgressBar(percent: percent, state: _stateOf(overall, thresholds), height: 8),
           ),
           const SizedBox(height: 10),
           Row(
@@ -235,6 +236,7 @@ class _PillarsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final thresholds = ref.watch(budgetThresholdsProvider);
     final recurring = ref.watch(recurringItemsControllerProvider).valueOrNull ?? const <RecurringItemEntity>[];
     final activeRecurring = recurring.where((r) => r.status == RecurringStatus.active).toList()
       ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
@@ -268,13 +270,13 @@ class _PillarsSection extends ConsumerWidget {
         icon: LucideIcons.chartPie,
         title: 'Ngân sách chi tiêu',
         subtitle: total == null && categories.isEmpty ? 'Chưa đặt ngân sách tháng này' : null,
-        warning: total != null && total.statusLevel != BudgetStatusLevel.safe
+        warning: total != null && total.levelFor(thresholds) != BudgetStatusLevel.safe
             ? (total.isOverspent ? 'Đã vượt ngân sách' : 'Sắp chạm ngưỡng')
             : null,
-        warningColor: total == null ? null : _colorOf(total),
+        warningColor: total == null ? null : _colorOf(total, thresholds),
         badge: total == null ? null : '${total.spendingPercentage.round()}%',
-        badgeColor: total == null ? null : _colorOf(total),
-        progress: total == null ? null : (total.spendingPercentage.clamp(0, 100).toDouble(), _stateOf(total)),
+        badgeColor: total == null ? null : _colorOf(total, thresholds),
+        progress: total == null ? null : (total.spendingPercentage.clamp(0, 100).toDouble(), _stateOf(total, thresholds)),
         footLabel: 'Tháng ${now.month}',
         footValue: total == null ? null : '${total.formattedSpent} / ${total.formattedLimit}',
         onTap: () => context.push('/planning/budgets'),

@@ -1,3 +1,4 @@
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -400,7 +401,7 @@ class _HeroFundCard extends ConsumerWidget {
                 }
               }
               if (total == null) return const SizedBox.shrink();
-              final state = switch (total.statusLevel) {
+              final state = switch (total.levelFor(ref.watch(groupThresholdsProvider))) {
                 GroupBudgetStatusLevel.danger => GlassProgressState.danger,
                 GroupBudgetStatusLevel.warning => GlassProgressState.warning,
                 GroupBudgetStatusLevel.safe => GlassProgressState.success,
@@ -941,9 +942,9 @@ class _BudgetsTab extends ConsumerWidget {
                         const SizedBox(height: 8),
                         GlassProgressBar(
                           percent: b.percentUsed.toDouble(),
-                          state: b.statusLevel == GroupBudgetStatusLevel.danger
+                          state: b.levelFor(ref.watch(groupThresholdsProvider)) == GroupBudgetStatusLevel.danger
                               ? GlassProgressState.danger
-                              : b.statusLevel == GroupBudgetStatusLevel.warning
+                              : b.levelFor(ref.watch(groupThresholdsProvider)) == GroupBudgetStatusLevel.warning
                               ? GlassProgressState.warning
                               : GlassProgressState.success,
                         ),

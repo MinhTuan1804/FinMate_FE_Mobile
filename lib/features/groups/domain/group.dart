@@ -1,3 +1,4 @@
+import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 
@@ -552,9 +553,9 @@ class GroupBudgetEntity {
 
   bool get isTotal => categoryId == null && groupCategoryId == null;
 
-  GroupBudgetStatusLevel get statusLevel {
-    if (isOverLimit || percentUsed >= 90) return GroupBudgetStatusLevel.danger;
-    if (percentUsed >= 70) return GroupBudgetStatusLevel.warning;
+  GroupBudgetStatusLevel levelFor(BudgetThresholds thresholds) {
+    if (isOverLimit || percentUsed >= thresholds.t2) return GroupBudgetStatusLevel.danger;
+    if (percentUsed >= thresholds.t1) return GroupBudgetStatusLevel.warning;
     return GroupBudgetStatusLevel.safe;
   }
 

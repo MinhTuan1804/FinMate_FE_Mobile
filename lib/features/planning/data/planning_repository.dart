@@ -12,6 +12,10 @@ final planningRepositoryProvider = Provider<PlanningRepository>(
 /// Ngân sách và mục tiêu tiết kiệm. Không có dữ liệu mẫu: lỗi được ném lại cho màn hình.
 /// Giá thị trường mà mục tiêu có thể theo, cho form tạo/sửa mục tiêu. Chỉ là phần thêm nên lỗi (mất mạng, 4xx, 5xx) cho ra
 /// danh sách rỗng: form vẫn dùng được và không hiện lựa chọn "theo giá".
+/// Phần giá vàng đang được ẩn khỏi app (08/12/2026). Mọi chủ đề giá hiện có đều là vàng, nên tắt cờ này là ẩn cả lựa chọn
+/// "theo giá thị trường". Mục tiêu đã gắn từ trước giữ nguyên trên máy chủ.
+final showMarketTopicsProvider = Provider<bool>((ref) => false);
+
 final marketTopicsProvider = FutureProvider.autoDispose<List<MarketTopic>>((ref) async {
   if (ref.watch(currentUserIdProvider) == null) return const <MarketTopic>[];
   try {

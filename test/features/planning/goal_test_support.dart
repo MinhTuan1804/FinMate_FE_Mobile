@@ -108,6 +108,7 @@ Future<MockGoalController> pumpGoalApp(
   required AsyncValue<PlanningState> state,
   void Function(MockGoalController mock)? prepare,
   List<MarketTopic> marketTopics = const [],
+  bool showMarketTopics = true, // app đang ẩn phần giá vàng; test vẫn bật để giữ phần đã làm
 }) async {
   tester.view.physicalSize = const Size(360, 1400);
   tester.view.devicePixelRatio = 1;
@@ -126,6 +127,7 @@ Future<MockGoalController> pumpGoalApp(
       overrides: [
         planningControllerProvider.overrideWith((ref) => mock),
         marketTopicsProvider.overrideWith((ref) async => marketTopics),
+        showMarketTopicsProvider.overrideWithValue(showMarketTopics),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),

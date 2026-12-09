@@ -1,3 +1,4 @@
+import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -485,9 +486,9 @@ class GroupFinanceScreen extends ConsumerWidget {
                             leading: Icon(
                               LucideIcons.wallet,
                               size: 18,
-                              color: b.statusLevel == GroupBudgetStatusLevel.danger
+                              color: b.levelFor(ref.watch(groupThresholdsProvider)) == GroupBudgetStatusLevel.danger
                                   ? AppColors.dangerFg
-                                  : b.statusLevel == GroupBudgetStatusLevel.warning
+                                  : b.levelFor(ref.watch(groupThresholdsProvider)) == GroupBudgetStatusLevel.warning
                                       ? AppColors.warningFg
                                       : AppColors.safeFg,
                             ),

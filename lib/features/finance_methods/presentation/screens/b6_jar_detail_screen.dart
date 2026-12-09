@@ -290,14 +290,15 @@ class _CategoryBudgetsSection extends ConsumerWidget {
   }
 }
 
-class _CategoryBudgetRow extends StatelessWidget {
+class _CategoryBudgetRow extends ConsumerWidget {
   final BudgetEntity budget;
   final String? slug;
 
   const _CategoryBudgetRow({required this.budget, required this.slug});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final thresholds = ref.watch(budgetThresholdsProvider);
     return GlassCard(
       padding: const EdgeInsets.all(15),
       borderRadius: const BorderRadius.all(Radius.circular(20)),
@@ -320,7 +321,7 @@ class _CategoryBudgetRow extends StatelessWidget {
                   children: [
                     Text('Đã dùng: ${budget.formattedSpent}', style: GlassTypography.bodySm()),
                     const SizedBox(width: 6),
-                    GlassBadge(text: '${budget.spendingPercentage.round()}%', color: budget.statusColor),
+                    GlassBadge(text: '${budget.spendingPercentage.round()}%', color: budget.colorFor(thresholds)),
                   ],
                 ),
               ],

@@ -92,19 +92,26 @@ SavingsGoalEntity _goal({String status = 'active', int target = 45000000, int cu
 
 void main() {
   group('BudgetEntity', () {
+    test('mức ngân sách đi theo ngưỡng của người dùng, không cố định 70/90', () {
+      final b = _budget(category: 'Ăn uống', limit: 100, spent: 60);
+      expect(b.levelFor(fallbackThresholds), BudgetStatusLevel.safe);
+      expect(b.levelFor((t1: 50, t2: 80)), BudgetStatusLevel.warning);
+      expect(b.levelFor((t1: 40, t2: 60)), BudgetStatusLevel.danger);
+    });
+
     test('BR-43: 3 dải màu Xanh (<70%), Vàng (70-89%), Đỏ (>=90%)', () {
       final safe = _budget(category: 'Ăn uống', limit: 5000000, spent: 3000000);
       expect(safe.spendingPercentage, 60.0);
-      expect(safe.statusColor, AppColors.safe);
-      expect(safe.statusLevel, BudgetStatusLevel.safe);
+      expect(safe.colorFor(fallbackThresholds), AppColors.safe);
+      expect(safe.levelFor(fallbackThresholds), BudgetStatusLevel.safe);
 
       final warning = _budget(category: 'Mua sắm', limit: 4000000, spent: 3200000);
       expect(warning.spendingPercentage, 80.0);
-      expect(warning.statusLevel, BudgetStatusLevel.warning);
+      expect(warning.levelFor(fallbackThresholds), BudgetStatusLevel.warning);
 
       final danger = _budget(category: 'Giải trí', limit: 2000000, spent: 1900000);
       expect(danger.spendingPercentage, 95.0);
-      expect(danger.statusColor, AppColors.danger);
+      expect(danger.colorFor(fallbackThresholds), AppColors.danger);
     });
 
     test('BR-50: hạn mức chi tiêu an toàn mỗi ngày; vượt ngân sách thì bằng 0', () {

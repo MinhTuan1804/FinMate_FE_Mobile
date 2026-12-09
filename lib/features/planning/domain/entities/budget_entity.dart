@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 
+/// Ngưỡng cảnh báo (phần trăm). Chỉ dùng [fallbackThresholds] khi chưa tải được ngưỡng thật.
+typedef BudgetThresholds = ({int t1, int t2});
+
+const BudgetThresholds fallbackThresholds = (t1: 70, t2: 90);
+
 enum BudgetStatusLevel {
-  safe, // < 70%
-  warning, // 70% - 89%
-  danger, // >= 90%
+  safe, // < T1
+  warning, // T1 .. < T2
+  danger, // >= T2
 }
 
 /// Ngân sách tháng: categoryId == null là ngân sách tổng, ngược lại là ngân sách của một danh mục
@@ -59,24 +64,19 @@ class BudgetEntity {
   /// Đã chi tiêu vượt quá ngân sách
   bool get isOverspent => spentAmountCents > limitAmountCents;
 
-  /// Phân loại 3 ngưỡng màu sắc theo BR-43
-  BudgetStatusLevel get statusLevel {
-    if (spendingPercentage >= 90.0) return BudgetStatusLevel.danger;
-    if (spendingPercentage >= 70.0) return BudgetStatusLevel.warning;
+  /// Mức của ngân sách theo ngưỡng T1/T2 đang áp cho người dùng (phương pháp → cá nhân → hệ thống, do server quyết)
+  BudgetStatusLevel levelFor(BudgetThresholds thresholds) {
+    if (spendingPercentage >= thresholds.t2) return BudgetStatusLevel.danger;
+    if (spendingPercentage >= thresholds.t1) return BudgetStatusLevel.warning;
     return BudgetStatusLevel.safe;
   }
 
-  /// Màu sắc đại diện cho đồng hồ đo ngân sách (BR-43)
-  Color get statusColor {
-    switch (statusLevel) {
-      case BudgetStatusLevel.danger:
-        return AppColors.dangerFg;
-      case BudgetStatusLevel.warning:
-        return AppColors.warningFg;
-      case BudgetStatusLevel.safe:
-        return AppColors.safeFg;
-    }
-  }
+  /// Màu của đồng hồ đo ngân sách theo cùng ngưỡng với [levelFor]
+  Color colorFor(BudgetThresholds thresholds) => switch (levelFor(thresholds)) {
+        BudgetStatusLevel.danger => AppColors.dangerFg,
+        BudgetStatusLevel.warning => AppColors.warningFg,
+        BudgetStatusLevel.safe => AppColors.safeFg,
+      };
 
   /// Gợi ý giới hạn chi tiêu an toàn hàng ngày (BR-50): còn lại / số ngày còn lại
   BigInt dailySafeSpendingLimit({required int daysRemaining}) {
