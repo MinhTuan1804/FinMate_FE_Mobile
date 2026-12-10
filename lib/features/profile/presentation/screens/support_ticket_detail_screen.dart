@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -218,7 +219,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: ClearableTextField(
                       controller: _inputController,
                       decoration: InputDecoration(
                         hintText: 'Nhập tin nhắn phản hồi...',

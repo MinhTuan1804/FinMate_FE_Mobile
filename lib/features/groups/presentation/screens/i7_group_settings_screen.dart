@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -52,7 +53,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
     final name = await GlassDialog.custom<String>(
       context,
       title: 'Đổi tên nhóm',
-      contentBuilder: (ctx, setState) => TextField(controller: controller, decoration: const InputDecoration(labelText: 'Tên nhóm')),
+      contentBuilder: (ctx, setState) => ClearableTextField(controller: controller, decoration: const InputDecoration(labelText: 'Tên nhóm')),
       actionsBuilder: (ctx, setState) => Row(
         children: [
           Expanded(child: GlassGhostButton(onPressed: () => Navigator.pop(ctx), label: 'Hủy')),
@@ -78,7 +79,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
     final text = await GlassDialog.custom<String>(
       context,
       title: 'Mô tả nhóm',
-      contentBuilder: (ctx, setState) => TextField(
+      contentBuilder: (ctx, setState) => ClearableTextField(
         key: const ValueKey('description-field'),
         controller: controller,
         maxLength: 200,
@@ -134,13 +135,13 @@ class I7GroupSettingsScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
+          ClearableTextField(
             key: const ValueKey('create-fund-name'),
             controller: nameController,
             decoration: const InputDecoration(labelText: 'Tên quỹ'),
           ),
           const SizedBox(height: 8),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('create-fund-note'),
             controller: noteController,
             decoration: const InputDecoration(labelText: 'Ghi chú (không bắt buộc)'),

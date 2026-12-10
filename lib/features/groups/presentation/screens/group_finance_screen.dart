@@ -1,4 +1,5 @@
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -48,7 +49,7 @@ class GroupFinanceScreen extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Thêm danh mục nhóm'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Tên danh mục')),
+        content: ClearableTextField(controller: controller, decoration: const InputDecoration(labelText: 'Tên danh mục')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
           ElevatedButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Thêm')),
@@ -139,7 +140,7 @@ class GroupFinanceScreen extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Đổi hạn mức ngân sách'),
-        content: TextField(
+        content: ClearableTextField(
           controller: controller,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: 'Hạn mức (₫)'),
@@ -805,7 +806,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                 onChanged: (v) => setState(() => _groupCategoryId = v),
               ),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('budget-limit'),
               controller: _limit,
               keyboardType: TextInputType.number,
@@ -885,9 +886,9 @@ class _GroupGoalDialogState extends State<_GroupGoalDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên mục tiêu')),
+          ClearableTextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên mục tiêu')),
           const SizedBox(height: 12),
-          TextField(
+          ClearableTextField(
             controller: _target,
             keyboardType: TextInputType.number,
             inputFormatters: [ThousandsSeparatorInputFormatter()],
@@ -950,14 +951,14 @@ class _ContributeDialogState extends State<_ContributeDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          ClearableTextField(
             controller: _amount,
             keyboardType: TextInputType.number,
             inputFormatters: [ThousandsSeparatorInputFormatter()],
             decoration: const InputDecoration(labelText: 'Số tiền (₫)'),
           ),
           const SizedBox(height: 12),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'Ghi chú (tùy chọn)')),
+          ClearableTextField(controller: _note, decoration: const InputDecoration(labelText: 'Ghi chú (tùy chọn)')),
         ],
       ),
       actions: [

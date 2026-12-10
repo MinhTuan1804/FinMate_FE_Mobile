@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -487,7 +488,7 @@ class TransactionLinksSection extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Ghi hoàn tiền'),
-        content: TextField(
+        content: ClearableTextField(
           key: const ValueKey('refund-amount'),
           controller: controller,
           keyboardType: TextInputType.number,

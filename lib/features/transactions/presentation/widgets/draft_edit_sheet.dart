@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
@@ -188,7 +189,7 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      TextField(
+                      ClearableTextField(
                         key: const ValueKey('draft-amount'),
                         controller: _amount,
                         enabled: !_saving,
@@ -261,7 +262,7 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                             : (v) => setState(() => _accountId = v),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      TextField(
+                      ClearableTextField(
                         controller: _merchant,
                         enabled: !_saving,
                         decoration: const InputDecoration(
@@ -272,7 +273,7 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      TextField(
+                      ClearableTextField(
                         controller: _note,
                         enabled: !_saving,
                         decoration: const InputDecoration(

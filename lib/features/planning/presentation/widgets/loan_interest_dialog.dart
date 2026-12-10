@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:finmate/core/format/money.dart';
 
 /// Hỏi phần lãi nằm trong giao dịch sắp gắn vào khoản vay (BR-23). Trả null khi người dùng hủy; 0 khi không có lãi.
@@ -43,7 +44,7 @@ class _LoanInterestDialogState extends State<_LoanInterestDialog> {
           children: [
             Text('Số tiền ${formatVnd(widget.amountCents)}. Nếu trong đó có tiền lãi, phần lãi không trừ vào dư nợ gốc.'),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('loan-interest-field'),
               controller: _controller,
               keyboardType: TextInputType.number,

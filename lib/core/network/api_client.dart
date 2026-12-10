@@ -32,11 +32,11 @@ class ApiClient {
   /// true từ lần gọi đầu tiên bị lỗi mạng tới lần gọi thành công kế tiếp; giao diện nghe để báo "đang ngoại tuyến"
   final ValueNotifier<bool> offline = ValueNotifier(false);
 
-  // Mặc định trỏ tới tunnel ngrok. Ghi đè khi cần:
+  // Mặc định trỏ tới backend chạy trên VPS. Ghi đè khi cần:
   // --dart-define=API_BASE_URL=http://10.0.2.2:8080
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://finlike-lorrie-refreshfully.ngrok-free.dev',
+    defaultValue: 'https://api.finmate.info.vn',
   );
 
   ApiClient({

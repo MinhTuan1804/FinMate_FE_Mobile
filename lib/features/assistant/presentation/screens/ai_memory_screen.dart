@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -311,7 +312,7 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
   }
 
   Widget _searchBar(BuildContext context) {
-    return TextField(
+    return ClearableTextField(
       key: const ValueKey('memory-search'),
       onChanged: (v) => setState(() => _query = v),
       textInputAction: TextInputAction.search,
@@ -619,7 +620,7 @@ class _EditDialogState extends State<_EditDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.slot.label),
-      content: TextField(
+      content: ClearableTextField(
         controller: _controller,
         autofocus: true,
         maxLength: agentMemoryMaxLength,

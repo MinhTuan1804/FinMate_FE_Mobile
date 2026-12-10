@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
@@ -257,7 +258,7 @@ class _RenameAccountDialogState extends State<_RenameAccountDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Đổi tên tài khoản'),
-      content: TextField(controller: _controller, autofocus: true, decoration: const InputDecoration(labelText: 'Tên hiển thị')),
+      content: ClearableTextField(controller: _controller, autofocus: true, decoration: const InputDecoration(labelText: 'Tên hiển thị')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         TextButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Lưu')),
@@ -306,7 +307,7 @@ class _AdjustBalanceDialogState extends State<_AdjustBalanceDialog> {
         children: [
           Text('Nhập số dư thật của ví. FinMate đặt lại số dư và không ghi thêm khoản thu hay chi nào.', style: AppTypography.caption(context)),
           const SizedBox(height: 12),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('adjust-balance-input'),
             controller: _controller,
             autofocus: true,

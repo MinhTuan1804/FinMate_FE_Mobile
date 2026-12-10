@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -450,13 +451,13 @@ class _F3CashflowForecastScreenState extends ConsumerState<F3CashflowForecastScr
                 const SizedBox(height: 4),
                 Text('Không lưu gì — chỉ xem số dư cuối kỳ thay đổi thế nào nếu khoản này xảy ra.', style: GlassTypography.bodySm()),
                 const SizedBox(height: 16),
-                TextField(
+                ClearableTextField(
                   controller: labelController,
                   maxLength: 60,   // BE từ chối tên dài hơn 60 ký tự
                   decoration: InputDecoration(counterText: '', hintText: 'Mô tả (vd: Sửa xe máy)', filled: true, fillColor: GlassColors.secondarySurface, border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none)),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                ClearableTextField(
                   controller: amountController,
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],

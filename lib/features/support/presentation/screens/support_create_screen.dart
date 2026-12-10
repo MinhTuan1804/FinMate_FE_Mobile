@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -120,7 +121,7 @@ class _SupportCreateScreenState extends ConsumerState<SupportCreateScreen> {
                 ),
                 const SizedBox(height: 16),
                 _label(context, 'Tiêu đề sự cố', required: true),
-                TextFormField(
+                ClearableTextFormField(
                   key: const ValueKey('support-subject'),
                   controller: _subject,
                   maxLength: _maxSubject,
@@ -130,7 +131,7 @@ class _SupportCreateScreenState extends ConsumerState<SupportCreateScreen> {
                 ),
                 const SizedBox(height: 16),
                 _label(context, 'Mô tả chi tiết', required: true),
-                TextFormField(
+                ClearableTextFormField(
                   key: const ValueKey('support-body'),
                   controller: _body,
                   maxLength: _maxBody,

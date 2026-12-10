@@ -1,4 +1,5 @@
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -584,7 +585,7 @@ class _ContributeFundSheetState extends State<_ContributeFundSheet> {
           style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('contribute-amount'),
           controller: _amount,
           keyboardType: TextInputType.number,
@@ -604,7 +605,7 @@ class _ContributeFundSheetState extends State<_ContributeFundSheet> {
           style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('contribute-note'),
           controller: _note,
           decoration: const InputDecoration(hintText: 'Vd: góp quỹ tháng 11'),
@@ -703,7 +704,7 @@ class _RecordExpenseSheetState extends State<_RecordExpenseSheet> {
           style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('expense-amount'),
           controller: _amount,
           keyboardType: TextInputType.number,
@@ -780,7 +781,7 @@ class _RecordExpenseSheetState extends State<_RecordExpenseSheet> {
           style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('expense-merchant'),
           controller: _merchant,
           decoration: const InputDecoration(hintText: 'Vd: Siêu thị WinMart'),
@@ -791,7 +792,7 @@ class _RecordExpenseSheetState extends State<_RecordExpenseSheet> {
           style: GlassTypography.bodySm(color: GlassColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('expense-note'),
           controller: _note,
           decoration: const InputDecoration(hintText: 'Ghi chú thêm'),

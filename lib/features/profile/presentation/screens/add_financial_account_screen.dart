@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -140,7 +141,7 @@ class _AddFinancialAccountScreenState extends ConsumerState<AddFinancialAccountS
                       ],
                       Text('Đặt tên gợi nhớ *', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('account-name'),
                         controller: _nameController,
                         textInputAction: TextInputAction.next,
@@ -150,7 +151,7 @@ class _AddFinancialAccountScreenState extends ConsumerState<AddFinancialAccountS
                       const SizedBox(height: 16),
                       Text('Số dư ban đầu', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('account-balance'),
                         controller: _balanceController,
                         keyboardType: TextInputType.number,

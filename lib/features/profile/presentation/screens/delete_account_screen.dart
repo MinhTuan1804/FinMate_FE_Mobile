@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -259,7 +260,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     const SizedBox(height: 6),
                     Text('Để đảm bảo an toàn, hãy gõ chính xác dòng chữ "XÓA TÀI KHOẢN" và ${usesOtp ? 'nhập mã xác nhận gửi qua email' : 'nhập mật khẩu đăng nhập'} của bạn.', style: AppTypography.caption(context).copyWith(fontSize: 13)),
                     const SizedBox(height: 12),
-                    TextFormField(
+                    ClearableTextFormField(
                       key: const ValueKey('delete-phrase'),
                       controller: _confirmationController,
                       textCapitalization: TextCapitalization.characters,
@@ -276,7 +277,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                         label: Text(_otpSent ? 'Gửi lại mã xác nhận' : 'Gửi mã xác nhận qua email'),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('delete-otp'),
                         controller: _otpController,
                         keyboardType: TextInputType.number,
@@ -284,7 +285,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                         decoration: const InputDecoration(hintText: 'Nhập mã 6 số', prefixIcon: Icon(LucideIcons.keyRound, size: 18), counterText: ''),
                       ),
                     ] else
-                    TextFormField(
+                    ClearableTextFormField(
                       key: const ValueKey('delete-password'),
                       controller: _passwordController,
                       obscureText: _obscure,

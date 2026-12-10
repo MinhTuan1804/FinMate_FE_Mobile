@@ -1,4 +1,5 @@
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -513,7 +514,7 @@ class _TransferDialogState extends State<_TransferDialog> {
               onChanged: (v) => setState(() => _toId = v),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('transfer-amount'),
               controller: _amount,
               keyboardType: TextInputType.number,

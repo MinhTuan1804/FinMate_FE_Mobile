@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -216,14 +217,14 @@ class _I5InviteMembersScreenState extends ConsumerState<I5InviteMembersScreen> {
                           const SizedBox(height: 4),
                           Text('Người nhận sẽ nhận thư mời có liên kết tham gia.', style: GlassTypography.bodySm(color: GlassColors.textMuted)),
                           const SizedBox(height: 12),
-                          TextField(
+                          ClearableTextField(
                             key: const ValueKey('invite-email'),
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(hintText: 'email@vidu.com'),
                           ),
                           const SizedBox(height: 8),
-                          TextField(
+                          ClearableTextField(
                             key: const ValueKey('invite-message'),
                             controller: _message,
                             maxLength: 200,

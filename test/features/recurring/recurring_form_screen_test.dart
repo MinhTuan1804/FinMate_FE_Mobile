@@ -69,7 +69,8 @@ void main() {
 
   testWidgets('sửa: bật Tạm dừng gọi POST /pause', (tester) async {
     final adapter = await _pump(tester, item: _existing());
-    await tester.ensureVisible(find.byKey(const ValueKey('recurring-paused')));
+    // Công tắc nằm cuối danh sách cuộn (ListView dựng lười): cuộn tới khi nó xuất hiện.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('recurring-paused')), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recurring-paused')));
     await tester.pump();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -150,14 +151,14 @@ class _CreateBillScreenState extends ConsumerState<CreateBillScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextField(
+                        ClearableTextField(
                           key: const ValueKey('bill-title'),
                           controller: _title,
                           maxLength: 120,
                           decoration: const InputDecoration(labelText: 'Nội dung (vd. Tiền điện tháng 11)'),
                         ),
                         const SizedBox(height: 8),
-                        TextField(
+                        ClearableTextField(
                           key: const ValueKey('bill-amount'),
                           controller: _amount,
                           keyboardType: TextInputType.number,
@@ -205,7 +206,7 @@ class _CreateBillScreenState extends ConsumerState<CreateBillScreen> {
                               if (_custom && _selected.contains(m.userId))
                                 SizedBox(
                                   width: 120,
-                                  child: TextField(
+                                  child: ClearableTextField(
                                     key: ValueKey('bill-share-${m.userId}'),
                                     controller: _shares[m.userId],
                                     keyboardType: TextInputType.number,
@@ -239,7 +240,7 @@ class _CreateBillScreenState extends ConsumerState<CreateBillScreen> {
                   ),
                   const SizedBox(height: 16),
                   GlassCard(
-                    child: TextField(
+                    child: ClearableTextField(
                       key: const ValueKey('bill-note'),
                       controller: _note,
                       maxLength: 200,

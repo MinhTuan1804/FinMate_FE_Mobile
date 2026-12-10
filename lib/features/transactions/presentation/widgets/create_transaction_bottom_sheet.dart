@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -718,7 +719,7 @@ class _CreateTransactionBottomSheetState
           const SizedBox(height: 4),
           Semantics(
             label: 'Số tiền (VNĐ)',
-            child: TextField(
+            child: ClearableTextField(
               key: const ValueKey('tx-amount-field'),
               controller: _amountController,
               keyboardType: TextInputType.number,
@@ -947,7 +948,7 @@ class _CreateTransactionBottomSheetState
                 _fieldCard(
                   icon: LucideIcons.fileText,
                   label: 'Ghi chú',
-                  child: TextField(
+                  child: ClearableTextField(
                     controller: _descController,
                     style: _valueStyle,
                     decoration: InputDecoration(

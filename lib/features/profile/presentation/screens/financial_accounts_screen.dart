@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -343,7 +344,7 @@ class _RenameAccountDialogState extends State<_RenameAccountDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Đổi tên tài khoản'),
-      content: TextField(controller: _controller, autofocus: true, decoration: const InputDecoration(labelText: 'Tên gợi nhớ')),
+      content: ClearableTextField(controller: _controller, autofocus: true, decoration: const InputDecoration(labelText: 'Tên gợi nhớ')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Lưu')),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -329,7 +330,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Nhập mã xác nhận'),
-          content: TextField(
+          content: ClearableTextField(
             key: const ValueKey('personal-data-otp'),
             controller: controller,
             keyboardType: TextInputType.number,

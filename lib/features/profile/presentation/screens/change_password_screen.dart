@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -168,7 +169,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                           ),
                         ],
                       ),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('old-password'),
                         controller: _oldPasswordController,
                         obscureText: _obscureOld,
@@ -182,7 +183,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       const SizedBox(height: 16),
                       Text('Mật khẩu mới', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('new-password'),
                         controller: _newPasswordController,
                         obscureText: _obscureNew,
@@ -196,7 +197,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       const SizedBox(height: 16),
                       Text('Xác nhận mật khẩu mới', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('confirm-password'),
                         controller: _confirmPasswordController,
                         obscureText: _obscureConfirm,

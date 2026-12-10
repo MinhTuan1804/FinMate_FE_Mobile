@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -301,7 +302,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: GlassColors.fieldBorder),
             ),
-            child: TextField(
+            child: ClearableTextField(
               key: const ValueKey('budget-limit-input'),
               controller: _limit,
               keyboardType: TextInputType.number,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -280,7 +281,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                     const _FieldLabel('Tên mục tiêu tích lũy'),
                     const SizedBox(height: 8),
                     _FieldBox(
-                      child: TextFormField(
+                      child: ClearableTextFormField(
                         controller: _name,
                         textInputAction: TextInputAction.next,
                         style: GlassTypography.headlineSm(),
@@ -311,7 +312,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: TextFormField(
+                                child: ClearableTextFormField(
                                   controller: _target,
                                   keyboardType: TextInputType.number,
                                   inputFormatters: [

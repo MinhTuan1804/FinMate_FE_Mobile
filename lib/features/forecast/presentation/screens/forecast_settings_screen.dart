@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -205,7 +206,7 @@ class _ForecastSettingsScreenState
             onChanged: (v) => setState(() => _useDefaultReserve = v ?? true),
           ),
           if (!_useDefaultReserve)
-            TextField(
+            ClearableTextField(
               key: const ValueKey('forecast-settings-reserve-amount'),
               controller: _reserveController,
               keyboardType: TextInputType.number,
@@ -233,7 +234,7 @@ class _ForecastSettingsScreenState
             onChanged: (v) => setState(() => _lowBalanceAlertOn = v),
           ),
           if (_lowBalanceAlertOn)
-            TextField(
+            ClearableTextField(
               key: const ValueKey('forecast-settings-low-balance-amount'),
               controller: _lowBalanceController,
               keyboardType: TextInputType.number,
@@ -270,7 +271,7 @@ class _ForecastSettingsScreenState
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: ClearableTextField(
                     key: const ValueKey('forecast-settings-quiet-start'),
                     controller: _quietStartController,
                     decoration: const InputDecoration(
@@ -280,7 +281,7 @@ class _ForecastSettingsScreenState
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: TextField(
+                  child: ClearableTextField(
                     key: const ValueKey('forecast-settings-quiet-end'),
                     controller: _quietEndController,
                     decoration: const InputDecoration(
@@ -345,7 +346,7 @@ class _ForecastSettingsScreenState
             style: AppTypography.caption(context),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('exclusion-transaction-id'),
             controller: _exclusionIdController,
             decoration: const InputDecoration(labelText: 'ID giao dịch'),

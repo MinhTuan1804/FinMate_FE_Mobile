@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/core/format/money.dart';
@@ -203,7 +204,7 @@ class _CostSetupScreenState extends ConsumerState<CostSetupScreen> {
             style: GlassTypography.labelNumeric(),
           ),
           if (showSavingInput)
-            TextField(
+            ClearableTextField(
               key: const ValueKey('cost-saving-amount'),
               controller: _savingController,
               keyboardType: TextInputType.number,

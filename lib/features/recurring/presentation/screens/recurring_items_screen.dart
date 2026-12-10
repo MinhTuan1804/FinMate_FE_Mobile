@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -425,11 +426,11 @@ class _RecurringDialogState extends State<RecurringFormDialog> {
               ),
               const SizedBox(height: 12),
             ],
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên (ví dụ: Tiền nhà, Lương tháng)')),
+            ClearableTextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên (ví dụ: Tiền nhà, Lương tháng)')),
             const SizedBox(height: 12),
-            TextField(controller: _counterparty, decoration: const InputDecoration(labelText: 'Người nhận/trả (tùy chọn, ví dụ: Netflix)')),
+            ClearableTextField(controller: _counterparty, decoration: const InputDecoration(labelText: 'Người nhận/trả (tùy chọn, ví dụ: Netflix)')),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               controller: _amount,
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsSeparatorInputFormatter()],

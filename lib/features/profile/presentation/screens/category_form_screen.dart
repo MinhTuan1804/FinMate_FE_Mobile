@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -222,7 +223,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                       const SizedBox(height: 16),
                       Text('Tên danh mục *', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('category-name'),
                         controller: _name,
                         maxLength: 60,
@@ -361,7 +362,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         key: const ValueKey('category-budget'),
                         controller: _budget,
                         keyboardType: TextInputType.number,

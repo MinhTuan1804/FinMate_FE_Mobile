@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -436,7 +437,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           Row(
             children: [
               Expanded(
-                child: TextFormField(
+                child: ClearableTextFormField(
                   controller: _amountController,
                   keyboardType: TextInputType.number,
                   inputFormatters: [_ThousandsFormatter()],
@@ -584,7 +585,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                 label(LucideIcons.fileText, 'Ghi chú'),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextFormField(
+                  child: ClearableTextFormField(
                     controller: _noteController,
                     textAlign: TextAlign.end,
                     style: AppTypography.body(context),

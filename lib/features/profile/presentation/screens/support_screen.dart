@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -73,7 +74,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
+                ClearableTextField(
                   controller: titleController,
                   decoration: const InputDecoration(
                     labelText: 'Tiêu đề vấn đề',
@@ -106,7 +107,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   },
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                ClearableTextField(
                   controller: messageController,
                   maxLines: 3,
                   decoration: const InputDecoration(

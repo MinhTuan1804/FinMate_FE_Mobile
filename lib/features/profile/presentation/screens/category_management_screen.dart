@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -145,7 +146,7 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('category-search'),
           onChanged: (v) => setState(() => _query = v),
           decoration: InputDecoration(
@@ -394,7 +395,7 @@ class _LimitDialogState extends State<_LimitDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text('Hạn mức "${widget.name}"'),
-        content: TextField(
+        content: ClearableTextField(
           key: const ValueKey('category-limit-input'),
           controller: _amount,
           keyboardType: TextInputType.number,

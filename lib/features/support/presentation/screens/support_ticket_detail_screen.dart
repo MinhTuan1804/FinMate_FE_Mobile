@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -361,7 +362,7 @@ class _SupportTicketDetailScreenState
                         onPressed: _busy ? null : _replyWithImage,
                       ),
                       Expanded(
-                        child: TextField(
+                        child: ClearableTextField(
                           key: const ValueKey('support-reply-input'),
                           controller: _replyCtrl,
                           style: AppTypography.body(context),

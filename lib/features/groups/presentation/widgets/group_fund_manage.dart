@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
@@ -164,14 +165,14 @@ class _EditFundDialogState extends State<_EditFundDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            ClearableTextField(
               key: const ValueKey('fund-name'),
               controller: _name,
               decoration: InputDecoration(labelText: 'Tên quỹ', errorText: _error),
               onChanged: (_) => setState(() => _error = null),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('fund-note'),
               controller: _note,
               minLines: 1,
@@ -315,7 +316,7 @@ class _EditEntryDialogState extends State<_EditEntryDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (_canEditAmount) ...[
-              TextField(
+              ClearableTextField(
                 key: const ValueKey('entry-amount'),
                 controller: _amount,
                 keyboardType: TextInputType.number,
@@ -326,10 +327,10 @@ class _EditEntryDialogState extends State<_EditEntryDialog> {
               const SizedBox(height: 12),
             ],
             if (_canEditMerchant) ...[
-              TextField(key: const ValueKey('entry-merchant'), controller: _merchant, decoration: const InputDecoration(labelText: 'Nơi nhận')),
+              ClearableTextField(key: const ValueKey('entry-merchant'), controller: _merchant, decoration: const InputDecoration(labelText: 'Nơi nhận')),
               const SizedBox(height: 12),
             ],
-            TextField(
+            ClearableTextField(
               key: const ValueKey('entry-note'),
               controller: _note,
               minLines: 1,

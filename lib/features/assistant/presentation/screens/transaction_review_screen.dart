@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -644,7 +645,7 @@ class _TransactionReviewScreenState
               context,
               LucideIcons.fileText,
               'Tên giao dịch',
-              TextField(
+              ClearableTextField(
                 controller: _merchant,
                 textAlign: TextAlign.end,
                 minLines: 1,
@@ -801,7 +802,7 @@ class _TransactionReviewScreenState
                     ),
                   ],
                 ),
-                TextField(
+                ClearableTextField(
                   controller: _note,
                   minLines: 1,
                   maxLines: 3,
@@ -878,7 +879,7 @@ class _TransactionReviewScreenState
                   child: IntrinsicWidth(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 96),
-                      child: TextField(
+                      child: ClearableTextField(
                         controller: _amount,
                         focusNode: _amountFocus,
                         keyboardType: TextInputType.number,

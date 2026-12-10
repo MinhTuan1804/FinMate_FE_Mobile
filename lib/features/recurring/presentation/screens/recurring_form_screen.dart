@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -141,33 +142,42 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     }
   }
 
-  /// Chọn một mục từ danh sách; trả (id,) với id null = "không chọn"; trả null = đóng mà không chọn gì.
-  Future<(String?,)?> _pick(BuildContext context, String title, List<(String, String)> options, String? current) {
+  /// Chọn nguồn thanh toán trong sheet cùng kiểu với sheet chọn danh mục; trả (id,) với id null = "không chọn"; null = đóng mà không chọn gì.
+  Future<(String?,)?> _pickAccount(BuildContext context, List<(String, String)> options, String? current) {
     return showModalBottomSheet<(String?,)>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
-          child: ListView(
-            shrinkWrap: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+        decoration: BoxDecoration(color: GlassColors.canvasEnd, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text(title, style: GlassTypography.headlineSm(color: Theme.of(ctx).colorScheme.onSurface)),
-              ),
-              ListTile(
-                title: const Text('Không chọn'),
-                selected: current == null,
-                onTap: () => Navigator.pop(ctx, (null,)),
-              ),
-              for (final o in options)
-                ListTile(
-                  title: Text(o.$2),
-                  selected: o.$1 == current,
-                  trailing: o.$1 == current ? const Icon(LucideIcons.check, size: 18) : null,
-                  onTap: () => Navigator.pop(ctx, (o.$1,)),
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 10, bottom: 6),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: GlassColors.textMuted.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
                 ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Text('Chọn nguồn thanh toán', style: GlassTypography.headlineSm(color: GlassColors.textPrimary)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    _SheetOption(icon: LucideIcons.circleOff, title: 'Không chọn', selected: current == null, onTap: () => Navigator.pop(ctx, (null,))),
+                    for (final o in options) _SheetOption(icon: LucideIcons.wallet, title: o.$2, selected: o.$1 == current, onTap: () => Navigator.pop(ctx, (o.$1,))),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -188,9 +198,11 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
       );
 
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.only(bottom: 8),
         child: Text(text, style: GlassTypography.labelCaps(color: GlassColors.textSecondary)),
       );
+
+  Widget _field(String label, Widget child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_label(label), child]);
 
   @override
   Widget build(BuildContext context) {
@@ -204,109 +216,88 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     return GlassBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: glassAppBar(
-          context,
-          title: _isEdit ? 'Sửa chi phí định kỳ' : 'Thêm chi phí định kỳ',
-          actions: [
-            TextButton(
-              onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
-              child: Text('Hủy', style: GlassTypography.bodyMd(color: GlassColors.slateAnchor)),
-            ),
-          ],
-        ),
+        appBar: glassAppBar(context, title: _isEdit ? 'Sửa chi phí định kỳ' : 'Thêm chi phí định kỳ'),
         body: SafeArea(
           child: Column(
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   children: [
+                    _amountCard(inflow),
+                    const SizedBox(height: 14),
                     GlassCard(
-                      level: 2,
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          GlassBadge(text: inflow ? 'KHOẢN THU CỐ ĐỊNH' : 'KHOẢN CHI CỐ ĐỊNH'),
-                          if (!_isEdit) ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                for (final d in RecurringDirection.values) ...[
-                                  if (d != RecurringDirection.values.first) const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _Chip(
-                                      key: ValueKey('direction-${d.name}'),
-                                      label: d.label,
-                                      selected: _direction == d,
-                                      expand: true,
-                                      onTap: () => setState(() {
-                                        _direction = d;
-                                        _categoryId = categoryIdIfKind(categories, _categoryId, d == RecurringDirection.inflow ? 'income' : 'expense');
-                                      }),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
+                          const _SectionHeader(icon: LucideIcons.pencilLine, title: 'Thông tin khoản', subtitle: 'Tên dễ nhớ để nhận ra khoản này trong danh sách.'),
                           const SizedBox(height: 16),
-                          _label('SỐ TIỀN THANH TOÁN'),
-                          TextField(
-                            key: const ValueKey('recurring-amount'),
-                            controller: _amount,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [ThousandsSeparatorInputFormatter()],
-                            style: GlassTypography.displayHero().copyWith(fontSize: 26),
-                            decoration: _decoration(hint: '0', suffix: 'VND').copyWith(
-                              hintStyle: GlassTypography.displayHero(color: GlassColors.textMuted).copyWith(fontSize: 26),
-                              suffixStyle: GlassTypography.bodyMd(),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _label(inflow ? 'TÊN KHOẢN THU' : 'TÊN KHOẢN CHI'),
-                          TextField(
-                            key: const ValueKey('recurring-name'),
-                            controller: _name,
-                            textInputAction: TextInputAction.next,
-                            style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
-                            decoration: _decoration(
-                              hint: 'Ví dụ: Tiền nhà, Lương tháng',
-                              prefix: Icon(LucideIcons.pencilLine, size: 18, color: GlassColors.textSecondary),
+                          _field(
+                            inflow ? 'TÊN KHOẢN THU' : 'TÊN KHOẢN CHI',
+                            ClearableTextField(
+                              key: const ValueKey('recurring-name'),
+                              controller: _name,
+                              textInputAction: TextInputAction.next,
+                              style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+                              decoration: _decoration(hint: 'Ví dụ: Tiền nhà, Lương tháng'),
                             ),
                           ),
                           if (!_isEdit) ...[
                             const SizedBox(height: 16),
-                            _label('NGƯỜI NHẬN/TRẢ (TÙY CHỌN)'),
-                            TextField(
-                              key: const ValueKey('recurring-counterparty'),
-                              controller: _counterparty,
-                              style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
-                              decoration: _decoration(hint: 'Ví dụ: Netflix'),
+                            _field(
+                              'NGƯỜI NHẬN/TRẢ (TÙY CHỌN)',
+                              ClearableTextField(
+                                key: const ValueKey('recurring-counterparty'),
+                                controller: _counterparty,
+                                style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+                                decoration: _decoration(hint: 'Ví dụ: Netflix'),
+                              ),
+                            ),
+                          ],
+                          if (categories.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _field(
+                              'DANH MỤC (TÙY CHỌN)',
+                              _PickerTile(
+                                key: const ValueKey('recurring-category'),
+                                icon: LucideIcons.tag,
+                                title: categories.where((c) => c.id == categoryValue).map((c) => c.name).firstOrNull ?? 'Không chọn danh mục',
+                                hasValue: categoryValue != null,
+                                onTap: () async {
+                                  final r = await showCategoryPickerSheet(context, all: categories, kind: _direction == RecurringDirection.inflow ? 'income' : 'expense', selectedId: categoryValue);
+                                  if (r != null) setState(() => _categoryId = r.$1);
+                                },
+                              ),
+                            ),
+                          ],
+                          if (accounts.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _field(
+                              'NGUỒN THANH TOÁN MẶC ĐỊNH (TÙY CHỌN)',
+                              _PickerTile(
+                                key: const ValueKey('recurring-account'),
+                                icon: LucideIcons.wallet,
+                                title: accounts.where((a) => a.id == accountValue).map((a) => a.name).firstOrNull ?? 'Không chọn nguồn tiền',
+                                hasValue: accountValue != null,
+                                onTap: () async {
+                                  final r = await _pickAccount(context, [for (final a in accounts) (a.id, a.name)], accountValue);
+                                  if (r != null) setState(() => _accountId = r.$1);
+                                },
+                              ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     GlassCard(
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (categories.isNotEmpty) ...[
-                            _label('DANH MỤC (TÙY CHỌN)'),
-                            _PickerTile(
-                              key: const ValueKey('recurring-category'),
-                              icon: LucideIcons.tag,
-                              title: categories.where((c) => c.id == categoryValue).map((c) => c.name).firstOrNull ?? 'Không chọn danh mục',
-                              onTap: () async {
-                                final r = await showCategoryPickerSheet(context, all: categories, kind: _direction == RecurringDirection.inflow ? 'income' : 'expense', selectedId: categoryValue);
-                                if (r != null) setState(() => _categoryId = r.$1);
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                          ],
+                          const _SectionHeader(icon: LucideIcons.calendarClock, title: 'Lịch lặp lại', subtitle: 'Dự báo dùng lịch này để trừ hoặc cộng tiền đúng ngày.'),
+                          const SizedBox(height: 16),
                           _label('CHU KỲ LẶP LẠI'),
                           // Một hàng, chia đều bề rộng để 3 chu kỳ không xuống dòng ở máy hẹp.
                           Row(
@@ -326,91 +317,69 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 20),
-                          _label('NGÀY ĐẾN HẠN TIẾP THEO'),
-                          Semantics(
-                            button: true,
-                            label: 'Chọn ngày đến hạn tiếp theo',
-                            child: InkWell(
+                          const SizedBox(height: 16),
+                          _field(
+                            'NGÀY ĐẾN HẠN TIẾP THEO',
+                            _PickerTile(
                               key: const ValueKey('recurring-date'),
-                              borderRadius: GlassRadius.roundedInput,
+                              icon: LucideIcons.calendar,
+                              title: _nextDueDate == null ? 'Chọn ngày' : DateFormat('dd/MM/yyyy').format(_nextDueDate!),
+                              subtitle: 'Lặp ${_cadence.label.toLowerCase()}',
+                              hasValue: _nextDueDate != null,
+                              semanticLabel: 'Chọn ngày đến hạn tiếp theo',
                               onTap: _pickDate,
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 56),
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: GlassColors.fieldFill,
-                                  borderRadius: GlassRadius.roundedInput,
-                                  border: Border.all(color: GlassColors.fieldBorder),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(LucideIcons.calendar, size: 18, color: GlassColors.slateAnchor),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _nextDueDate == null ? 'Chọn ngày' : DateFormat('dd/MM/yyyy').format(_nextDueDate!),
-                                            style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
-                                          ),
-                                          Text('Lặp ${_cadence.label.toLowerCase()}', style: GlassTypography.bodySm()),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
                           ),
-                          if (!_isEdit) ...[
-                            const SizedBox(height: 20),
-                            _label('TRẢ GÓP (TÙY CHỌN)'),
+                        ],
+                      ),
+                    ),
+                    if (!_isEdit) ...[
+                      const SizedBox(height: 14),
+                      GlassCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _SectionHeader(icon: LucideIcons.layers, title: 'Trả góp (tùy chọn)', subtitle: 'Để trống nếu khoản này lặp mãi.'),
+                            const SizedBox(height: 16),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: TextField(
-                                    key: const ValueKey('recurring-total'),
-                                    controller: _total,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Tổng số kỳ', hintText: 'vd 12'),
+                                  child: _field(
+                                    'TỔNG SỐ KỲ',
+                                    ClearableTextField(
+                                      key: const ValueKey('recurring-total'),
+                                      controller: _total,
+                                      keyboardType: TextInputType.number,
+                                      style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+                                      decoration: _decoration(hint: 'vd 12'),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: TextField(
-                                    key: const ValueKey('recurring-prepaid'),
-                                    controller: _prepaid,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Đã trả trước', hintText: 'vd 0'),
+                                  child: _field(
+                                    'ĐÃ TRẢ TRƯỚC',
+                                    ClearableTextField(
+                                      key: const ValueKey('recurring-prepaid'),
+                                      controller: _prepaid,
+                                      keyboardType: TextInputType.number,
+                                      style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+                                      decoration: _decoration(hint: 'vd 0'),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text('Để trống nếu khoản này lặp mãi. Có số kỳ thì dự báo ngừng trừ tiền sau kỳ cuối.', style: GlassTypography.bodySm()),
-                            ),
+                            const SizedBox(height: 10),
+                            Text('Có số kỳ thì dự báo ngừng trừ tiền sau kỳ cuối.', style: GlassTypography.bodySm()),
                           ],
-                          if (accounts.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            _label('NGUỒN THANH TOÁN MẶC ĐỊNH (TÙY CHỌN)'),
-                            _PickerTile(
-                              key: const ValueKey('recurring-account'),
-                              icon: LucideIcons.wallet,
-                              title: accounts.where((a) => a.id == accountValue).map((a) => a.name).firstOrNull ?? 'Không chọn nguồn tiền',
-                              onTap: () async {
-                                final r = await _pick(context, 'Chọn nguồn thanh toán', [for (final a in accounts) (a.id, a.name)], accountValue);
-                                if (r != null) setState(() => _accountId = r.$1);
-                              },
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                     if (_isEdit && _canPause) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       GlassCard(
                         padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
                         child: Material(
@@ -437,7 +406,21 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                   child: Semantics(
                     liveRegion: true,
-                    child: Text(_error!, style: GlassTypography.bodyMd(color: GlassColors.danger)),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: GlassColors.danger.withValues(alpha: 0.12),
+                        borderRadius: GlassRadius.roundedInput,
+                        border: Border.all(color: GlassColors.danger.withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(LucideIcons.circleAlert, size: 18, color: GlassColors.danger),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(_error!, style: GlassTypography.bodyMd(color: GlassColors.danger))),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               GlassBottomDock(
@@ -453,13 +436,159 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                         loading: _saving,
                         onPressed: _save,
                       ),
-                      const SizedBox(height: 10),
-                      GlassSecondaryButton(label: 'Hủy bỏ', onPressed: _saving ? null : () => Navigator.of(context).maybePop()),
+                      const SizedBox(height: 4),
+                      TextButton(
+                        key: const ValueKey('recurring-cancel'),
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
+                        child: Text('Hủy bỏ', style: GlassTypography.bodyMd(color: GlassColors.textMuted)),
+                      ),
                     ],
                   ),
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Thẻ đầu: loại khoản, chiều tiền (chỉ khi tạo) và số tiền cỡ lớn, cùng kiểu ô số tiền của màn ngân sách.
+  Widget _amountCard(bool inflow) {
+    final categories = ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
+    return GlassCard(
+      level: 2,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: GlassBadge(text: inflow ? 'KHOẢN THU CỐ ĐỊNH' : 'KHOẢN CHI CỐ ĐỊNH')),
+          if (!_isEdit) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                for (final d in RecurringDirection.values) ...[
+                  if (d != RecurringDirection.values.first) const SizedBox(width: 8),
+                  Expanded(
+                    child: _Chip(
+                      key: ValueKey('direction-${d.name}'),
+                      label: d.label,
+                      selected: _direction == d,
+                      expand: true,
+                      onTap: () => setState(() {
+                        _direction = d;
+                        _categoryId = categoryIdIfKind(categories, _categoryId, d == RecurringDirection.inflow ? 'income' : 'expense');
+                      }),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          _label('SỐ TIỀN THANH TOÁN'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: GlassColors.fieldFill,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: GlassColors.fieldBorder),
+            ),
+            child: ClearableTextField(
+              key: const ValueKey('recurring-amount'),
+              controller: _amount,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              style: GlassTypography.displayHero().copyWith(fontSize: 26),
+              cursorColor: GlassColors.slateAnchor,
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                hintText: '0',
+                hintStyle: GlassTypography.displayHero(color: GlassColors.textMuted).copyWith(fontSize: 26),
+                suffixText: '₫',
+                suffixStyle: GlassTypography.displayHero(color: GlassColors.textSecondary).copyWith(fontSize: 26),
+                semanticCounterText: 'Số tiền thanh toán (VNĐ)',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tiêu đề một nhóm trường: ô icon + tên nhóm + một dòng giải thích (cùng kiểu "Ngưỡng cảnh báo" ở màn ngân sách).
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.icon, required this.title, required this.subtitle});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: GlassColors.activeFill, borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, size: 18, color: GlassColors.activeFg),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text(title, style: GlassTypography.headlineSm())),
+              const SizedBox(height: 2),
+              Text(subtitle, style: GlassTypography.bodySm()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Một dòng trong sheet chọn nguồn thanh toán, cùng kiểu dòng của sheet chọn danh mục.
+class _SheetOption extends StatelessWidget {
+  const _SheetOption({required this.icon, required this.title, required this.selected, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: title,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: selected ? GlassColors.activeFill : GlassColors.fieldFill,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: selected ? GlassColors.activeBorder : GlassColors.fieldBorder),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: selected ? GlassColors.activeFg : GlassColors.textMuted),
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (selected) Icon(LucideIcons.check, size: 18, color: GlassColors.activeFg),
+              ],
+            ),
           ),
         ),
       ),
@@ -514,18 +643,22 @@ class _Chip extends StatelessWidget {
 }
 
 /// Ô chọn dạng thẻ (icon + giá trị + mũi tên) mở danh sách chọn, theo kiểu hàng "Danh mục chi tiêu" trong Figma G8.
+/// [hasValue] false: chưa chọn nên chữ mờ hơn (chỉ gợi ý), true: chữ đậm như một giá trị.
 class _PickerTile extends StatelessWidget {
-  const _PickerTile({super.key, required this.icon, required this.title, required this.onTap});
+  const _PickerTile({super.key, required this.icon, required this.title, required this.onTap, this.subtitle, this.hasValue = true, this.semanticLabel});
 
   final IconData icon;
   final String title;
+  final String? subtitle;
+  final bool hasValue;
+  final String? semanticLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: title,
+      label: semanticLabel ?? title,
       child: InkWell(
         borderRadius: GlassRadius.roundedInput,
         onTap: onTap,
@@ -547,7 +680,19 @@ class _PickerTile extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(title, style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: GlassTypography.bodyMd(color: hasValue ? GlassColors.textPrimary : GlassColors.textMuted).copyWith(fontWeight: hasValue ? FontWeight.w600 : FontWeight.w400),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) Text(subtitle!, style: GlassTypography.bodySm()),
+                  ],
+                ),
               ),
               Icon(LucideIcons.chevronRight, size: 18, color: GlassColors.textMuted),
             ],

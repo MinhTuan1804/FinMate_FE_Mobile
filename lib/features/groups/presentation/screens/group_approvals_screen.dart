@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:finmate/core/format/money.dart';
@@ -44,7 +45,7 @@ class _GroupApprovalsScreenState extends ConsumerState<GroupApprovalsScreen> {
       final ok = await GlassDialog.custom<bool>(
         context,
         title: 'Từ chối khoản này?',
-        contentBuilder: (ctx, setState) => TextField(
+        contentBuilder: (ctx, setState) => ClearableTextField(
           key: const ValueKey('reject-reason'),
           controller: controller,
           maxLength: 200,

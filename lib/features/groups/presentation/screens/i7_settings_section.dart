@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -81,7 +82,7 @@ class GroupSettingsSection extends ConsumerWidget {
             style: GlassTypography.bodySm(color: GlassColors.textMuted),
           ),
           const SizedBox(height: 12),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('approval-amount'),
             controller: controller,
             autofocus: true,

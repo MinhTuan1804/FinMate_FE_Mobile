@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
@@ -56,7 +57,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final field = TextFormField(
+    final field = ClearableTextFormField(
       controller: widget.controller,
       obscureText: widget.isPassword && _obscure,
       keyboardType: widget.keyboardType,

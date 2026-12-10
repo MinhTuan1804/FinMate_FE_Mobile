@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -2152,13 +2153,13 @@ class _GoalEditSheetState extends State<_GoalEditSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
+          ClearableTextField(
             key: const ValueKey('goal-name'),
             controller: _name,
             decoration: const InputDecoration(labelText: 'Tên mục tiêu'),
           ),
           const SizedBox(height: 8),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('goal-amount'),
             controller: _amount,
             keyboardType: TextInputType.number,
@@ -2279,7 +2280,7 @@ class _RowEditSheetState extends State<_RowEditSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
+          ClearableTextField(
             key: const ValueKey('edit-amount'),
             controller: _amount,
             keyboardType: TextInputType.number,
@@ -2290,7 +2291,7 @@ class _RowEditSheetState extends State<_RowEditSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          TextField(
+          ClearableTextField(
             key: const ValueKey('edit-note'),
             controller: _note,
             decoration: const InputDecoration(labelText: 'Ghi chú'),

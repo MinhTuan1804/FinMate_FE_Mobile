@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -737,7 +738,7 @@ class _RepayDialogState extends State<_RepayDialog> {
                               child: Row(
                                 children: [
                                   Expanded(
-                                    child: TextField(
+                                    child: ClearableTextField(
                                       key: const ValueKey('repay-amount'),
                                       controller: _amount,
                                       keyboardType: TextInputType.number,
@@ -755,7 +756,7 @@ class _RepayDialogState extends State<_RepayDialog> {
                                 ],
                               ),
                             ),
-                            TextField(
+                            ClearableTextField(
                               key: const ValueKey('repay-interest'),
                               controller: _interest,
                               keyboardType: TextInputType.number,

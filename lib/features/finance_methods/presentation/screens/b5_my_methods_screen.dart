@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1515,7 +1516,7 @@ class _ParamsDialogState extends State<_ParamsDialog> {
               ).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
-          TextField(
+          ClearableTextField(
             key: ValueKey('param-field-${p.key}'),
             controller: _controllers[p.key],
             keyboardType: isMinutes

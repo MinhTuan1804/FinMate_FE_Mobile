@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -1301,7 +1302,7 @@ class _ScenarioDialogState extends State<_ScenarioDialog> {
               onSelectionChanged: (s) => setState(() => _direction = s.first),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('scenario-amount'),
               controller: _amount,
               keyboardType: TextInputType.number,
@@ -1309,7 +1310,7 @@ class _ScenarioDialogState extends State<_ScenarioDialog> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ClearableTextField(
               key: const ValueKey('scenario-label'),
               controller: _label,
               decoration: const InputDecoration(labelText: 'Ghi chú'),
@@ -1382,7 +1383,7 @@ class _GoalScenarioDialogState extends State<_GoalScenarioDialog> {
 
     return AlertDialog(
       title: const Text('Thử mức góp khác'),
-      content: TextField(
+      content: ClearableTextField(
         key: const ValueKey('goal-scenario-amount'),
         controller: _amount,
         keyboardType: TextInputType.number,

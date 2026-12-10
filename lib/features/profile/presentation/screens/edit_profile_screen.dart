@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -134,7 +135,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       const Divider(height: 24),
                       Text('Họ và tên', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         controller: _nameController,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(hintText: 'Nhập tên của bạn', prefixIcon: Icon(LucideIcons.user, size: 18)),
@@ -143,7 +144,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       const SizedBox(height: 16),
                       Text('Email nhận thông báo giao dịch', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
-                      TextFormField(
+                      ClearableTextFormField(
                         initialValue: user?.email ?? '',
                         readOnly: true,
                         decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.mail, size: 18), filled: true),
@@ -209,7 +210,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 ),
                               ],
                             ),
-                            TextFormField(
+                            ClearableTextFormField(
                               key: const ValueKey('income-field'),
                               controller: _incomeController,
                               keyboardType: TextInputType.number,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/clearable_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -176,7 +177,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        ClearableTextField(
           key: const ValueKey('support-search'),
           onChanged: (v) => setState(() => _query = v),
           decoration: InputDecoration(
