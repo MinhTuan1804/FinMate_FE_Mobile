@@ -34,6 +34,9 @@ class _FakeAccounts extends StateNotifier<AsyncValue<List<FinancialAccount>>> im
   _FakeAccounts(super.state);
 
   @override
+  Future<void> load() async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -74,7 +74,7 @@ void main() {
         deleteGoal: (id) async => deleted.add(id),
       );
 
-  String inTwoMonths() => DateTime.now().add(const Duration(days: 62)).toUtc().toIso8601String();
+  String inTwoMonths() => DateTime.now().add(const Duration(days: 70)).toUtc().toIso8601String();
 
   setUp(() {
     created = [];

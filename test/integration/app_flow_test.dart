@@ -135,7 +135,7 @@ class _FakeBackend {
             ? respondJson({'success': false, 'data': null, 'error': {'code': 'AUTH_INVALID_REFRESH', 'message': 'Phiên hết hạn.'}}, status: 401)
             : respondFixture('login');
       case ('GET', '/users/me'):
-        if (sessionExpired) return respondJson({'success': false, 'data': null, 'error': {'code': 'AUTH_TOKEN_EXPIRED', 'message': 'Hết hạn.'}}, status: 401);
+        if (sessionExpired) return respondJson({'success': false, 'data': null, 'error': {'code': 'UNAUTHORIZED', 'message': 'Hết hạn.'}}, status: 401);
         return ok(me);
       case ('POST', '/transactions'):
         final body = o.data as Map;
@@ -296,8 +296,6 @@ void main() {
     // Chưa có thu nhập nên router đưa vào onboarding
     expect(find.textContaining('Thiết lập ban đầu'), findsOneWidget);
 
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
 
