@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -228,7 +229,7 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
       );
       context.go('/home');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _creating = false);
     }

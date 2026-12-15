@@ -14,6 +14,7 @@ import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/glass_loading_spinner.dart';
 import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 
@@ -1240,12 +1241,7 @@ class _MethodManageCard extends ConsumerWidget {
     try {
       await ref.read(myMethodsControllerProvider.notifier).end(um.id);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

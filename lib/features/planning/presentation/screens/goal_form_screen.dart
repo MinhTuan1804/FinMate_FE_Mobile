@@ -16,6 +16,7 @@ import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_bottom_dock.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 const _invalidAmount = 'Vui lòng nhập số tiền hợp lệ';
 
@@ -150,12 +151,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _saving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
       return;
     }
     messenger.showSnackBar(

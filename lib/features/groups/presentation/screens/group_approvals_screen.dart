@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/groups/data/group_debts_repository.dart';
@@ -77,7 +78,7 @@ class _GroupApprovalsScreenState extends ConsumerState<GroupApprovalsScreen> {
       ref.read(groupsControllerProvider.notifier).load(silent: true);
       messenger.showSnackBar(SnackBar(content: Text(approve ? 'Đã duyệt khoản này' : 'Đã từ chối khoản này')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -37,7 +38,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(successMessage)));
       return true;
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
       return false;
     }
   }
@@ -168,7 +169,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
       ref.read(groupsControllerProvider.notifier).load(silent: true);
       messenger.showSnackBar(const SnackBar(content: Text('Đã tạo quỹ chung')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -191,7 +192,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
       }
       messenger.showSnackBar(const SnackBar(content: Text('Đã rời nhóm')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

@@ -31,9 +31,9 @@ class WelcomeScreen extends StatelessWidget {
                 Text('FinMate', textAlign: TextAlign.center, style: GlassTypography.displayHero()),
                 const SizedBox(height: 8),
                 Text(
-                  'Trợ lý quản lý tài chính cá nhân thông minh\nTự động ghi chép và kiểm soát ngân sách tối ưu',
+                  'Trợ lý quản lý tài chính cá nhân thông minh, tự động ghi chép và kiểm soát ngân sách tối ưu',
                   textAlign: TextAlign.center,
-                  style: GlassTypography.bodyLg(color: GlassColors.textSecondary).copyWith(height: 1.4),
+                  style: GlassTypography.bodyMd(color: GlassColors.textSecondary).copyWith(height: 1.4),
                 ),
                 const Spacer(flex: 3),
                 GlassCard(

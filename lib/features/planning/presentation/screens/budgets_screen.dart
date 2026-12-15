@@ -158,6 +158,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         ),
         const SizedBox(height: 16),
         if (overall == null) _invite(context) else _hero(context, planning, overall, now),
+        const SizedBox(height: 16),
+        _aiSuggestEntry(),
         const SizedBox(height: 24),
         Row(
           children: [
@@ -190,6 +192,29 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             const SizedBox(height: 10),
           ],
       ],
+    );
+  }
+
+  /// Chưa có endpoint BE nào gợi ý cách phân bổ ngân sách giữa các danh mục — nút khóa kèm nhãn
+  /// "Sắp ra mắt", không tự bịa gợi ý bằng logic phía client.
+  Widget _aiSuggestEntry() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        key: const ValueKey('budget-ai-suggest'),
+        onPressed: null,
+        style: OutlinedButton.styleFrom(
+          disabledForegroundColor: GlassColors.textMuted,
+          side: BorderSide(color: GlassColors.fieldBorder),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        icon: const Icon(LucideIcons.sparkles, size: 18),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Để AI gợi ý phân bổ · Sắp ra mắt', maxLines: 1, style: GlassTypography.bodyMd(color: GlassColors.textMuted).copyWith(fontWeight: FontWeight.w600)),
+        ),
+      ),
     );
   }
 

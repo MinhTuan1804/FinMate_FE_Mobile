@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -42,7 +43,7 @@ class _C5EditBeneficiaryScreenState extends ConsumerState<C5EditBeneficiaryScree
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu thay đổi.')));
       context.pop();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -72,7 +73,7 @@ class _C5EditBeneficiaryScreenState extends ConsumerState<C5EditBeneficiaryScree
       if (!mounted) return;
       context.pop();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _deleting = false);
     }

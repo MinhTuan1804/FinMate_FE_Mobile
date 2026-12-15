@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 /// Phiên đăng nhập: đăng xuất toàn bộ thiết bị. Token thông báo đẩy do app tự đăng ký (push_messaging.dart), không có thao tác nào ở đây.
 class DevicesScreen extends ConsumerStatefulWidget {
@@ -36,7 +36,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       await ref.read(authControllerProvider.notifier).logoutAllDevices();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+        showAppErrorSnackBar(ScaffoldMessenger.of(context), e);
       }
     } finally {
       if (mounted) setState(() => _loggingOutAll = false);

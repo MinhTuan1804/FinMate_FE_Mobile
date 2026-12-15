@@ -9,6 +9,7 @@ import 'package:finmate/features/forecast/data/forecast_repository.dart';
 import 'package:finmate/features/forecast/domain/forecast.dart';
 import 'package:finmate/features/forecast/presentation/controllers/forecast_controller.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 String _exclusionReasonLabel(String value) => switch (value) {
   'one_off' => 'Chi một lần',
@@ -107,12 +108,7 @@ class _ForecastSettingsScreenState
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -125,12 +121,7 @@ class _ForecastSettingsScreenState
           .read(forecastSettingsControllerProvider.notifier)
           .setAccountInclusion(accountId, included);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -149,12 +140,7 @@ class _ForecastSettingsScreenState
           );
       if (mounted) setState(() => _exclusionResult = result);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _exclusionBusy = false);
     }

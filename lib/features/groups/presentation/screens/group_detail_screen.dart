@@ -20,6 +20,7 @@ import 'package:finmate/features/transactions/domain/entities/transaction_entity
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 import 'package:finmate/core/widgets/cursor_pager.dart';
 
@@ -265,12 +266,7 @@ class _HeroFundCard extends ConsumerWidget {
       _refreshFund(ref, fundId);
       messenger.showSnackBar(const SnackBar(content: Text('Đã nạp quỹ nhóm')));
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -285,13 +281,7 @@ class _HeroFundCard extends ConsumerWidget {
       categories = await ref.read(categoriesProvider.future);
       groupCategories = await ref.read(groupCategoriesProvider(groupId).future);
     } catch (e) {
-      if (context.mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage(e)),
-            backgroundColor: GlassColors.danger,
-          ),
-        );
+      if (context.mounted) showAppErrorSnackBar(ScaffoldMessenger.of(context), e);
       return;
     }
     if (!context.mounted) return;
@@ -331,12 +321,7 @@ class _HeroFundCard extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

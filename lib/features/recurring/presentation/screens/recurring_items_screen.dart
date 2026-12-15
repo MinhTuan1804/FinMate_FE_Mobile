@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -42,7 +43,7 @@ class RecurringItemsScreen extends ConsumerWidget {
           );
       messenger.showSnackBar(const SnackBar(content: Text('Đã tạo khoản định kỳ')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -67,7 +68,7 @@ class RecurringItemsScreen extends ConsumerWidget {
           );
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu khoản định kỳ')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -77,7 +78,7 @@ class RecurringItemsScreen extends ConsumerWidget {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(successMessage)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

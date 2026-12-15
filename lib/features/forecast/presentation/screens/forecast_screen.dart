@@ -17,6 +17,7 @@ import 'package:finmate/features/forecast/presentation/controllers/forecast_cont
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 final _dayFormat = DateFormat('dd/MM');
 
@@ -186,12 +187,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -213,12 +209,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _categoryApplyBusyId = null);
     }
@@ -239,12 +230,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       if (!mounted) return;
       setState(() => _goalScenarioResult = result);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _goalScenarioBusy = false);
     }
@@ -271,12 +257,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         _spendableScenario = spendable;
       });
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _scenarioBusy = false);
     }
