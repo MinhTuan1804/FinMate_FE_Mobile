@@ -172,7 +172,8 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   Widget _scope() {
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
     final used = ref.watch(planningControllerProvider).valueOrNull?.categoryBudgets.map((b) => b.categoryId).toSet() ?? const <String?>{};
-    final free = categories.where((c) => !used.contains(c.id)).toList();
+    // Ngân sách chỉ áp cho Chi tiêu — loại bỏ danh mục Thu nhập khỏi phạm vi chọn.
+    final free = categories.where((c) => c.kind == 'expense' && !used.contains(c.id)).toList();
 
     return GlassCard(
       padding: const EdgeInsets.all(17),

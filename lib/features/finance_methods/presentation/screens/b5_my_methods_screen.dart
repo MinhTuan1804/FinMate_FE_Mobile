@@ -559,6 +559,16 @@ class _GoalsCard extends ConsumerWidget {
                       ).copyWith(fontWeight: FontWeight.w600),
                     ),
                     Text(s.description, style: GlassTypography.bodySm()),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: ValueKey('use-goal-suggestion-${s.templateCode}'),
+                        onPressed: () => context.push('/planning/goals/form', extra: s.name),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
+                        icon: Icon(LucideIcons.sparkles, size: 16, color: GlassColors.slateAnchor),
+                        label: Text('Dùng mẫu này', style: GlassTypography.bodySm(color: GlassColors.slateAnchor).copyWith(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
                   ],
                 ),
               ),

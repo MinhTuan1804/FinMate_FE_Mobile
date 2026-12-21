@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
@@ -17,7 +18,10 @@ import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_bottom_dock.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
+import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
 
 const _invalidAmount = 'Vui lòng nhập số tiền hợp lệ';
@@ -32,17 +36,17 @@ class BudgetsScreen extends ConsumerStatefulWidget {
 }
 
 class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
-  void _snack(String message, {bool error = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: error ? GlassColors.danger : null),
-    );
+  void _snackSuccess(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<T?> _run<T>(Future<T> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       return await action();
     } catch (e) {
-      if (mounted) _snack(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
       return null;
     }
   }
@@ -65,7 +69,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     if (confirmed != true || !mounted) return;
 
     final ok = await _run(() => ref.read(planningControllerProvider.notifier).deleteBudget(budget.id).then((_) => true));
-    if (ok == true) _snack('Đã xoá ngân sách');
+    if (ok == true) _snackSuccess('Đã xoá ngân sách');
   }
 
   Future<void> _transfer(PlanningState planning) async {
@@ -79,7 +83,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         .read(planningControllerProvider.notifier)
         .transferBudgetLimit(fromBudgetId: result.fromBudgetId, toBudgetId: result.toBudgetId, amountCents: result.amount)
         .then((_) => true));
-    if (ok == true) _snack('Đã chuyển hạn mức');
+    if (ok == true) _snackSuccess('Đã chuyển hạn mức');
   }
 
   @override
@@ -511,46 +515,72 @@ class _TransferDialogState extends State<_TransferDialog> {
     }
   }
 
+  InputDecoration _glassDropdownDecoration(String label) => InputDecoration(
+        labelText: label,
+        labelStyle: GlassTypography.bodyMd(color: GlassColors.textSecondary),
+        filled: true,
+        fillColor: GlassColors.fieldFill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5)),
+        enabledBorder: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5)),
+        focusedBorder: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: const BorderSide(color: GlassColors.accentSkyBlue, width: 1.5)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Chuyển hạn mức'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              key: const ValueKey('transfer-from'),
-              initialValue: _fromId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Từ danh mục'),
-              items: widget.budgets.map((b) => DropdownMenuItem(value: b.id, child: Text(b.category))).toList(),
-              onChanged: (v) => setState(() => _fromId = v),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: const ValueKey('transfer-to'),
-              initialValue: _toId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Đến danh mục'),
-              items: widget.budgets.map((b) => DropdownMenuItem(value: b.id, child: Text(b.category))).toList(),
-              onChanged: (v) => setState(() => _toId = v),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const ValueKey('transfer-amount'),
-              controller: _amount,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
-              decoration: InputDecoration(labelText: 'Số tiền chuyển (VNĐ)', errorText: _error),
-            ),
-          ],
+    return GlassDialogShell(
+      title: 'Chuyển hạn mức',
+      child: Flexible(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const ValueKey('transfer-from'),
+                initialValue: _fromId,
+                isExpanded: true,
+                style: GlassTypography.bodyMd(color: GlassColors.textPrimary),
+                dropdownColor: GlassColors.glassFillModal,
+                decoration: _glassDropdownDecoration('Từ danh mục'),
+                items: widget.budgets.map((b) => DropdownMenuItem(value: b.id, child: Text(b.category))).toList(),
+                onChanged: (v) => setState(() => _fromId = v),
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('transfer-to'),
+                initialValue: _toId,
+                isExpanded: true,
+                style: GlassTypography.bodyMd(color: GlassColors.textPrimary),
+                dropdownColor: GlassColors.glassFillModal,
+                decoration: _glassDropdownDecoration('Đến danh mục'),
+                items: widget.budgets.map((b) => DropdownMenuItem(value: b.id, child: Text(b.category))).toList(),
+                onChanged: (v) => setState(() => _toId = v),
+              ),
+              const SizedBox(height: 14),
+              GlassTextField(
+                key: const ValueKey('transfer-amount'),
+                controller: _amount,
+                label: 'Số tiền chuyển (VNĐ)',
+                hintText: '0',
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: GlassTypography.bodySm(color: GlassColors.danger)),
+              ],
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: GlassGhostButton(label: 'Hủy', onPressed: () => Navigator.pop(context))),
+                  const SizedBox(width: 12),
+                  Expanded(child: GlassPrimaryButton(label: 'Chuyển', onPressed: _submit)),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-        ElevatedButton(onPressed: _submit, child: const Text('Chuyển')),
-      ],
     );
   }
 }

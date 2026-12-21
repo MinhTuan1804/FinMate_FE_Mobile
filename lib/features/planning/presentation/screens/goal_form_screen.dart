@@ -24,14 +24,17 @@ const _invalidAmount = 'Vui lòng nhập số tiền hợp lệ';
 class GoalFormScreen extends ConsumerStatefulWidget {
   final SavingsGoalEntity? goal;
 
-  const GoalFormScreen({super.key, this.goal});
+  /// Tên điền sẵn khi tạo mới từ một mẫu gợi ý (bỏ qua nếu [goal] khác null — khi đó đang sửa).
+  final String? initialTitle;
+
+  const GoalFormScreen({super.key, this.goal, this.initialTitle});
 
   @override
   ConsumerState<GoalFormScreen> createState() => _GoalFormScreenState();
 }
 
 class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
-  late final _name = TextEditingController(text: widget.goal?.title ?? '');
+  late final _name = TextEditingController(text: widget.goal?.title ?? widget.initialTitle ?? '');
   late final _target = TextEditingController(
     text: widget.goal == null
         ? ''
@@ -73,6 +76,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           : now.add(const Duration(days: 90)),
       firstDate: now,
       lastDate: DateTime(now.year + 30),
+      locale: const Locale('vi'),
     );
     if (picked != null) {
       setState(() {

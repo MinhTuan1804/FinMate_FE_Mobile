@@ -39,7 +39,6 @@ import 'package:finmate/features/support/presentation/screens/support_create_scr
 import 'package:finmate/features/support/presentation/screens/support_screen.dart';
 import 'package:finmate/features/support/presentation/screens/support_ticket_detail_screen.dart';
 import 'package:finmate/features/support/presentation/screens/support_access_log_screen.dart';
-import 'package:finmate/features/subscriptions/presentation/screens/subscriptions_screen.dart';
 
 import 'package:finmate/features/categories/presentation/screens/categories_screen.dart';
 import 'package:finmate/features/recurring/presentation/screens/recurring_items_screen.dart';
@@ -53,7 +52,6 @@ import 'package:finmate/features/groups/presentation/screens/i4_members_screen.d
 import 'package:finmate/features/groups/presentation/screens/i5_invite_members_screen.dart';
 import 'package:finmate/features/groups/presentation/screens/i7_group_settings_screen.dart';
 import 'package:finmate/features/groups/presentation/screens/accept_invitation_screen.dart';
-import 'package:finmate/features/groups/presentation/screens/group_finance_screen.dart';
 import 'package:finmate/features/forecast/presentation/screens/f3_cashflow_forecast_screen.dart';
 import 'package:finmate/features/forecast/presentation/screens/f5_purchase_check_screen.dart';
 import 'package:finmate/features/forecast/presentation/screens/forecast_screen.dart';
@@ -385,7 +383,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/planning/goals/form',
-        builder: (context, state) => GoalFormScreen(goal: state.extra as SavingsGoalEntity?),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is SavingsGoalEntity) return GoalFormScreen(goal: extra);
+          if (extra is String) return GoalFormScreen(initialTitle: extra);
+          return const GoalFormScreen();
+        },
       ),
       GoRoute(
         path: '/planning/budgets',
@@ -547,16 +550,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SupportAccessLogScreen(),
       ),
       GoRoute(
-        path: '/subscriptions',
-        builder: (context, state) => const SubscriptionsScreen(),
-      ),
-      GoRoute(
         path: '/accept-invitation',
         builder: (context, state) => AcceptInvitationScreen(initialToken: state.extra is String ? state.extra as String : null),
-      ),
-      GoRoute(
-        path: '/group-finance',
-        builder: (context, state) => GroupFinanceScreen(groupId: state.extra as String),
       ),
       GoRoute(
         // Mở lại y hệt K1WidgetConfigScreen (dùng chung với lối vào native WidgetConfigActivity lúc

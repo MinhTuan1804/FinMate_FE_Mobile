@@ -10,6 +10,7 @@ import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/features/support/presentation/controllers/support_controller.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
 
 String _statusLabel(String s) => switch (s) {
   'New' => 'Mới',
@@ -141,6 +142,14 @@ class _SupportTicketDetailScreenState
   }
 
   Future<void> _close() async {
+    final confirmed = await GlassDialog.confirm(
+      context,
+      title: 'Đóng yêu cầu?',
+      message: 'Bạn sẽ không thể gửi thêm tin nhắn sau khi đóng. Bạn có thể tạo yêu cầu hỗ trợ mới nếu cần hỗ trợ tiếp.',
+      confirmLabel: 'Đóng yêu cầu',
+      isDanger: true,
+    );
+    if (confirmed != true) return;
     setState(() => _busy = true);
     try {
       await ref

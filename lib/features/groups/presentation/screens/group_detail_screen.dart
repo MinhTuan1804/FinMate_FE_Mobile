@@ -118,8 +118,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                   LucideIcons.settings,
                   color: GlassColors.textPrimary,
                 ),
-                onPressed: () =>
-                    context.push('/group-settings', extra: widget.groupId),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                  context.push('/group-settings', extra: widget.groupId);
+                },
               ),
               orElse: () => const SizedBox.shrink(),
             ),
@@ -227,7 +229,10 @@ class _HeroFundCard extends ConsumerWidget {
         ),
         action: SnackBarAction(
           label: 'Cài đặt nhóm',
-          onPressed: () => context.push('/group-settings', extra: groupId),
+          onPressed: () {
+            ScaffoldMessenger.of(context).removeCurrentSnackBar();
+            context.push('/group-settings', extra: groupId);
+          },
         ),
       ),
     );
@@ -1038,8 +1043,10 @@ class _FundTab extends ConsumerWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 key: const ValueKey('fund-tab-go-settings'),
-                onPressed: () =>
-                    context.push('/group-settings', extra: groupId),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                  context.push('/group-settings', extra: groupId);
+                },
                 child: const Text('Tạo quỹ chung trong Cài đặt nhóm'),
               ),
             ],

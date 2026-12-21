@@ -7,7 +7,9 @@ import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
+import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
+import 'package:finmate/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:finmate/features/qr_transfers/domain/qr_transfer.dart';
 import 'package:finmate/features/qr_transfers/presentation/controllers/qr_transfer_controller.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
@@ -146,19 +148,51 @@ class _C5EditBeneficiaryScreenState extends ConsumerState<C5EditBeneficiaryScree
                     categoriesAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (e, __) => Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
-                      data: (categories) => DropdownButtonFormField<String>(
-                        key: const ValueKey('c5-category'),
-                        initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.55),
-                          border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none),
-                        ),
-                        items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
-                        onChanged: (v) {
-                          if (v != null) setState(() => _categoryId = v);
-                        },
-                      ),
+                      data: (categories) {
+                        final selected = categories.any((c) => c.id == _categoryId) ? _categoryId : null;
+                        Category? selectedCategory;
+                        for (final c in categories) {
+                          if (c.id == selected) {
+                            selectedCategory = c;
+                            break;
+                          }
+                        }
+                        return InkWell(
+                          key: const ValueKey('c5-category'),
+                          borderRadius: GlassRadius.roundedInput,
+                          onTap: () async {
+                            final result = await CategoryPickerSheet.show(
+                              context,
+                              categories: categories,
+                              kind: 'expense',
+                              selectedId: selected,
+                              allowNoSelection: false,
+                            );
+                            if (result != null && result.categoryId != null) {
+                              setState(() => _categoryId = result.categoryId!);
+                            }
+                          },
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: 0.55),
+                              border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    selectedCategory?.name ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Icon(LucideIcons.chevronDown, size: 18, color: GlassColors.textSecondary),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

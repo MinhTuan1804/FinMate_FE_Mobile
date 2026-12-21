@@ -12,11 +12,12 @@ import 'package:finmate/features/groups/presentation/group_type_icons.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
 
-/// I2 — Tạo nhóm tài chính mới (Stitch `i2_create_group`). Bỏ khối "Biểu tượng & diện mạo" (không có
-/// trường icon trên BE), "Loại quỹ & phương thức chia tiền" (BỎ split-bill, xem quyết định phạm vi
-/// Luồng 8a), "Đơn vị tiền tệ"/"Quy tắc quản trị nhóm" (không có trên BE) — chỉ còn đúng 2 trường
-/// `POST /groups` thật sự nhận: tên + loại nhóm. Nút "Tiếp tục: Mời thành viên" đổi thành "Tạo nhóm",
-/// tạo xong vào thẳng I3 (chi tiết nhóm, có nút mời thành viên riêng) thay vì dựng màn I5 ở đợt này.
+/// I2 — Tạo nhóm tài chính mới (Stitch `i2_create_group`). Giữ cả "Biểu tượng & diện mạo" (chọn icon)
+/// và "Loại quỹ & phương thức chia tiền" (SharedFund/SplitBill, dùng ở Luồng 8a cho tab "Chia tiền") —
+/// `POST /groups` thật sự nhận cả `icon` và `settlementModel` (xem `groups_repository.dart`), không chỉ
+/// tên + loại nhóm. Chỉ bỏ "Đơn vị tiền tệ"/"Quy tắc quản trị nhóm" (không có trên BE). Nút "Tiếp tục:
+/// Mời thành viên" đổi thành "Tạo nhóm", tạo xong vào thẳng I3 (chi tiết nhóm, có nút mời thành viên
+/// riêng) thay vì dựng màn I5 ở đợt này.
 class I2CreateGroupScreen extends ConsumerStatefulWidget {
   const I2CreateGroupScreen({super.key});
 

@@ -122,3 +122,34 @@ class RecurringItemEntity {
 
   String get formattedAmount => formatVnd(amountCents);
 }
+
+/// Một kỳ đã trả (GET /recurring-items/{id}/payments), còn sống (chưa bị gỡ) hay đã tất toán.
+class RecurringPaymentEntity {
+  final String id;
+  final String? transactionId;
+  final DateTime dueDate;
+  final String kind;
+  final DateTime createdAt;
+
+  const RecurringPaymentEntity({
+    required this.id,
+    this.transactionId,
+    required this.dueDate,
+    required this.kind,
+    required this.createdAt,
+  });
+
+  factory RecurringPaymentEntity.fromJson(Map<String, dynamic> json) => RecurringPaymentEntity(
+        id: json['id'] as String,
+        transactionId: json['transactionId'] as String?,
+        dueDate: DateTime.parse(json['dueDate'] as String),
+        kind: (json['kind'] as String? ?? 'manual').toLowerCase(),
+        createdAt: DateTime.parse(json['createdAt'] as String),
+      );
+
+  String get kindLabel => switch (kind) {
+        'matched' => 'Tự khớp với giao dịch',
+        'settlement' => 'Tất toán sớm',
+        _ => 'Đánh dấu tay',
+      };
+}

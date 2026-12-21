@@ -4,45 +4,42 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
-import 'package:finmate/core/widgets/glass/liquid_glass.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/assistant/data/agent_memory_repository.dart';
 import 'package:finmate/features/assistant/domain/agent_memory.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
+import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 
-/// Màu nhãn của từng sở thích theo Figma E3 (nền nhãn, chữ nhãn, chấm), lấy từ token pill* trong AppColors.
+/// Màu nhãn của từng sở thích theo Figma E3 (nền nhãn, chữ nhãn, chấm), lấy từ các tông GlassColors.
 typedef _PillStyle = ({Color bg, Color fg, Color dot});
 
-const _pillStyles = <String, _PillStyle>{
-  'preferred_method': (
-    bg: AppColors.pillSkyBg,
-    fg: AppColors.pillSkyFg,
-    dot: AppColors.pillSkyDot,
+_PillStyle _pillStyleFor(String key) => switch (key) {
+  'preferred_method' => (
+    bg: GlassColors.accentSkyBlue.withValues(alpha: 0.18),
+    fg: GlassColors.slateAnchor,
+    dot: GlassColors.accentSkyBlue,
   ),
-  'eating_out_weekends': (
-    bg: AppColors.pillRoseBg,
-    fg: AppColors.pillRoseFg,
-    dot: AppColors.pillRoseDot,
+  'eating_out_weekends' => (
+    bg: GlassColors.accentDustyRose.withValues(alpha: 0.22),
+    fg: GlassColors.accentDustyRose,
+    dot: GlassColors.accentDustyRose,
   ),
-  'notification_quiet_hours': (
-    bg: AppColors.pillSkyStrongBg,
-    fg: AppColors.pillSkyStrongFg,
-    dot: AppColors.pillSkyDot,
+  'notification_quiet_hours' => (
+    bg: GlassColors.accentSkyBlue.withValues(alpha: 0.28),
+    fg: GlassColors.slateAnchor,
+    dot: GlassColors.accentSkyBlue,
   ),
-  'communication_tone': (
-    bg: AppColors.pillNeutralBg,
-    fg: AppColors.pillNeutralFg,
-    dot: AppColors.pillNeutralDot,
+  _ => (
+    bg: GlassColors.glassFill,
+    fg: GlassColors.textSecondary,
+    dot: GlassColors.textMuted,
   ),
 };
-const _fallbackPill = (
-  bg: AppColors.pillNeutralBg,
-  fg: AppColors.pillNeutralFg,
-  dot: AppColors.pillNeutralDot,
-);
-const _dividerColor = AppColors.dividerSoft;
 
 /// Màn E3: Bộ nhớ AI (khớp Figma). BE chỉ cho đặt 4 sở thích ([agentMemorySlots]); người dùng xem, sửa, xóa từng mục hoặc xóa hết.
 /// Ô tìm kiếm lọc trên 4 sở thích; chip Tất cả/Đã đặt/Chưa đặt thay cho tab Thu nhập/Chi tiêu/Quy tắc vì BE chưa phân loại.
@@ -114,16 +111,16 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(20),
               child: Text(
                 'Chọn sở thích muốn thêm',
-                style: AppTypography.h3(sheet),
+                style: GlassTypography.headlineSm(),
               ),
             ),
             for (final s in free)
               ListTile(
                 minTileHeight: 52,
-                title: Text(s.label),
+                title: Text(s.label, style: GlassTypography.bodyLg()),
                 onTap: () => Navigator.pop(sheet, s),
               ),
           ],
@@ -147,25 +144,14 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
   }
 
   Future<void> _clearAll(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Xóa toàn bộ bộ nhớ AI?'),
-        content: const Text(
+    final confirmed = await GlassDialog.confirm(
+      context,
+      title: 'Xóa toàn bộ bộ nhớ AI?',
+      message:
           'Trợ lý AI FinMate sẽ quên mọi sở thích và ngữ cảnh trò chuyện của bạn. Hành động này không thể hoàn tác.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Giữ lại'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Xóa hết'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Xóa hết',
+      cancelLabel: 'Giữ lại',
+      isDanger: true,
     );
     if (confirmed != true || !context.mounted) return;
     try {
@@ -181,65 +167,64 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
   Widget build(BuildContext context) {
     final memory = ref.watch(agentMemoryProvider);
     final hasAny = memory.valueOrNull?.isNotEmpty ?? false;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Bộ nhớ FinMate AI'),
-        centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(8),
-          child: LiquidGlassIconButton(
-            icon: LucideIcons.arrowLeft,
-            size: 40,
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          title: Text('Bộ nhớ FinMate AI', style: GlassTypography.headlineMd()),
+          centerTitle: true,
+          leading: IconButton(
+            icon: Icon(LucideIcons.arrowLeft, color: GlassColors.textPrimary),
             tooltip: 'Quay lại',
             onPressed: () => context.pop(),
           ),
-        ),
-        actions: [
-          if (hasAny)
-            Tooltip(
-              message: 'Xóa toàn bộ',
-              child: AsyncActionBuilder(
-                onPressed: () => _clearAll(context, ref),
-                builder: (_, onTap, running) => TextButton.icon(
-                  onPressed: onTap,
-                  icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(
-                    LucideIcons.trash2,
-                    size: 14,
-                    color: AppColors.danger,
-                  ),
-                  label: Text(
-                    'Xóa tất cả',
-                    style: TextStyle(color: AppColors.danger, fontSize: 12),
+          actions: [
+            if (hasAny)
+              Tooltip(
+                message: 'Xóa toàn bộ',
+                child: AsyncActionBuilder(
+                  onPressed: () => _clearAll(context, ref),
+                  builder: (_, onTap, running) => TextButton.icon(
+                    onPressed: onTap,
+                    icon: running
+                        ? const ButtonLoadingIndicator(size: 16)
+                        : Icon(LucideIcons.trash2, size: 14, color: GlassColors.danger),
+                    label: Text(
+                      'Xóa tất cả',
+                      style: GlassTypography.bodySm(color: GlassColors.danger),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
-      body: AmbientGlassBackground(
-        child: RefreshIndicator(
-          onRefresh: () async => ref.refresh(agentMemoryProvider.future),
-          child: memory.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => ListView(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              children: [
-                const SizedBox(height: AppSpacing.xxl),
-                Text(
-                  errorMessage(e),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(context),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Center(
-                  child: OutlinedButton(
-                    onPressed: () => ref.invalidate(agentMemoryProvider),
-                    child: const Text('Thử lại'),
+          ],
+        ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async => ref.refresh(agentMemoryProvider.future),
+            child: memory.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const SizedBox(height: 24),
+                  Text(
+                    errorMessage(e),
+                    textAlign: TextAlign.center,
+                    style: GlassTypography.bodyLg(),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Center(
+                    child: OutlinedButton(
+                      onPressed: () => ref.invalidate(agentMemoryProvider),
+                      child: const Text('Thử lại'),
+                    ),
+                  ),
+                ],
+              ),
+              data: (entries) => _content(context, ref, entries),
             ),
-            data: (entries) => _content(context, ref, entries),
           ),
         ),
       ),
@@ -297,7 +282,7 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
             child: Text(
               'Không có ghi nhớ phù hợp.',
               textAlign: TextAlign.center,
-              style: AppTypography.body(context),
+              style: GlassTypography.bodyLg(),
             ),
           ),
         if (free.isNotEmpty) ...[
@@ -311,25 +296,12 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
   }
 
   Widget _searchBar(BuildContext context) {
-    return TextField(
+    return GlassTextField(
       key: const ValueKey('memory-search'),
-      onChanged: (v) => setState(() => _query = v),
+      hintText: 'Tìm kiếm thông tin đã lưu...',
+      prefixIcon: LucideIcons.search,
       textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: 'Tìm kiếm thông tin đã lưu...',
-        prefixIcon: const Icon(LucideIcons.search, size: 16),
-        filled: true,
-        fillColor: AppColors.inset(context, 0.55),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: AppSpacing.roundedPill,
-          borderSide: BorderSide(color: AppColors.insetBorder(context)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppSpacing.roundedPill,
-          borderSide: BorderSide(color: AppColors.insetBorder(context)),
-        ),
-      ),
+      onChanged: (v) => setState(() => _query = v),
     );
   }
 
@@ -343,22 +315,25 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
       final selected = _filter == f;
       return Padding(
         padding: const EdgeInsets.only(right: 8),
-        child: ChoiceChip(
+        child: GestureDetector(
           key: ValueKey('memory-filter-${f.name}'),
-          label: Text(label),
-          selected: selected,
-          showCheckmark: false,
-          shape: const StadiumBorder(),
-          labelStyle: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: selected
-                ? AppColors.activeFg(context)
-                : AppColors.textSecondary(context),
+          onTap: () => setState(() => _filter = f),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? GlassColors.activeFill : GlassColors.glassFill,
+              borderRadius: GlassRadius.roundedPill,
+              border: Border.all(
+                color: selected ? GlassColors.activeBorder : GlassColors.glassBorder,
+              ),
+            ),
+            child: Text(
+              label,
+              style: GlassTypography.bodySm(
+                color: selected ? GlassColors.activeFg : GlassColors.textSecondary,
+              ).copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
-          selectedColor: AppColors.activeFill(context),
-          backgroundColor: AppColors.chipFill(context),
-          onSelected: (_) => setState(() => _filter = f),
         ),
       );
     }
@@ -376,8 +351,8 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
   }
 
   Widget _banner(BuildContext context, bool empty) {
-    return LiquidGlassCard(
-      variant: LiquidGlassVariant.iridescentHero,
+    return GlassCard(
+      level: 2,
       padding: const EdgeInsets.all(18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,14 +360,14 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
           Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
-              color: AppColors.pillSkyStrongBg,
+            decoration: BoxDecoration(
+              color: GlassColors.accentSkyBlue.withValues(alpha: 0.25),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.brain,
               size: 20,
-              color: AppColors.pillNeutralFg,
+              color: GlassColors.slateAnchor,
             ),
           ),
           const SizedBox(width: 12),
@@ -402,18 +377,14 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
               children: [
                 Text(
                   'Tự động học & ghi nhớ',
-                  style: AppTypography.h2(
-                    context,
-                  ).copyWith(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: GlassTypography.headlineSm(),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   empty
                       ? 'Bộ nhớ AI đang trống. Thêm sở thích để AI tư vấn đúng ý bạn hơn.'
                       : 'AI chỉ dùng những gì bạn đặt ở đây. Bạn có toàn quyền sửa hoặc xóa.',
-                  style: AppTypography.caption(
-                    context,
-                  ).copyWith(fontSize: 13),
+                  style: GlassTypography.bodyMd(),
                 ),
               ],
             ),
@@ -431,14 +402,14 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
     AgentMemoryEntry? entry,
     VoidCallback? onEdit,
   }) {
-    final pill = _pillStyles[memoryKey] ?? _fallbackPill;
+    final pill = _pillStyleFor(memoryKey);
     final updated = entry == null
         ? 'Chưa có ghi nhớ'
         : 'Cập nhật ${DateFormat('dd/MM/yyyy').format(entry.updatedAt)}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LiquidGlassCard(
-        variant: LiquidGlassVariant.subtle, // dòng trong list: không blur từng item
+      child: GlassCard(
+        level: 1,
         padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,18 +431,13 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: pill.bg,
-                                borderRadius: AppSpacing.roundedPill,
+                                borderRadius: GlassRadius.roundedPill,
                               ),
                               child: Text(
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: pill.fg,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.4,
-                                ),
+                                style: GlassTypography.labelCaps(color: pill.fg),
                               ),
                             ),
                           ),
@@ -489,14 +455,11 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                       const SizedBox(height: 6),
                       Text(
                         entry?.value ?? 'Chưa đặt',
-                        style: AppTypography.body(context).copyWith(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          height: 1.4,
+                        style: GlassTypography.bodyMd(
                           color: entry == null
-                              ? AppColors.textMuted(context)
-                              : AppColors.textPrimary(context),
-                        ),
+                              ? GlassColors.textMuted
+                              : GlassColors.textPrimary,
+                        ).copyWith(fontWeight: FontWeight.w500, fontSize: 14, height: 1.4),
                       ),
                     ],
                   ),
@@ -504,19 +467,19 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                 if (entry != null)
                   IconButton(
                     icon: const Icon(LucideIcons.trash2, size: 16),
-                    color: AppColors.textMuted(context),
+                    color: GlassColors.textMuted,
                     tooltip: 'Xóa: $title',
                     onPressed: () => _delete(context, ref, memoryKey),
                   ),
               ],
             ),
-            const Divider(height: 12, color: _dividerColor),
+            Divider(height: 12, color: GlassColors.glassBorder),
             Row(
               children: [
                 Icon(
                   LucideIcons.clock,
                   size: 12,
-                  color: AppColors.textSecondary(context),
+                  color: GlassColors.textSecondary,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -524,10 +487,7 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                     updated,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption(context).copyWith(
-                      fontSize: 12,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: GlassTypography.bodySm(color: GlassColors.textSecondary),
                   ),
                 ),
                 if (onEdit != null)
@@ -536,7 +496,7 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
                       entry == null ? LucideIcons.plus : LucideIcons.pencil,
                       size: 16,
                     ),
-                    color: AppColors.textSecondary(context),
+                    color: GlassColors.textSecondary,
                     tooltip: entry == null ? 'Thêm: $title' : 'Sửa: $title',
                     onPressed: onEdit,
                   ),
@@ -556,10 +516,10 @@ class _AiMemoryScreenState extends ConsumerState<AiMemoryScreen> {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
         shape: const StadiumBorder(),
-        backgroundColor: AppColors.inset(context, 0.8),
-        foregroundColor: AppColors.textPrimary(context),
-        side: BorderSide(color: AppColors.insetBorder(context)),
-        textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        backgroundColor: GlassColors.glassFill,
+        foregroundColor: GlassColors.textPrimary,
+        side: BorderSide(color: GlassColors.glassBorder),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -573,9 +533,9 @@ class _FooterNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.chipFill(context),
-        borderRadius: AppSpacing.roundedPill,
-        border: Border.all(color: AppColors.inset(context, 0.5)),
+        color: GlassColors.glassFill,
+        borderRadius: GlassRadius.roundedPill,
+        border: Border.all(color: GlassColors.glassBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -583,12 +543,12 @@ class _FooterNote extends StatelessWidget {
           Icon(
             LucideIcons.shieldCheck,
             size: 12,
-            color: AppColors.textMuted(context),
+            color: GlassColors.textMuted,
           ),
           const SizedBox(width: 6),
           Text(
             'Dữ liệu ghi nhớ của bạn',
-            style: AppTypography.caption(context).copyWith(fontSize: 11),
+            style: GlassTypography.bodySm(),
           ),
         ],
       ),
@@ -617,29 +577,61 @@ class _EditDialogState extends State<_EditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.slot.label),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: agentMemoryMaxLength,
-        maxLines: 3,
-        minLines: 1,
-        decoration: InputDecoration(hintText: widget.slot.hint),
-        onChanged: (_) => setState(() {}),
+    return GlassDialogShell(
+      title: widget.slot.label,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLength: agentMemoryMaxLength,
+            maxLines: 3,
+            minLines: 1,
+            style: GlassTypography.bodyLg(),
+            decoration: InputDecoration(
+              hintText: widget.slot.hint,
+              hintStyle: GlassTypography.bodyLg(color: GlassColors.textMuted),
+              filled: true,
+              fillColor: GlassColors.fieldFill,
+              border: OutlineInputBorder(
+                borderRadius: GlassRadius.roundedInput,
+                borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: GlassRadius.roundedInput,
+                borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: GlassRadius.roundedInput,
+                borderSide: const BorderSide(color: GlassColors.accentSkyBlue, width: 1.5),
+              ),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Hủy'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _controller.text.trim().isEmpty
+                      ? null
+                      : () => Navigator.pop(context, _controller.text.trim()),
+                  child: const Text('Lưu'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy'),
-        ),
-        FilledButton(
-          onPressed: _controller.text.trim().isEmpty
-              ? null
-              : () => Navigator.pop(context, _controller.text.trim()),
-          child: const Text('Lưu'),
-        ),
-      ],
     );
   }
 }

@@ -13,8 +13,9 @@ import 'package:finmate/features/accounts/presentation/controllers/accounts_cont
 
 const _maskedAmount = '••••••••';
 
-/// Màn H7: Tài khoản & Nguồn tiền (theo Figma). Danh sách gom theo loại, số liệu lấy từ API; đổi tên, bật/tắt theo dõi và xóa qua menu từng hàng.
-/// "Mặc định", mức tăng trong tháng và nút "Cập nhật số dư" của tiền mặt chưa có ở BE nên không hiển thị.
+/// Màn H7: Tài khoản & Nguồn tiền (theo Figma). Danh sách gom theo loại, số liệu lấy từ API; đổi tên,
+/// bật/tắt theo dõi, điều chỉnh số dư và xóa qua menu từng hàng.
+/// "Mặc định" và mức tăng trong tháng trong Figma chưa có ở BE nên không hiển thị.
 class FinancialAccountsScreen extends ConsumerStatefulWidget {
   const FinancialAccountsScreen({super.key});
 
@@ -50,6 +51,18 @@ class _FinancialAccountsScreenState extends ConsumerState<FinancialAccountsScree
     );
     if (name == null || name.isEmpty || name == a.name || !mounted) return;
     await _run(() => ref.read(accountsControllerProvider.notifier).rename(a.id, name), 'Đã đổi tên tài khoản.');
+  }
+
+  Future<void> _adjustBalance(FinancialAccount a) async {
+    final target = await showDialog<BigInt>(
+      context: context,
+      builder: (_) => _AdjustBalanceDialog(account: a),
+    );
+    if (target == null || !mounted) return;
+    await _run(
+      () => ref.read(accountsControllerProvider.notifier).adjustBalance(a.id, target),
+      'Đã điều chỉnh số dư.',
+    );
   }
 
   Future<void> _delete(FinancialAccount a) async {
@@ -300,6 +313,8 @@ class _FinancialAccountsScreenState extends ConsumerState<FinancialAccountsScree
                       () => ref.read(accountsControllerProvider.notifier).setMonitoring(a.id, !a.isMonitored),
                       a.isMonitored ? 'Đã tắt theo dõi tự động.' : 'Đã bật theo dõi tự động.',
                     );
+                  case 'adjust':
+                    _adjustBalance(a);
                   case 'delete':
                     _delete(a);
                 }
@@ -307,6 +322,7 @@ class _FinancialAccountsScreenState extends ConsumerState<FinancialAccountsScree
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
                 if (!isCash) PopupMenuItem(value: 'monitor', child: Text(a.isMonitored ? 'Tắt theo dõi tự động' : 'Bật theo dõi tự động')),
+                const PopupMenuItem(value: 'adjust', child: Text('Điều chỉnh số dư')),
                 const PopupMenuItem(value: 'delete', child: Text('Xóa')),
               ],
             ),
@@ -347,6 +363,75 @@ class _RenameAccountDialogState extends State<_RenameAccountDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Lưu')),
+      ],
+    );
+  }
+}
+
+/// Dialog điều chỉnh số dư về đúng số thật — không tạo giao dịch, không có ô ghi chú (BE
+/// `AdjustBalanceCommand` chỉ nhận `targetBalanceCents`, xem comment trong `AdjustBalanceCommand.cs`).
+/// TextEditingController cùng pattern dispose với [_RenameAccountDialog] ở trên.
+class _AdjustBalanceDialog extends StatefulWidget {
+  final FinancialAccount account;
+  const _AdjustBalanceDialog({required this.account});
+
+  @override
+  State<_AdjustBalanceDialog> createState() => _AdjustBalanceDialogState();
+}
+
+class _AdjustBalanceDialogState extends State<_AdjustBalanceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller =
+      TextEditingController(text: formatAmountDigits(widget.account.balanceCents));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    final target = parseAmountInput(_controller.text.trim(), allowZero: true);
+    Navigator.pop(context, target);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Điều chỉnh số dư'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Số dư hiện tại: ${formatVnd(widget.account.balanceCents)}', style: AppTypography.caption(context)),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const ValueKey('adjust-balance-input'),
+              controller: _controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              decoration: const InputDecoration(labelText: 'Số dư mới', suffixText: '₫'),
+              validator: (v) {
+                final t = v?.trim() ?? '';
+                if (t.isEmpty) return 'Vui lòng nhập số dư mới.';
+                return parseAmountInput(t, allowZero: true) == null ? 'Số tiền không hợp lệ.' : null;
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Không tạo giao dịch mới — chỉ đặt lại số dư cho đúng thực tế.',
+              style: AppTypography.caption(context).copyWith(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+        FilledButton(onPressed: _submit, child: const Text('Lưu')),
       ],
     );
   }

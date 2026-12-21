@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_typography.dart';
-import 'package:finmate/core/widgets/glass/liquid_glass.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
+import 'package:finmate/shared/widgets/glass/glass_card.dart';
 
-/// Khung chung của hai màn đồng ý: nội dung cuộn được trong thẻ kính Liquid Glass,
+/// Khung chung của hai màn đồng ý: nội dung cuộn được trên nền kính Glass,
 /// ô tick bắt buộc, nút đồng ý chỉ bấm được sau khi tick.
 class ConsentForm extends StatefulWidget {
   final String title;
@@ -38,7 +40,7 @@ class ConsentForm extends StatefulWidget {
               TextSpan(text: text),
             ],
           ),
-          style: AppTypography.body(context),
+          style: GlassTypography.bodySm(color: GlassColors.textPrimary),
         ),
       );
 
@@ -67,68 +69,78 @@ class _ConsentFormState extends State<ConsentForm> {
 
   @override
   Widget build(BuildContext context) {
-    return AmbientGlassBackground(
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ZenvestSurfaceSheet(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(widget.title, style: AppTypography.h2(context)),
-                        const SizedBox(height: 16),
-                        ...widget.content,
-                      ],
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: GlassCard(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.title, style: GlassTypography.headlineLg()),
+                          const SizedBox(height: 16),
+                          ...widget.content,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Material(
-                type: MaterialType.transparency,
-                child: CheckboxListTile(
-                  value: _checked,
-                  onChanged:
-                      _busy ? null : (v) => setState(() => _checked = v ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    widget.checkboxLabel,
-                    style: AppTypography.body(context).copyWith(fontSize: 13),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      value: _checked,
+                      onChanged: _busy ? null : (v) => setState(() => _checked = v ?? false),
+                      activeColor: GlassColors.ink,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _busy ? null : () => setState(() => _checked = !_checked),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            widget.checkboxLabel,
+                            style: GlassTypography.bodySm(color: GlassColors.textPrimary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _error!,
+                      style: GlassTypography.bodySm(color: GlassColors.danger),
+                    ),
                   ),
+                const SizedBox(height: 8),
+                GlassPrimaryButton(
+                  label: widget.acceptLabel,
+                  onPressed: _checked && !_busy ? _submit : null,
+                  loading: _busy,
                 ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _error!,
-                    style: AppTypography.caption(context)
-                        .copyWith(color: AppColors.danger),
+                if (widget.secondaryLabel != null) ...[
+                  const SizedBox(height: 12),
+                  GlassGhostButton(
+                    label: widget.secondaryLabel!,
+                    onPressed: _busy ? null : widget.onSecondary,
                   ),
-                ),
-              FilledButton(
-                onPressed: _checked && !_busy ? _submit : null,
-                child: _busy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(widget.acceptLabel),
-              ),
-              if (widget.secondaryLabel != null)
-                TextButton(
-                  onPressed: _busy ? null : widget.onSecondary,
-                  child: Text(widget.secondaryLabel!),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
       ),

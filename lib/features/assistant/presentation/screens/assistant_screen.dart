@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:finmate/core/theme/app_colors.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/shared/widgets/permission_prompt.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
-import 'package:finmate/core/widgets/glass/liquid_glass.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/assistant/data/assistant_repository.dart';
@@ -186,21 +186,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text(label, style: AppTypography.bodyLarge(context)),
+                child: Text(label, style: GlassTypography.bodyLg()),
               ),
               const SizedBox(width: 16),
-              Icon(icon, size: 20, color: AppColors.slateOn(context)),
+              Icon(icon, size: 20, color: GlassColors.slateAnchor),
             ],
           ),
         );
     final choice = await showMenu<String>(
       context: context,
       position: position,
-      color: AppColors.surface(context).withValues(alpha: 0.96),
+      color: GlassColors.glassFillModal,
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: AppColors.glassBorder(context)),
+        side: BorderSide(color: GlassColors.glassBorder),
       ),
       constraints: const BoxConstraints(minWidth: 240),
       items: [
@@ -274,10 +274,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final itemCount =
         messages.length + sendingOffset + (messages.isEmpty ? 0 : 1);
 
-    return Scaffold(
-      appBar: _buildAppBar(context),
-      body: AmbientGlassBackground(
-        child: SafeArea(
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: _buildAppBar(context),
+        body: SafeArea(
           child: Column(
             children: [
               Expanded(
@@ -346,16 +347,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             Icon(
                               LucideIcons.wallet,
                               size: 14,
-                              color: AppColors.primaryAction(context),
+                              color: GlassColors.ink,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 'Ghi vào: ${selected?.name ?? 'chọn tài khoản'}',
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption(
-                                  context,
-                                ).copyWith(fontWeight: FontWeight.w600),
+                                style: GlassTypography.bodySm().copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -376,16 +375,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   /// Nền viên thuốc kính nhạt dùng chung cho chip và nút tròn (Figma E1)
   BoxDecoration _pillDecoration(BuildContext context) => BoxDecoration(
-    color: AppColors.surfaceSubtle(context).withValues(alpha: 0.65),
-    borderRadius: AppSpacing.roundedPill,
-    border: Border.all(color: AppColors.glassBorder(context)),
+    color: GlassColors.glassFill,
+    borderRadius: GlassRadius.roundedPill,
+    border: Border.all(color: GlassColors.glassBorder),
   );
 
   AppBar _buildAppBar(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
-    final secondary = AppTypography.caption(context);
+    final secondary = GlassTypography.bodySm();
     return AppBar(
       backgroundColor: Colors.transparent,
+      elevation: 0,
       // Nút quay lại (hoặc mở app đầy đủ) đã nằm trong hàng tiêu đề bên dưới; để AppBar tự thêm nút nữa thì có hai mũi tên.
       automaticallyImplyLeading: false,
       titleSpacing: 0,
@@ -393,24 +393,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (canPop)
-            LiquidGlassIconButton(
-              icon: LucideIcons.arrowLeft,
+            IconButton(
+              icon: Icon(LucideIcons.arrowLeft, color: GlassColors.textPrimary),
               tooltip: 'Quay lại',
-              size: 40,
-              iconSize: 18,
               onPressed: () => Navigator.of(context).maybePop(),
             )
           else if (ref.watch(isAssistantBubbleProvider))
-            LiquidGlassIconButton(
+            IconButton(
               key: const ValueKey('bubble-open-full-app'),
-              icon: LucideIcons.maximize2,
+              icon: Icon(LucideIcons.maximize2, color: GlassColors.textPrimary),
               tooltip: 'Mở trong FinMate',
-              size: 40,
-              iconSize: 18,
               onPressed: () => ref.read(assistantBubbleBridgeProvider).openFullApp(),
             )
           else
-            const SizedBox(width: AppSpacing.minTouchTarget),
+            const SizedBox(width: 48),
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
@@ -432,13 +428,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 'FinMate AI',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodyLarge(context)
-                                    .copyWith(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.4,
-                                      height: 1.3,
-                                    ),
+                                style: GlassTypography.headlineMd(),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -446,7 +436,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               child: Icon(
                                 LucideIcons.badgeCheck,
                                 size: 15,
-                                color: AppColors.slateOn(context),
+                                color: GlassColors.slateAnchor,
                               ),
                             ),
                           ],
@@ -457,8 +447,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppColors.safe,
+                              decoration: BoxDecoration(
+                                color: GlassColors.success,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -486,7 +476,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         IconButton(
           key: const ValueKey('open-ai-memory'),
           tooltip: 'Bộ nhớ AI',
-          icon: const Icon(LucideIcons.ellipsisVertical),
+          icon: Icon(LucideIcons.ellipsisVertical, color: GlassColors.textPrimary),
           onPressed: () => context.push('/assistant/memory'),
         ),
       ],
@@ -509,22 +499,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 begin: Alignment.bottomLeft,
                 end: Alignment.topRight,
                 colors: [
-                  AppColors.secondary.withValues(alpha: 0.7),
-                  AppColors.surfaceSubtle(context),
-                  AppColors.tertiary.withValues(alpha: 0.7),
+                  GlassColors.accentDustyRose.withValues(alpha: 0.7),
+                  GlassColors.glassFill,
+                  GlassColors.accentSkyBlue.withValues(alpha: 0.7),
                 ],
               ),
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.surface(context),
+                color: GlassColors.glassFillModal,
                 shape: BoxShape.circle,
               ),
               child: Center(
                 child: Icon(
                   LucideIcons.sparkles,
                   size: 20,
-                  color: AppColors.slateOn(context),
+                  color: GlassColors.slateAnchor,
                 ),
               ),
             ),
@@ -536,9 +526,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               width: 14,
               height: 14,
               decoration: BoxDecoration(
-                color: AppColors.safe,
+                color: GlassColors.success,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface(context), width: 2),
+                border: Border.all(color: GlassColors.glassFillModal, width: 2),
               ),
             ),
           ),
@@ -557,11 +547,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           decoration: _pillDecoration(context),
           child: Text(
             'HÔM NAY • ${_timeOf(firstMessageId)}',
-            style: AppTypography.caption(context).copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.55,
-            ),
+            style: GlassTypography.labelCaps().copyWith(fontSize: 11, letterSpacing: 0.55),
           ),
         ),
       ),
@@ -602,23 +588,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.25),
+                color: GlassColors.accentDustyRose.withValues(alpha: 0.25),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.glassBorder(context)),
+                border: Border.all(color: GlassColors.glassBorder),
               ),
               child: Icon(
                 LucideIcons.sparkles,
                 size: 28,
-                color: AppColors.slateOn(context),
+                color: GlassColors.slateAnchor,
               ),
             ),
             const SizedBox(height: 14),
-            Text('Bạn muốn ghi gì hôm nay?', style: AppTypography.h3(context)),
+            Text('Bạn muốn ghi gì hôm nay?', style: GlassTypography.headlineSm()),
             const SizedBox(height: 4),
             Text(
               'Nhắn tự nhiên, FinMate sẽ ghi chép hoặc trả lời giúp bạn.',
               textAlign: TextAlign.center,
-              style: AppTypography.caption(context),
+              style: GlassTypography.bodySm(),
             ),
             if (suggestions.isNotEmpty) ...[
               const SizedBox(height: 20),
@@ -631,9 +617,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     ActionChip(
                       key: ValueKey('suggestion-${s.key}'),
                       label: Text(s.text),
-                      labelStyle: AppTypography.caption(context),
-                      backgroundColor: AppColors.secondary.withValues(alpha: 0.25),
-                      side: BorderSide(color: AppColors.glassBorder(context)),
+                      labelStyle: GlassTypography.bodySm(),
+                      backgroundColor: GlassColors.accentDustyRose.withValues(alpha: 0.25),
+                      side: BorderSide(color: GlassColors.glassBorder),
                       // Gửi đúng như người dùng gõ (BE dặn: bấm gợi ý = gửi `text` vào chat).
                       onPressed: () => ref.read(assistantControllerProvider.notifier).send(s.text),
                     ),
@@ -647,17 +633,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _buildInput(BuildContext context, bool sending) {
-    final actionColor = AppColors.primaryAction(context);
-    final onAction = AppColors.onPrimaryAction(context);
+    final actionColor = GlassColors.ink;
+    final onAction = GlassColors.onInk;
     // Đang gõ thì thu nút + và mic lại thành ">" (như Messenger); đang ghi âm vẫn phải thấy nút dừng
     final showActions = !_inputFocus.hasFocus || _actionsOpen || _listening;
     ButtonStyle roundStyle({Color? foreground}) => IconButton.styleFrom(
       fixedSize: const Size(40, 40),
       padding: EdgeInsets.zero,
-      backgroundColor: AppColors.surfaceSubtle(context).withValues(alpha: 0.65),
-      foregroundColor: foreground ?? AppColors.textPrimary(context),
+      backgroundColor: GlassColors.glassFill,
+      foregroundColor: foreground ?? GlassColors.textPrimary,
       shape: CircleBorder(
-        side: BorderSide(color: AppColors.glassBorder(context)),
+        side: BorderSide(color: GlassColors.glassBorder),
       ),
     );
     final row = Padding(
@@ -665,17 +651,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       child: Container(
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
-          color: AppColors.surface(context).withValues(alpha: 0.88),
-          borderRadius: AppSpacing.roundedPill,
-          border: Border.all(color: AppColors.glassBorder(context)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primaryAction(context).withValues(alpha: 0.1),
-              blurRadius: 25,
-              spreadRadius: -5,
-              offset: const Offset(0, 20),
-            ),
-          ],
+          color: GlassColors.glassFillModal,
+          borderRadius: GlassRadius.roundedPill,
+          border: Border.all(color: GlassColors.glassBorder),
+          boxShadow: [GlassColors.level1Shadow()],
         ),
         child: Row(
           children: [
@@ -702,7 +681,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               : 'Nói để ghi chép',
                           onPressed: sending ? null : _toggleVoice,
                           style: roundStyle(
-                            foreground: _listening ? AppColors.danger : null,
+                            foreground: _listening ? GlassColors.danger : null,
                           ),
                           icon: Icon(
                             _listening ? LucideIcons.square : LucideIcons.mic,
@@ -728,7 +707,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 maxLines: 4,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _submitInput(),
-                style: AppTypography.body(context),
+                style: GlassTypography.bodyLg(),
                 decoration: InputDecoration(
                   filled: false,
                   border: InputBorder.none,
@@ -741,6 +720,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     vertical: 10,
                   ),
                   hintMaxLines: 1,
+                  hintStyle: GlassTypography.bodyLg(color: GlassColors.textMuted),
                   hintText: _listening
                       ? 'Đang nghe... nói xong mình sẽ tự gửi'
                       : (sending
@@ -783,7 +763,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             key: const ValueKey('voice-level'),
             value: _level,
             minHeight: 4,
-            color: AppColors.danger,
+            color: GlassColors.danger,
           ),
         ),
         row,

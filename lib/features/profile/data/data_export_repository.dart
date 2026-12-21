@@ -38,6 +38,59 @@ class PersonalDataExport {
       );
 }
 
+/// Trạng thái các yêu cầu nhà nước (GDPR-style) mà chính user đã gửi: xuất gói, xoá tài khoản, hoặc khác (vd qua ticket hỗ trợ).
+/// [type]: `access` (xuất gói) | `erasure` (xoá tài khoản) | `other`. [status]: `open` | `completed` | `rejected` | `withdrawn`.
+/// [outcome] (chỉ có khi đã đóng): `fulfilled` | `unverifiable` | `not_a_request` | `duplicate` | `customer_withdrew` | `deletion_cancelled`.
+class CustomerDataRequest {
+  final String id;
+  final String type;
+  final String status;
+  final String? outcome;
+  final DateTime receivedAt;
+  final DateTime completeDueAt;
+  final DateTime? completedAt;
+
+  const CustomerDataRequest({
+    required this.id,
+    required this.type,
+    required this.status,
+    this.outcome,
+    required this.receivedAt,
+    required this.completeDueAt,
+    this.completedAt,
+  });
+
+  String get typeLabel => switch (type) {
+        'access' => 'Xuất gói dữ liệu',
+        'erasure' => 'Xoá tài khoản',
+        _ => 'Yêu cầu khác',
+      };
+
+  String get statusLabel => switch (status) {
+        'open' => 'Đang xử lý',
+        'completed' => 'Đã hoàn thành',
+        'rejected' => 'Đã từ chối',
+        'withdrawn' => 'Đã rút yêu cầu',
+        _ => status,
+      };
+
+  factory CustomerDataRequest.fromJson(Map<String, dynamic> json) => CustomerDataRequest(
+        id: json['id'] as String? ?? '',
+        type: json['type'] as String? ?? '',
+        status: json['status'] as String? ?? '',
+        outcome: json['outcome'] as String?,
+        receivedAt: DateTime.tryParse(json['receivedAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+        completeDueAt: DateTime.tryParse(json['completeDueAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+        completedAt: DateTime.tryParse(json['completedAt'] as String? ?? '')?.toLocal(),
+      );
+}
+
+/// Danh sách yêu cầu dữ liệu cá nhân của chính user (GET /users/me/data-requests).
+final customerDataRequestsProvider = FutureProvider.autoDispose<List<CustomerDataRequest>>((ref) {
+  if (ref.watch(currentUserIdProvider) == null) return Future.value(const []);
+  return ref.watch(dataExportRepositoryProvider).listDataRequests();
+});
+
 /// Xuất dữ liệu (BE Phase 91): CSV giao dịch tải ngay, và gói toàn bộ dữ liệu cá nhân (xác thực bằng mã email, dựng nền, tải ZIP).
 /// Tệp tải về được ghi vào thư mục tạm của app để mở khung chia sẻ / lưu của máy.
 class DataExportRepository {
@@ -76,6 +129,15 @@ class DataExportRepository {
     final res = await apiClient.get(
       '$_base/personal-data',
       fromJsonT: (json) => [for (final e in (json as List? ?? const [])) PersonalDataExport.fromJson(e as Map<String, dynamic>)],
+    );
+    return res.data ?? const [];
+  }
+
+  /// GET /users/me/data-requests: trạng thái các yêu cầu dữ liệu cá nhân của chính user (xuất gói, xoá tài khoản, khác).
+  Future<List<CustomerDataRequest>> listDataRequests() async {
+    final res = await apiClient.get(
+      '/api/v1/users/me/data-requests',
+      fromJsonT: (json) => [for (final e in (json as List? ?? const [])) CustomerDataRequest.fromJson(e as Map<String, dynamic>)],
     );
     return res.data ?? const [];
   }

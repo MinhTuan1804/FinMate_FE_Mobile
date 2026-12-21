@@ -375,6 +375,7 @@ class _RecurringDialogState extends State<RecurringFormDialog> {
       initialDate: _nextDueDate ?? now,
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
+      locale: const Locale('vi'),
     );
     if (picked != null) setState(() => _nextDueDate = picked);
   }

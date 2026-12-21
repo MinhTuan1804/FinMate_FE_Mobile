@@ -10,7 +10,9 @@ import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
+import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
+import 'package:finmate/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:finmate/features/qr_transfers/data/qr_transfer_repository.dart';
 import 'package:finmate/features/qr_transfers/domain/qr_transfer.dart';
 import 'package:finmate/features/qr_transfers/presentation/controllers/qr_transfer_controller.dart';
@@ -452,21 +454,50 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
                             categoriesAsync.when(
                               loading: () => const SizedBox.shrink(),
                               error: (e, __) => const SizedBox.shrink(),
-                              data: (categories) => DropdownButtonFormField<String?>(
-                                key: const ValueKey('c2-category'),
-                                initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
-                                decoration: InputDecoration(
-                                  labelText: 'Danh mục (để trống dùng danh mục đã nhớ nếu có)',
-                                  filled: true,
-                                  fillColor: Colors.white.withValues(alpha: 0.55),
-                                  border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none),
-                                ),
-                                items: [
-                                  const DropdownMenuItem(value: null, child: Text('— Không chọn —')),
-                                  for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name)),
-                                ],
-                                onChanged: (v) => setState(() => _categoryId = v),
-                              ),
+                              data: (categories) {
+                                final selected = categories.any((c) => c.id == _categoryId) ? _categoryId : null;
+                                Category? selectedCategory;
+                                for (final c in categories) {
+                                  if (c.id == selected) {
+                                    selectedCategory = c;
+                                    break;
+                                  }
+                                }
+                                return InkWell(
+                                  key: const ValueKey('c2-category'),
+                                  borderRadius: GlassRadius.roundedInput,
+                                  onTap: () async {
+                                    final result = await CategoryPickerSheet.show(
+                                      context,
+                                      categories: categories,
+                                      kind: 'expense',
+                                      selectedId: selected,
+                                      noSelectionLabel: '— Không chọn —',
+                                    );
+                                    if (result != null) setState(() => _categoryId = result.categoryId);
+                                  },
+                                  child: InputDecorator(
+                                    decoration: InputDecoration(
+                                      labelText: 'Danh mục (để trống dùng danh mục đã nhớ nếu có)',
+                                      filled: true,
+                                      fillColor: Colors.white.withValues(alpha: 0.55),
+                                      border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide.none),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            selectedCategory?.name ?? '— Không chọn —',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Icon(LucideIcons.chevronDown, size: 18, color: GlassColors.textSecondary),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),

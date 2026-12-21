@@ -50,10 +50,15 @@ class F6AiSummaryScreen extends ConsumerWidget {
           leading: IconButton(icon: Icon(LucideIcons.arrowLeft, color: GlassColors.textPrimary), tooltip: 'Quay lại', onPressed: () => context.pop()),
           title: Text('Nhận xét AI & Báo cáo tháng', style: GlassTypography.headlineMd()),
           actions: [
-            IconButton(
-              icon: Icon(LucideIcons.share2, color: GlassColors.textPrimary),
-              tooltip: 'Chia sẻ báo cáo',
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chia sẻ báo cáo sắp có.'))),
+            Semantics(
+              button: true,
+              enabled: false,
+              label: 'Chia sẻ báo cáo, sắp có',
+              child: IconButton(
+                icon: Icon(LucideIcons.lock, color: GlassColors.textPrimary.withValues(alpha: 0.45)),
+                tooltip: 'Chia sẻ báo cáo · Sắp có',
+                onPressed: null,
+              ),
             ),
           ],
         ),

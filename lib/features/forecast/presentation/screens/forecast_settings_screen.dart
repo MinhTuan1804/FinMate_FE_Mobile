@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/forecast/data/forecast_repository.dart';
 import 'package:finmate/features/forecast/domain/forecast.dart';
 import 'package:finmate/features/forecast/presentation/controllers/forecast_controller.dart';
-import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
+import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
+import 'package:finmate/shared/widgets/glass/glass_card.dart';
 import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
+import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 
 String _exclusionReasonLabel(String value) => switch (value) {
   'one_off' => 'Chi một lần',
@@ -18,7 +26,7 @@ String _exclusionReasonLabel(String value) => switch (value) {
 };
 
 /// Cài đặt dự báo: dự phòng, ngưỡng số dư thấp, giờ yên lặng, bật/tắt cảnh báo, ví tính vào dự báo,
-/// và một ô thử nhanh loại/đưa lại một giao dịch khỏi dữ liệu dự báo.
+/// và loại/đưa lại một giao dịch khỏi dữ liệu dự báo.
 class ForecastSettingsScreen extends ConsumerStatefulWidget {
   const ForecastSettingsScreen({super.key});
 
@@ -33,7 +41,6 @@ class _ForecastSettingsScreenState
   final _lowBalanceController = TextEditingController();
   final _quietStartController = TextEditingController();
   final _quietEndController = TextEditingController();
-  final _exclusionIdController = TextEditingController();
 
   bool _useDefaultReserve = true;
   bool _lowBalanceAlertOn = false;
@@ -42,6 +49,7 @@ class _ForecastSettingsScreenState
   bool _initialized = false;
   bool _saving = false;
 
+  TransactionEntity? _exclusionTransaction;
   String _exclusionReason = 'one_off';
   bool _exclusionBusy = false;
   TransactionForecastExclusionEntity? _exclusionResult;
@@ -52,7 +60,6 @@ class _ForecastSettingsScreenState
     _lowBalanceController.dispose();
     _quietStartController.dispose();
     _quietEndController.dispose();
-    _exclusionIdController.dispose();
     super.dispose();
   }
 
@@ -125,16 +132,27 @@ class _ForecastSettingsScreenState
     }
   }
 
+  Future<void> _pickExclusionTransaction() async {
+    final picked = await showModalBottomSheet<TransactionEntity>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _TransactionPickerSheet(),
+    );
+    if (picked != null) setState(() => _exclusionTransaction = picked);
+  }
+
   Future<void> _submitExclusion(bool excluded) async {
-    final id = _exclusionIdController.text.trim();
-    if (id.isEmpty) return;
+    final transaction = _exclusionTransaction;
+    if (transaction == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _exclusionBusy = true);
     try {
       final result = await ref
           .read(forecastRepositoryProvider)
           .setTransactionExclusion(
-            id,
+            transaction.id,
             excluded: excluded,
             reason: excluded ? _exclusionReason : null,
           );
@@ -147,22 +165,46 @@ class _ForecastSettingsScreenState
   }
 
   Widget _sectionCard({required String title, required Widget child}) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: AppTypography.bodyLarge(
-                context,
-              ).copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            child,
-          ],
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: GlassTypography.headlineSm()),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _switchTile({
+    required Key key,
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile.adaptive(
+        key: key,
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          title,
+          style: GlassTypography.bodyMd(
+            color: GlassColors.textPrimary,
+          ).copyWith(fontWeight: FontWeight.w600),
         ),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle, style: GlassTypography.bodySm()),
+        value: value,
+        activeThumbColor: GlassColors.onInk,
+        activeTrackColor: GlassColors.ink,
+        onChanged: onChanged,
       ),
     );
   }
@@ -178,28 +220,25 @@ class _ForecastSettingsScreenState
         children: [
           Text(
             'Dự phòng đang áp dụng: ${settings.formattedEffectiveReserve}',
-            style: AppTypography.caption(context),
+            style: GlassTypography.bodySm(),
           ),
-          CheckboxListTile(
+          _switchTile(
             key: const ValueKey('forecast-settings-use-default-reserve'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(
-              'Dùng mức mặc định hệ thống (${settings.defaultReservePercentOfIncome}% thu nhập)',
-            ),
+            title:
+                'Dùng mức mặc định hệ thống (${settings.defaultReservePercentOfIncome}% thu nhập)',
             value: _useDefaultReserve,
-            onChanged: (v) => setState(() => _useDefaultReserve = v ?? true),
+            onChanged: (v) => setState(() => _useDefaultReserve = v),
           ),
-          if (!_useDefaultReserve)
-            TextField(
+          if (!_useDefaultReserve) ...[
+            const SizedBox(height: 8),
+            GlassTextField(
               key: const ValueKey('forecast-settings-reserve-amount'),
               controller: _reserveController,
+              label: 'Dự phòng tự đặt (₫)',
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsSeparatorInputFormatter()],
-              decoration: const InputDecoration(
-                labelText: 'Dự phòng tự đặt (₫)',
-              ),
             ),
+          ],
         ],
       ),
     );
@@ -211,23 +250,22 @@ class _ForecastSettingsScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
+          _switchTile(
             key: const ValueKey('forecast-settings-low-balance-enabled'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Bật cảnh báo khi số dư dự kiến xuống thấp'),
+            title: 'Bật cảnh báo khi số dư dự kiến xuống thấp',
             value: _lowBalanceAlertOn,
             onChanged: (v) => setState(() => _lowBalanceAlertOn = v),
           ),
-          if (_lowBalanceAlertOn)
-            TextField(
+          if (_lowBalanceAlertOn) ...[
+            const SizedBox(height: 8),
+            GlassTextField(
               key: const ValueKey('forecast-settings-low-balance-amount'),
               controller: _lowBalanceController,
+              label: 'Ngưỡng cảnh báo (₫)',
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsSeparatorInputFormatter()],
-              decoration: const InputDecoration(
-                labelText: 'Ngưỡng cảnh báo (₫)',
-              ),
             ),
+          ],
         ],
       ),
     );
@@ -242,40 +280,35 @@ class _ForecastSettingsScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CheckboxListTile(
+          _switchTile(
             key: const ValueKey('forecast-settings-use-default-quiet-hours'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(
-              'Dùng giờ mặc định hệ thống (${settings.defaultQuietHoursStart}–${settings.defaultQuietHoursEnd})',
-            ),
+            title:
+                'Dùng giờ mặc định hệ thống (${settings.defaultQuietHoursStart}–${settings.defaultQuietHoursEnd})',
             value: _useDefaultQuietHours,
-            onChanged: (v) => setState(() => _useDefaultQuietHours = v ?? true),
+            onChanged: (v) => setState(() => _useDefaultQuietHours = v),
           ),
-          if (!_useDefaultQuietHours)
+          if (!_useDefaultQuietHours) ...[
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: GlassTextField(
                     key: const ValueKey('forecast-settings-quiet-start'),
                     controller: _quietStartController,
-                    decoration: const InputDecoration(
-                      labelText: 'Bắt đầu (HH:mm)',
-                    ),
+                    label: 'Bắt đầu (HH:mm)',
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
+                  child: GlassTextField(
                     key: const ValueKey('forecast-settings-quiet-end'),
                     controller: _quietEndController,
-                    decoration: const InputDecoration(
-                      labelText: 'Kết thúc (HH:mm)',
-                    ),
+                    label: 'Kết thúc (HH:mm)',
                   ),
                 ),
               ],
             ),
+          ],
         ],
       ),
     );
@@ -284,12 +317,9 @@ class _ForecastSettingsScreenState
   Widget _buildAlertsCard(BuildContext context) {
     return _sectionCard(
       title: 'Cảnh báo dự báo',
-      child: SwitchListTile(
+      child: _switchTile(
         key: const ValueKey('forecast-settings-alerts-enabled'),
-        contentPadding: EdgeInsets.zero,
-        title: const Text(
-          'Bật cảnh báo dự báo (số dư thấp, vượt ngân sách, thu nhập trễ...)',
-        ),
+        title: 'Bật cảnh báo dự báo (số dư thấp, vượt ngân sách, thu nhập trễ...)',
         value: _alertsEnabled,
         onChanged: (v) => setState(() => _alertsEnabled = v),
       ),
@@ -303,14 +333,13 @@ class _ForecastSettingsScreenState
     return _sectionCard(
       title: 'Ví tính vào dự báo',
       child: settings.accounts.isEmpty
-          ? Text('Chưa có ví nào.', style: AppTypography.caption(context))
+          ? Text('Chưa có ví nào.', style: GlassTypography.bodySm())
           : Column(
               children: [
                 for (final account in settings.accounts)
-                  SwitchListTile(
+                  _switchTile(
                     key: ValueKey('forecast-account-switch-${account.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(account.name),
+                    title: account.name,
                     value: account.includeInForecast,
                     onChanged: (v) => _toggleAccount(account.id, v),
                   ),
@@ -319,8 +348,32 @@ class _ForecastSettingsScreenState
     );
   }
 
+  Widget _reasonChip(String value, String label) {
+    final selected = _exclusionReason == value;
+    return GestureDetector(
+      onTap: () => setState(() => _exclusionReason = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? GlassColors.activeFill : GlassColors.glassFill,
+          borderRadius: GlassRadius.roundedPill,
+          border: Border.all(
+            color: selected ? GlassColors.activeBorder : GlassColors.glassBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: GlassTypography.bodyMd(
+            color: selected ? GlassColors.activeFg : GlassColors.textSecondary,
+          ).copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
   Widget _buildExclusionTesterCard(BuildContext context) {
     final result = _exclusionResult;
+    final transaction = _exclusionTransaction;
     return _sectionCard(
       title: 'Loại/đưa lại một giao dịch khỏi dự báo',
       child: Column(
@@ -328,86 +381,89 @@ class _ForecastSettingsScreenState
         children: [
           Text(
             'Số dư không đổi — giao dịch vẫn có thật, chỉ không dùng làm dữ liệu dự báo.',
-            style: AppTypography.caption(context),
+            style: GlassTypography.bodySm(),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            key: const ValueKey('exclusion-transaction-id'),
-            controller: _exclusionIdController,
-            decoration: const InputDecoration(labelText: 'ID giao dịch'),
+          const SizedBox(height: 12),
+          GestureDetector(
+            key: const ValueKey('exclusion-transaction-picker'),
+            onTap: _pickExclusionTransaction,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: GlassColors.fieldFill,
+                borderRadius: GlassRadius.roundedInput,
+                border: Border.all(color: GlassColors.fieldBorder),
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.receipt, size: 18, color: GlassColors.textMuted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: transaction == null
+                        ? Text(
+                            'Chọn một giao dịch',
+                            style: GlassTypography.bodyMd(color: GlassColors.textMuted),
+                          )
+                        : Text(
+                            '${transaction.description.isNotEmpty ? transaction.description : (transaction.merchantName ?? 'Giao dịch')} · ${transaction.formattedAmount}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GlassTypography.bodyMd(
+                              color: GlassColors.textPrimary,
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                  ),
+                  Icon(LucideIcons.chevronRight, size: 18, color: GlassColors.textMuted),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          DropdownButtonFormField<String>(
-            key: const ValueKey('exclusion-reason'),
-            initialValue: _exclusionReason,
-            decoration: const InputDecoration(labelText: 'Lý do (khi loại)'),
-            items: [
-              for (final r in const ['one_off', 'user_marked'])
-                DropdownMenuItem(
-                  value: r,
-                  child: Text(_exclusionReasonLabel(r)),
-                ),
+          const SizedBox(height: 12),
+          Text('Lý do (khi loại)', style: GlassTypography.bodySm()),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _reasonChip('one_off', _exclusionReasonLabel('one_off')),
+              _reasonChip('user_marked', _exclusionReasonLabel('user_marked')),
             ],
-            onChanged: (v) {
-              if (v != null) setState(() => _exclusionReason = v);
-            },
           ),
-          const SizedBox(height: AppSpacing.sm),
-          // Hai nút luôn một hàng, chia đều bề ngang; chữ tự co nhỏ khi màn hẹp thay vì tràn
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: AsyncActionBuilder(
-                  onPressed: _exclusionBusy
+                child: GlassSecondaryButton(
+                  key: const ValueKey('exclude-transaction-button'),
+                  label: 'Loại khỏi dự báo',
+                  loading: _exclusionBusy,
+                  onPressed: transaction == null
                       ? null
                       : () => _submitExclusion(true),
-                  builder: (_, onTap, running) => OutlinedButton(
-                    key: const ValueKey('exclude-transaction-button'),
-                    onPressed: onTap,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: running
-                        ? const ButtonLoadingIndicator()
-                        : const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Loại khỏi dự báo', maxLines: 1),
-                          ),
-                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: 12),
               Expanded(
-                child: AsyncActionBuilder(
-                  onPressed: _exclusionBusy
+                child: GlassSecondaryButton(
+                  key: const ValueKey('include-transaction-button'),
+                  label: 'Đưa lại vào dự báo',
+                  loading: _exclusionBusy,
+                  onPressed: transaction == null
                       ? null
                       : () => _submitExclusion(false),
-                  builder: (_, onTap, running) => OutlinedButton(
-                    key: const ValueKey('include-transaction-button'),
-                    onPressed: onTap,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: running
-                        ? const ButtonLoadingIndicator()
-                        : const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Đưa lại vào dự báo', maxLines: 1),
-                          ),
-                  ),
                 ),
               ),
             ],
           ),
           if (result != null)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              padding: const EdgeInsets.only(top: 12),
               child: Text(
                 result.excludeFromForecast
                     ? 'Đã loại khỏi dự báo (${_exclusionReasonLabel(result.reason ?? '')}).'
                     : 'Đã đưa lại vào dự báo.',
-                style: AppTypography.caption(
-                  context,
+                style: GlassTypography.bodySm(
+                  color: GlassColors.success,
                 ).copyWith(fontWeight: FontWeight.w600),
               ),
             ),
@@ -419,61 +475,200 @@ class _ForecastSettingsScreenState
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(forecastSettingsControllerProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cài đặt dự báo')),
-      body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, __) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                errorMessage(e),
-                style: AppTypography.caption(
-                  context,
-                ).copyWith(color: AppColors.danger),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextButton(
-                onPressed: () => ref
-                    .read(forecastSettingsControllerProvider.notifier)
-                    .load(),
-                child: const Text('Thử lại'),
-              ),
-            ],
-          ),
-        ),
-        data: (settings) {
-          _syncFrom(settings);
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              _buildReserveCard(context, settings),
-              const SizedBox(height: AppSpacing.lg),
-              _buildLowBalanceCard(context),
-              const SizedBox(height: AppSpacing.lg),
-              _buildQuietHoursCard(context, settings),
-              const SizedBox(height: AppSpacing.lg),
-              _buildAlertsCard(context),
-              const SizedBox(height: AppSpacing.lg),
-              AsyncActionBuilder(
-                onPressed: _saving ? null : _save,
-                builder: (_, onTap, running) => ElevatedButton(
-                  key: const ValueKey('forecast-settings-save'),
-                  onPressed: onTap,
-                  child: running
-                      ? const ButtonLoadingIndicator()
-                      : const Text('Lưu cài đặt'),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: glassAppBar(context, title: 'Cài đặt dự báo'),
+        body: SafeArea(
+          child: async.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, __) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      errorMessage(e),
+                      textAlign: TextAlign.center,
+                      style: GlassTypography.bodyMd(color: GlassColors.danger),
+                    ),
+                    const SizedBox(height: 12),
+                    GlassSecondaryButton(
+                      label: 'Thử lại',
+                      onPressed: () => ref
+                          .read(forecastSettingsControllerProvider.notifier)
+                          .load(),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              _buildAccountsCard(context, settings),
-              const SizedBox(height: AppSpacing.lg),
-              _buildExclusionTesterCard(context),
-              const SizedBox(height: AppSpacing.xl),
-            ],
-          );
-        },
+            ),
+            data: (settings) {
+              _syncFrom(settings);
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  _buildReserveCard(context, settings),
+                  const SizedBox(height: 16),
+                  _buildLowBalanceCard(context),
+                  const SizedBox(height: 16),
+                  _buildQuietHoursCard(context, settings),
+                  const SizedBox(height: 16),
+                  _buildAlertsCard(context),
+                  const SizedBox(height: 16),
+                  GlassPrimaryButton(
+                    label: 'Lưu cài đặt',
+                    loading: _saving,
+                    onPressed: _save,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildAccountsCard(context, settings),
+                  const SizedBox(height: 16),
+                  _buildExclusionTesterCard(context),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet chọn một giao dịch (từ danh sách đã tải của [transactionControllerProvider]), có tìm kiếm
+/// theo mô tả/nơi nhận/danh mục — thay cho việc bắt người dùng gõ tay UUID giao dịch.
+class _TransactionPickerSheet extends ConsumerStatefulWidget {
+  const _TransactionPickerSheet();
+
+  @override
+  ConsumerState<_TransactionPickerSheet> createState() => _TransactionPickerSheetState();
+}
+
+class _TransactionPickerSheetState extends ConsumerState<_TransactionPickerSheet> {
+  final _search = TextEditingController();
+  final _dayFormat = DateFormat('dd/MM/yyyy');
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(TransactionEntity t, String query) {
+    if (query.isEmpty) return true;
+    final q = query.toLowerCase();
+    return t.description.toLowerCase().contains(q) ||
+        (t.merchantName?.toLowerCase().contains(q) ?? false) ||
+        (t.categoryName?.toLowerCase().contains(q) ?? false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(transactionControllerProvider);
+    final hasMore = ref.read(transactionControllerProvider.notifier).hasMore;
+    final query = _search.text.trim();
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: SizedBox(
+          width: double.infinity,
+          height: MediaQuery.of(context).size.height * 0.75,
+          child: GlassCard(
+            level: 3,
+            padding: const EdgeInsets.all(17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text('Chọn giao dịch', style: GlassTypography.headlineSm()),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      icon: Icon(LucideIcons.x, size: 20, color: GlassColors.textSecondary),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ],
+                ),
+                GlassTextField(
+                  key: const ValueKey('exclusion-transaction-search'),
+                  controller: _search,
+                  hintText: 'Tìm theo mô tả, nơi nhận, danh mục...',
+                  prefixIcon: LucideIcons.search,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: async.when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (e, __) => Center(
+                      child: Text(errorMessage(e), style: GlassTypography.bodyMd()),
+                    ),
+                    data: (transactions) {
+                      final filtered = transactions.where((t) => _matches(t, query)).toList();
+                      if (filtered.isEmpty) {
+                        return Center(
+                          child: Text(
+                            'Không tìm thấy giao dịch nào.',
+                            style: GlassTypography.bodyMd(),
+                          ),
+                        );
+                      }
+                      return ListView.separated(
+                        itemCount: filtered.length + (hasMore && query.isEmpty ? 1 : 0),
+                        separatorBuilder: (_, __) => Divider(height: 1, color: GlassColors.glassBorder),
+                        itemBuilder: (_, index) {
+                          if (index >= filtered.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () async {
+                                    await ref.read(transactionControllerProvider.notifier).loadMore();
+                                    if (mounted) setState(() {});
+                                  },
+                                  child: const Text('Tải thêm giao dịch'),
+                                ),
+                              ),
+                            );
+                          }
+                          final t = filtered[index];
+                          return ListTile(
+                            key: ValueKey('exclusion-transaction-option-${t.id}'),
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              t.description.isNotEmpty ? t.description : (t.merchantName ?? 'Giao dịch'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GlassTypography.bodyMd(
+                                color: GlassColors.textPrimary,
+                              ).copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '${_dayFormat.format(t.date)}${t.categoryName != null ? ' · ${t.categoryName}' : ''}',
+                              style: GlassTypography.bodySm(),
+                            ),
+                            trailing: Text(
+                              t.formattedAmount,
+                              style: GlassTypography.labelNumeric(),
+                            ),
+                            onTap: () => Navigator.of(context).pop(t),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

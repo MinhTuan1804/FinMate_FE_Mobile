@@ -540,6 +540,16 @@ class _GoalSuggestionsSection extends ConsumerWidget {
                           Text(g.name, style: GlassTypography.bodyLg().copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 4),
                           Text(g.description, style: GlassTypography.bodySm(color: GlassColors.textSecondary).copyWith(height: 16.5 / 12)),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              key: ValueKey('use-goal-suggestion-${g.templateCode}'),
+                              onPressed: () => context.push('/planning/goals/form', extra: g.name),
+                              icon: Icon(LucideIcons.sparkles, size: 16, color: GlassColors.slateAnchor),
+                              label: Text('Dùng mẫu này', style: GlassTypography.bodySm(color: GlassColors.slateAnchor).copyWith(fontWeight: FontWeight.w600)),
+                            ),
+                          ),
                         ],
                       ),
                     ),

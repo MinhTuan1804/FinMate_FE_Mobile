@@ -12,8 +12,9 @@ import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
+import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
-import 'package:finmate/features/categories/presentation/category_icons.dart';
+import 'package:finmate/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
@@ -128,6 +129,7 @@ class _CreateTransactionBottomSheetState
       initialDate: _date,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
+      locale: const Locale('vi'),
     );
     if (picked != null && mounted) {
       setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute, _date.second));
@@ -622,6 +624,41 @@ class _CreateTransactionBottomSheetState
     );
   }
 
+  Widget _categoryPicker(List<Category> categories) {
+    final selected = categories.any((c) => c.id == _categoryId) ? _categoryId : null;
+    final selectedCategory = categories.where((c) => c.id == selected).firstOrNull;
+    return Semantics(
+      button: true,
+      label: 'Danh mục',
+      child: InkWell(
+        key: ValueKey('cat-$_categoryId-${categories.length}'),
+        onTap: () async {
+          final result = await CategoryPickerSheet.show(
+            context,
+            categories: categories,
+            kind: _type == TransactionType.expense ? 'expense' : 'income',
+            selectedId: selected,
+            noSelectionLabel: 'Chưa phân loại',
+          );
+          if (result != null) setState(() => _categoryId = result.categoryId);
+        },
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                selectedCategory?.name ?? 'Chưa phân loại',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _valueStyle,
+              ),
+            ),
+            Icon(LucideIcons.chevronDown, size: 18, color: GlassColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _accountDropdown({
     required String label,
     required IconData icon,
@@ -839,8 +876,15 @@ class _CreateTransactionBottomSheetState
   Widget _buildClassicForm(List<FinancialAccount> accounts) {
     final from = _effectiveId(_accountId, accounts);
     final to = _effectiveId(_toAccountId, accounts, fallbackIndex: 1);
-    final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
+    final allCategories = ref.watch(categoriesProvider).valueOrNull ?? const [];
     final isTransfer = _type == TransactionType.transfer;
+    final categories = isTransfer
+        ? allCategories
+        : allCategories
+              .where(
+                (c) => c.kind == (_type == TransactionType.expense ? 'expense' : 'income'),
+              )
+              .toList();
 
     return Column(
       children: [
@@ -875,38 +919,7 @@ class _CreateTransactionBottomSheetState
                   _fieldCard(
                     icon: LucideIcons.tag,
                     label: 'Danh mục',
-                    child: _dropdown<String?>(
-                      key: ValueKey('cat-$_categoryId-${categories.length}'),
-                      value: categories.any((c) => c.id == _categoryId)
-                          ? _categoryId
-                          : null,
-                      semanticLabel: 'Danh mục',
-                      onChanged: (v) => setState(() => _categoryId = v),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('Chưa phân loại'),
-                        ),
-                        ...categories.map(
-                          (c) => DropdownMenuItem<String?>(
-                            value: c.id,
-                            child: Row(
-                              children: [
-                                Icon(categoryIcon(c.slug), size: 18),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    c.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _categoryPicker(categories),
                   ),
                   const SizedBox(height: 8),
                   _accountDropdown(

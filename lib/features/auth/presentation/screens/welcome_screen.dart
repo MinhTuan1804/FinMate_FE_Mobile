@@ -61,7 +61,12 @@ class WelcomeScreen extends StatelessWidget {
                               children: [
                                 Icon(LucideIcons.lock, size: 13, color: GlassColors.textMuted),
                                 const SizedBox(width: 6),
-                                Text('Tiêu chuẩn bảo mật ngân hàng 256-bit', style: GlassTypography.bodySm()),
+                                Flexible(
+                                  child: Text(
+                                    'Tiêu chuẩn bảo mật ngân hàng 256-bit',
+                                    style: GlassTypography.bodySm(),
+                                  ),
+                                ),
                               ],
                             ),
                           ],

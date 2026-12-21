@@ -10,6 +10,7 @@ import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/groups/data/group_funds_repository.dart';
 import 'package:finmate/features/groups/data/groups_repository.dart';
 import 'package:finmate/features/groups/domain/group.dart';
+import 'package:finmate/features/groups/domain/group_fund.dart';
 import 'package:finmate/features/groups/presentation/controllers/groups_controller.dart';
 import 'package:finmate/features/groups/presentation/screens/i7_settings_section.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
@@ -196,7 +197,21 @@ class I7GroupSettingsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _dissolve(BuildContext context, WidgetRef ref, String name) async {
+  Future<void> _dissolve(BuildContext context, WidgetRef ref, String name, GroupFundEntity? fund) async {
+    if (fund != null && fund.balanceCents != BigInt.zero) {
+      if (!context.mounted) return;
+      await GlassDialog.confirm(
+        context,
+        title: 'Cần tất toán quỹ chung trước',
+        message:
+            'Quỹ chung "${fund.name}" còn ${fund.formattedBalance}. Rút hết hoặc chi hết số dư ở tab "Quỹ chung" rồi mới giải tán được nhóm.',
+        confirmLabel: 'Đi tới Quỹ chung',
+        cancelLabel: 'Đóng',
+      ).then((goToFund) {
+        if (goToFund == true && context.mounted) context.pop();
+      });
+      return;
+    }
     final confirmed = await GlassDialog.confirm(
       context,
       title: 'Giải tán nhóm',
@@ -370,7 +385,7 @@ class I7GroupSettingsScreen extends ConsumerWidget {
                       width: double.infinity,
                       height: 48,
                       child: AsyncActionBuilder(
-                        onPressed: () => _dissolve(context, ref, group.name),
+                        onPressed: () => _dissolve(context, ref, group.name, fundAsync.valueOrNull),
                         builder: (_, onTap, running) => OutlinedButton.icon(
                           key: const ValueKey('dissolve-group'),
                           onPressed: onTap,

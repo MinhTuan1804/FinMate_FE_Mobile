@@ -140,6 +140,22 @@ class GroupSettingsSection extends ConsumerWidget {
         child: Text(title, style: GlassTypography.labelCaps(color: GlassColors.textMuted)),
       );
 
+  /// Server mới LƯU cờ này, chưa thực sự gửi thông báo — gắn nhãn để không trông như đã hoạt động đầy đủ.
+  Widget _soonBadge() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: GlassColors.secondarySurface, borderRadius: BorderRadius.circular(999)),
+        child: Text('Sắp ra mắt', style: GlassTypography.labelCaps(color: GlassColors.textMuted).copyWith(fontSize: 10)),
+      );
+
+  Widget _toggleTitle(String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(text)),
+          const SizedBox(width: 8),
+          _soonBadge(),
+        ],
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(groupSettingsProvider(groupId));
@@ -201,7 +217,7 @@ class GroupSettingsSection extends ConsumerWidget {
                       activeTrackColor: GlassColors.ink,
                       activeThumbColor: GlassColors.onInk,
                       key: const ValueKey('notify-new-transaction'),
-                      title: const Text('Thông báo khi có giao dịch mới'),
+                      title: _toggleTitle('Thông báo khi có giao dịch mới'),
                       value: s.notifyOnNewTransaction,
                       onChanged: canEdit ? (v) => _save(context, ref, s.copyWith(notifyOnNewTransaction: v)) : null,
                     ),
@@ -228,7 +244,7 @@ class GroupSettingsSection extends ConsumerWidget {
                       activeTrackColor: GlassColors.ink,
                       activeThumbColor: GlassColors.onInk,
                       key: const ValueKey('weekly-summary'),
-                      title: const Text('Báo cáo tóm tắt tài chính nhóm mỗi tuần'),
+                      title: _toggleTitle('Báo cáo tóm tắt tài chính nhóm mỗi tuần'),
                       value: s.weeklySummary,
                       onChanged: canEdit ? (v) => _save(context, ref, s.copyWith(weeklySummary: v)) : null,
                     ),
