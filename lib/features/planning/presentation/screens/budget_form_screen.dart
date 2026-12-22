@@ -60,10 +60,45 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
         _error = null;
       });
 
+  /// Tổng hạn mức các danh mục không được vượt ngân sách tổng (BE trả 422 nếu vi phạm; ở đây chặn sớm và cho người dùng thấy số còn lại).
+  /// Trả về (giá trị, là trần?) — trần: danh mục tối đa còn lại; sàn: ngân sách tổng tối thiểu. null: không bị giới hạn.
+  ({BigInt value, bool isMax})? _bound() {
+    final planning = ref.read(planningControllerProvider).valueOrNull; // read: được gọi cả từ _save, ngoài build
+    if (planning == null) return null;
+    final others = planning.categoryBudgets.where((b) => b.id != widget.budget?.id).fold(BigInt.zero, (sum, b) => sum + b.limitAmountCents);
+    if (_total) {
+      // Sửa ngân sách tổng: không được thấp hơn tổng các danh mục đã đặt.
+      return others > BigInt.zero ? (value: others, isMax: false) : null;
+    }
+    final total = planning.overallBudget;
+    if (total == null) return null;
+    final room = total.limitAmountCents - others;
+    return (value: room > BigInt.zero ? room : BigInt.zero, isMax: true);
+  }
+
+  String? _boundError(BigInt limit) {
+    final bound = _bound();
+    if (bound == null) return null;
+    if (bound.isMax && limit > bound.value) {
+      // Sửa một hạn mức đang vượt sẵn mà giảm xuống thì vẫn cho (BE cũng vậy).
+      final old = widget.budget?.limitAmountCents;
+      if (old != null && limit <= old) return null;
+      return 'Tối đa ${formatVnd(bound.value)} (tổng các danh mục không được vượt ngân sách tổng)';
+    }
+    if (!bound.isMax && limit < bound.value) {
+      final old = widget.budget?.limitAmountCents;
+      if (old != null && limit >= old) return null;
+      return 'Ngân sách tổng không được thấp hơn ${formatVnd(bound.value)} (tổng các danh mục đã đặt)';
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     final limit = parseAmountInput(_limit.text);
     if (limit == null) return setState(() => _error = 'Vui lòng nhập số tiền hợp lệ');
     if (!_editing && !_total && _categoryId == null) return setState(() => _error = 'Vui lòng chọn danh mục');
+    final boundError = _boundError(limit);
+    if (boundError != null) return setState(() => _error = boundError);
 
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
@@ -323,6 +358,17 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(_error!, key: const ValueKey('budget-error'), style: GlassTypography.bodySm(color: GlassColors.danger)),
+            )
+          else if (_bound() case final bound?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                bound.isMax
+                    ? 'Tối đa còn lại: ${formatVnd(bound.value)} (ngân sách tổng trừ các danh mục đã đặt)'
+                    : 'Tối thiểu: ${formatVnd(bound.value)} (tổng các danh mục đã đặt)',
+                key: const ValueKey('budget-bound-hint'),
+                style: GlassTypography.bodySm(),
+              ),
             ),
         ],
       ),

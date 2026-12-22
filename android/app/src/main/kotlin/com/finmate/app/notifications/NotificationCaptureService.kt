@@ -15,7 +15,26 @@ import java.util.UUID
 class NotificationCaptureService : NotificationListenerService() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+    override fun onNotificationPosted(sbn: StatusBarNotification?) = capture(sbn, System.currentTimeMillis())
+
+    /**
+     * Thông báo đến lúc tiến trình đang chết/khởi động lại (app crash) thì hệ thống không gọi onNotificationPosted, nhưng nó vẫn nằm trên thanh
+     * thông báo. Khi service kết nối lại, nhặt những thông báo mới hơn lần cuối đã thấy. receivedAt = postTime nên cùng một thông báo luôn ra cùng
+     * hash; backend vẫn chặn trùng nếu lỡ gửi lại.
+     */
+    private fun catchUpMissed() {
+        try {
+            val runtime = NotificationRuntime.get(applicationContext)
+            // Chụp mốc "lần cuối thấy" TRƯỚC vòng lặp: capture() ghi mốc mới và sẽ làm các thông báo sau bị loại nhầm.
+            val seen = runtime.monitored.all().associateWith { runtime.statusStore.lastPosted(it) ?: 0L }
+            val missed = (activeNotifications ?: return).filter { it.packageName in seen && it.postTime > seen.getValue(it.packageName) }
+            missed.sortedBy { it.postTime }.forEach { capture(it, it.postTime) }
+        } catch (e: Exception) {
+            // Không có quyền/đọc lỗi: bỏ qua, lần sau vẫn nhặt tiếp. Không log.
+        }
+    }
+
+    private fun capture(sbn: StatusBarNotification?, receivedAtMs: Long) {
         try {
             if (sbn == null) return
             val runtime = NotificationRuntime.get(applicationContext)
@@ -40,7 +59,7 @@ class NotificationCaptureService : NotificationListenerService() {
             synchronized(runtime) {
                 if (runtime.store.refreshToken == null) return
                 runtime.queue.add(
-                    QueuedNotification(UUID.randomUUID().toString(), sbn.packageName, title, body, System.currentTimeMillis())
+                    QueuedNotification(UUID.randomUUID().toString(), sbn.packageName, title, body, receivedAtMs)
                 )
             }
             runtime.drainAsync()
@@ -72,6 +91,7 @@ class NotificationCaptureService : NotificationListenerService() {
         } catch (e: Exception) {
             // Không đăng ký được thì vẫn còn đường thử lại khi có thông báo mới hoặc khi mở app.
         }
+        catchUpMissed()
     }
 
     override fun onListenerDisconnected() {

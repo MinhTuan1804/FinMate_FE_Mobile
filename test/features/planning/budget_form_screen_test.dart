@@ -169,6 +169,50 @@ void main() {
       expect(mock.saved.single, (categoryId: 'cat-1', limit: BigInt.from(6000000)));
     });
 
+    testWidgets('có ngân sách tổng: danh mục hiện số tối đa còn lại và chặn vượt, đúng bằng thì lưu', (tester) async {
+      final food = _budget(categoryId: 'cat-1', category: 'Ăn uống', limit: 3000000);
+      final planning = PlanningState(
+        overallBudget: _budget(limit: 7000000),
+        categoryBudgets: [food, _budget(categoryId: 'cat-2', category: 'Giáo dục', limit: 2000000)],
+        savingsGoals: const [],
+        daysRemainingInMonth: 10,
+      );
+      final mock = await pump(tester, budget: food, planning: planning);
+
+      // Tổng 7tr − danh mục khác 2tr = 5tr (hạn mức của chính nó không bị tính hai lần)
+      expect(find.byKey(const ValueKey('budget-bound-hint')), findsOneWidget);
+      expect(find.textContaining('5.000.000'), findsWidgets);
+
+      await tester.enterText(find.byKey(const ValueKey('budget-limit-input')), '5000001');
+      await tester.tap(find.byKey(const ValueKey('budget-save')));
+      await tester.pumpAndSettle();
+      expect(mock.saved, isEmpty);
+      expect(find.byKey(const ValueKey('budget-error')), findsOneWidget);
+
+      await tester.enterText(find.byKey(const ValueKey('budget-limit-input')), '5000000');
+      await tester.tap(find.byKey(const ValueKey('budget-save')));
+      await tester.pumpAndSettle();
+      expect(mock.saved.single, (categoryId: 'cat-1', limit: BigInt.from(5000000)));
+    });
+
+    testWidgets('ngân sách tổng: không được thấp hơn tổng các danh mục đã đặt', (tester) async {
+      final total = _budget(limit: 7000000);
+      final planning = PlanningState(
+        overallBudget: total,
+        categoryBudgets: [_budget(categoryId: 'cat-1', category: 'Ăn uống', limit: 3000000), _budget(categoryId: 'cat-2', category: 'Giáo dục', limit: 2000000)],
+        savingsGoals: const [],
+        daysRemainingInMonth: 10,
+      );
+      final mock = await pump(tester, budget: total, planning: planning);
+
+      await tester.enterText(find.byKey(const ValueKey('budget-limit-input')), '4000000');
+      await tester.tap(find.byKey(const ValueKey('budget-save')));
+      await tester.pumpAndSettle();
+
+      expect(mock.saved, isEmpty);
+      expect(find.byKey(const ValueKey('budget-error')), findsOneWidget);
+    });
+
     testWidgets('lưu lỗi: báo thân thiện, ở lại màn hình', (tester) async {
       final mock = await pump(tester);
       mock.failWith = Exception('Không có kết nối mạng');
