@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
@@ -68,7 +69,7 @@ class _FinancialPlanScreenState extends ConsumerState<FinancialPlanScreen> {
       await _offerToDropOldLimits(items.map((i) => i.categoryId).toSet());
       if (mounted) _toMyMethods();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _applying = false);
     }
@@ -394,7 +395,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
       await repository.updateProfile(displayName: me.displayName, monthlyIncomeCents: income.toInt());
       widget.onSaved();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

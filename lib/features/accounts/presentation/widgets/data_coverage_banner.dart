@@ -40,6 +40,48 @@ Widget? dataCoverageBanner(BuildContext context, DataCoverage coverage) {
     }
   }
 
+  // "good" là trạng thái thuần thông báo, không có nút nào cả — không bọc khung/nền viền như các
+  // trạng thái còn lại để tránh nhìn như 1 pill bấm được trong khi thật ra không bấm được gì.
+  final isPassiveGood = !coverage.hasPermissionLost && coverage.level == CoverageLevel.good;
+
+  final content = Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: color, size: 20),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text, style: AppTypography.caption(context)),
+            if (coverage.hasPermissionLost)
+              TextButton(
+                key: const ValueKey('coverage-open-settings'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
+                onPressed: sharedNotificationBridge.openNotificationAccessSettings,
+                child: const Text('Mở cài đặt thông báo'),
+              ),
+            if (!coverage.hasPermissionLost && coverage.level != CoverageLevel.good)
+              TextButton(
+                key: const ValueKey('coverage-battery-guide'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
+                onPressed: () => context.push('/battery-guide', extra: coverage.manufacturer),
+                child: const Text('Cách giữ FinMate chạy nền'),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  if (isPassiveGood) {
+    return Padding(
+      key: const ValueKey('coverage-banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      child: content,
+    );
+  }
+
   return Container(
     key: const ValueKey('coverage-banner'),
     padding: const EdgeInsets.all(14),
@@ -48,34 +90,6 @@ Widget? dataCoverageBanner(BuildContext context, DataCoverage coverage) {
       borderRadius: AppSpacing.roundedMedium,
       border: Border.all(color: color.withValues(alpha: 0.4)),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(text, style: AppTypography.caption(context)),
-              if (coverage.hasPermissionLost)
-                TextButton(
-                  key: const ValueKey('coverage-open-settings'),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
-                  onPressed: sharedNotificationBridge.openNotificationAccessSettings,
-                  child: const Text('Mở cài đặt thông báo'),
-                ),
-              if (!coverage.hasPermissionLost && coverage.level != CoverageLevel.good)
-                TextButton(
-                  key: const ValueKey('coverage-battery-guide'),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
-                  onPressed: () => context.push('/battery-guide', extra: coverage.manufacturer),
-                  child: const Text('Cách giữ FinMate chạy nền'),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
+    child: content,
   );
 }

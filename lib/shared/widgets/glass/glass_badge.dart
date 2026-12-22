@@ -21,7 +21,12 @@ class GlassBadge extends StatelessWidget {
         color: background ?? fg.withValues(alpha: 0.12),
         borderRadius: GlassRadius.roundedPill,
       ),
-      child: Text(text, style: GlassTypography.labelCaps(color: fg)),
+      child: Text(
+        text,
+        style: GlassTypography.labelCaps(color: fg),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

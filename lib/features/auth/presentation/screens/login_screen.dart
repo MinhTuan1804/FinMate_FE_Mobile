@@ -190,7 +190,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   GlassSecondaryButton(
                     label: 'Đăng nhập với Google',
                     onPressed: () {
-                      // Luồng Google Sign-In (lấy idToken) nằm ngoài phạm vi màn hình này.
+                      // Đăng nhập Google chưa làm trong bản này — báo rõ cho người dùng
+                      // thay vì để nút bấm không phản hồi gì.
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Đăng nhập với Google chưa khả dụng, vui lòng dùng email.')),
+                      );
                     },
                   ),
 

@@ -17,6 +17,7 @@ import 'package:finmate/features/assistant/presentation/screens/transaction_revi
 import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
 import 'package:finmate/features/categories/presentation/category_icons.dart';
+import 'package:finmate/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
 
@@ -828,24 +829,19 @@ class DraftBatchCardView extends ConsumerWidget {
     List<Category> categories,
     int index,
   ) async {
-    final slug = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final c in categories.where((c) => c.slug != 'income'))
-              ListTile(
-                key: ValueKey('pick-${c.slug}'),
-                leading: Icon(categoryIcon(c.slug)),
-                title: Text(c.name),
-                onTap: () => Navigator.pop(ctx, c.slug),
-              ),
-          ],
-        ),
-      ),
+    final result = await CategoryPickerSheet.show(
+      context,
+      categories: categories,
+      kind: 'expense',
+      allowNoSelection: false,
     );
-    if (slug != null) controller.setBatchCategory(card.id, index, slug);
+    if (result == null || result.categoryId == null) return;
+    for (final c in categories) {
+      if (c.id == result.categoryId) {
+        controller.setBatchCategory(card.id, index, c.slug);
+        break;
+      }
+    }
   }
 
   @override
@@ -1185,6 +1181,7 @@ class GoalDraftCardView extends ConsumerWidget {
       initialDate: card.goal.deadline ?? now.add(const Duration(days: 90)),
       firstDate: now.add(const Duration(days: 1)),
       lastDate: now.add(const Duration(days: 365 * 30)),
+      locale: const Locale('vi'),
     );
     if (picked != null) {
       controller.updateGoal(

@@ -24,11 +24,11 @@ class _Group {
 
 const _groups = [
   _Group('debt', 'Trả nợ trong tháng', 'Khoản đi vay đến hạn và các khoản trả góp.',
-      {'Sổ vay': '/planning/loans', 'Thêm trả góp': '/recurring-items'}),
+      {'Sổ vay': '/planning/loans', 'Thêm trả góp': '/planning/recurring'}),
   _Group('fixed', 'Chi cố định', 'Nhà ở, điện nước, mạng, thuê bao hằng tuần hoặc hằng tháng.',
-      {'Thêm khoản định kỳ': '/recurring-items'}),
+      {'Thêm khoản định kỳ': '/planning/recurring'}),
   _Group('irregular', 'Khoản không đều', 'Khoản trả hằng năm như bảo hiểm, học phí năm. Mỗi tháng trừ một phần mười hai.',
-      {'Thêm khoản hằng năm': '/recurring-items'}),
+      {'Thêm khoản hằng năm': '/planning/recurring'}),
   _Group('saving', 'Tiết kiệm', 'Mục tiêu đang theo đuổi, hoặc số bạn muốn để dành mỗi tháng.',
       {'Mục tiêu': '/planning/goals'}),
 ];

@@ -76,6 +76,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       initialDate: _transferDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
+      locale: const Locale('vi'),
     );
     if (picked != null && mounted) setState(() => _transferDate = picked);
   }

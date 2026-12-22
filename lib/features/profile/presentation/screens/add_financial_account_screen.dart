@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -58,7 +59,7 @@ class _AddFinancialAccountScreenState extends ConsumerState<AddFinancialAccountS
       messenger.showSnackBar(const SnackBar(content: Text('Đã thêm tài khoản.')));
       context.pop();
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

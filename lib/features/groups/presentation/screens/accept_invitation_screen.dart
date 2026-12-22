@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
-import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -79,7 +79,7 @@ class _AcceptInvitationScreenState extends ConsumerState<AcceptInvitationScreen>
         });
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -102,7 +102,7 @@ class _AcceptInvitationScreenState extends ConsumerState<AcceptInvitationScreen>
         context.pushReplacement('/group-detail', extra: groupId);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -128,7 +128,7 @@ class _AcceptInvitationScreenState extends ConsumerState<AcceptInvitationScreen>
       messenger.showSnackBar(const SnackBar(content: Text('Đã từ chối lời mời')));
       if (router.canPop()) router.pop();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }

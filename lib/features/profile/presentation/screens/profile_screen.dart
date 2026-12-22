@@ -323,7 +323,7 @@ class ProfileScreen extends ConsumerWidget {
             _Group(
               title: 'Quản lý tài chính',
               rows: [
-                _Row(key: ValueKey('open-recurring'), icon: LucideIcons.refreshCw, label: 'Khoản thu/chi định kỳ', route: '/recurring-items'),
+                _Row(key: ValueKey('open-recurring'), icon: LucideIcons.refreshCw, label: 'Khoản thu/chi định kỳ', route: '/planning/recurring'),
                 _Row(key: ValueKey('open-groups'), icon: LucideIcons.users, label: 'Nhóm tài chính', route: '/groups'),
                 _Row(key: ValueKey('open-forecast'), icon: LucideIcons.trendingUp, label: 'Dự báo tài chính', route: '/forecast'),
                 _Row(key: ValueKey('open-finance-methods'), icon: LucideIcons.wallet, label: 'Cách quản lý tài chính', route: '/finance-methods'),
@@ -337,7 +337,7 @@ class ProfileScreen extends ConsumerWidget {
             const _Group(
               title: 'Ứng dụng & tài khoản',
               rows: [
-                _Row(key: ValueKey('open-devices'), icon: LucideIcons.smartphone, label: 'Phiên đăng nhập', route: '/devices'),
+                _Row(key: ValueKey('open-devices'), icon: LucideIcons.smartphone, label: 'Đăng xuất tất cả thiết bị', route: '/devices'),
                 _Row(key: ValueKey('open-widget-settings'), icon: LucideIcons.layoutGrid, label: 'Widget trên màn hình chính', route: '/widget-settings'),
                 _Row(key: ValueKey('open-survey'), icon: LucideIcons.clipboardList, label: 'Khảo sát đầu vào', route: '/survey'),
                 _Row(key: ValueKey('open-appearance'), icon: LucideIcons.eye, label: 'Giao diện và hiển thị', route: '/profile/appearance'),

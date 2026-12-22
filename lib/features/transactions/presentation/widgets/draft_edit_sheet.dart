@@ -11,7 +11,7 @@ import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/categories/domain/category.dart';
 import 'package:finmate/features/categories/presentation/categories_provider.dart';
-import 'package:finmate/features/categories/presentation/category_icons.dart';
+import 'package:finmate/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 
@@ -122,8 +122,15 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
     final accounts =
         ref.watch(accountsControllerProvider).valueOrNull ??
         const <FinancialAccount>[];
-    final categories =
+    final allCategories =
         ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
+    final categories = _type == TransactionType.transfer
+        ? allCategories
+        : allCategories
+              .where(
+                (c) => c.kind == (_type == TransactionType.expense ? 'expense' : 'income'),
+              )
+              .toList();
     final media = MediaQuery.of(context);
     final accountValue = accounts.any((a) => a.id == _accountId)
         ? _accountId
@@ -200,42 +207,32 @@ class _DraftEditSheetState extends ConsumerState<DraftEditSheet> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      DropdownButtonFormField<String?>(
+                      InkWell(
                         key: ValueKey('cat-$_categoryId-${categories.length}'),
-                        initialValue: categories.any((c) => c.id == _categoryId)
-                            ? _categoryId
-                            : null,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Danh mục',
-                          prefixIcon: Icon(LucideIcons.tag, size: 20),
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Chưa phân loại'),
-                          ),
-                          for (final e in categoriesForKind(categories, _type == TransactionType.income ? 'income' : 'expense', keepId: _categoryId))
-                            DropdownMenuItem<String?>(
-                              value: e.category.id,
-                              child: Row(
-                                children: [
-                                  SizedBox(width: e.depth * 18.0),
-                                  Icon(categoryIcon(e.category.slug), size: 18),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Flexible(
-                                    child: Text(
-                                      e.category.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                        onChanged: _saving
+                        onTap: _saving
                             ? null
-                            : (v) => setState(() => _categoryId = v),
+                            : () async {
+                                final currentId = categories.any((c) => c.id == _categoryId) ? _categoryId : null;
+                                final result = await CategoryPickerSheet.show(
+                                  context,
+                                  categories: categories,
+                                  kind: _type == TransactionType.expense ? 'expense' : 'income',
+                                  selectedId: currentId,
+                                  noSelectionLabel: 'Chưa phân loại',
+                                );
+                                if (result != null) setState(() => _categoryId = result.categoryId);
+                              },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Danh mục',
+                            prefixIcon: Icon(LucideIcons.tag, size: 20),
+                            suffixIcon: Icon(LucideIcons.chevronDown, size: 18),
+                          ),
+                          child: Text(
+                            categories.where((c) => c.id == _categoryId).map((c) => c.name).firstOrNull ?? 'Chưa phân loại',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       DropdownButtonFormField<String>(

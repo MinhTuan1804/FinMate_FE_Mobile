@@ -113,11 +113,30 @@ class _TermsConsentScreenState extends ConsumerState<TermsConsentScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          'Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.',
-                          style: GlassTypography.bodySm(color: GlassColors.textPrimary),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _busy
+                            ? null
+                            : () => setState(() => _checked = !_checked),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư, bao gồm:',
+                                style: GlassTypography.bodySm(
+                                  color: GlassColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _consentPoint('Gửi tên món cho dịch vụ AI để phân loại'),
+                              _consentPoint('Đọc thông báo từ ứng dụng ngân hàng/ví bạn chọn'),
+                              _consentPoint('Đăng nhập bằng Google'),
+                              _consentPoint('Chia sẻ giao dịch trong nhóm tài chính chung'),
+                              _consentPoint('Gửi ảnh hóa đơn nguyên bản cho dịch vụ đọc chữ'),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -178,6 +197,20 @@ class _TermsConsentScreenState extends ConsumerState<TermsConsentScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+  Widget _consentPoint(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('•  ', style: GlassTypography.bodySm(color: GlassColors.textPrimary)),
+          Expanded(
+            child: Text(text, style: GlassTypography.bodySm(color: GlassColors.textPrimary)),
+          ),
+        ],
       ),
     );
   }

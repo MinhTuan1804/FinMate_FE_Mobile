@@ -12,6 +12,7 @@ import 'package:finmate/features/planning/domain/entities/savings_goal_entity.da
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/planning/presentation/screens/savings_goal_detail_screen.dart';
 import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_bottom_dock.dart';
@@ -53,18 +54,18 @@ class GoalsScreen extends ConsumerStatefulWidget {
 class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   _GoalFilter _filter = _GoalFilter.all;
 
-  void _snack(String message, {bool error = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: error ? GlassColors.danger : null),
-    );
+  void _snackSuccess(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Chạy một thao tác ghi; lỗi hiện SnackBar thân thiện
   Future<T?> _run<T>(Future<T> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       return await action();
     } catch (e) {
-      if (mounted) _snack(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
       return null;
     }
   }
@@ -87,13 +88,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     if (confirmed != true || !mounted) return;
 
     final ok = await _run(() => ref.read(planningControllerProvider.notifier).cancelGoal(goal.id).then((_) => true));
-    if (ok == true) _snack('Đã hủy mục tiêu');
+    if (ok == true) _snackSuccess('Đã hủy mục tiêu');
   }
 
   /// Kích hoạt bản nháp. BE từ chối khi hạn chót đã qua (SAVING_GOAL_DEADLINE_PASSED): thông điệp của BE nói rõ phải sửa hạn trước.
   Future<void> _activate(SavingsGoalEntity goal) async {
     final ok = await _run(() => ref.read(planningControllerProvider.notifier).activateGoal(goal.id).then((_) => true));
-    if (ok == true) _snack('Đã kích hoạt mục tiêu "${goal.title}".');
+    if (ok == true) _snackSuccess('Đã kích hoạt mục tiêu "${goal.title}".');
   }
 
   Future<void> _contribute(SavingsGoalEntity goal) async {
@@ -104,7 +105,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final result = await _run(() => ref.read(planningControllerProvider.notifier).contributeToGoal(goal.id, amount));
     if (result == null) return;
 
-    _snack('Đã nạp ${formatVnd(amount)} vào mục tiêu!');
+    _snackSuccess('Đã nạp ${formatVnd(amount)} vào mục tiêu!');
   }
 
   @override

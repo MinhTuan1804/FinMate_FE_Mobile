@@ -220,10 +220,15 @@ class _HeroCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text('TỔNG KẾT THÁNG ${now.month}'.toUpperCase(), style: GlassTypography.labelCaps(color: GlassColors.accentSkyBlue)),
-              GlassBadge(text: '$groupCount nhóm đang tham gia'),
+              Expanded(
+                child: Text('TỔNG KẾT THÁNG ${now.month}'.toUpperCase(), style: GlassTypography.labelCaps(color: GlassColors.accentSkyBlue)),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: GlassBadge(text: '$groupCount nhóm đang tham gia'),
+              ),
             ],
           ),
           const SizedBox(height: 8),

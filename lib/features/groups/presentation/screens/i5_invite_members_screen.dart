@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -68,7 +69,7 @@ class _I5InviteMembersScreenState extends ConsumerState<I5InviteMembersScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -88,7 +89,7 @@ class _I5InviteMembersScreenState extends ConsumerState<I5InviteMembersScreen> {
       ref.invalidate(groupInvitationsProvider(widget.groupId));
       messenger.showSnackBar(const SnackBar(content: Text('Đã hủy lời mời')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -109,7 +110,7 @@ class _I5InviteMembersScreenState extends ConsumerState<I5InviteMembersScreen> {
       ref.invalidate(groupInvitationsProvider(widget.groupId));
       messenger.showSnackBar(SnackBar(content: Text('Đã thu hồi $revoked lời mời')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -336,7 +337,7 @@ class _JoinLinkCard extends ConsumerWidget {
       ref.invalidate(groupJoinLinkProvider(groupId));
       messenger.showSnackBar(const SnackBar(content: Text('Đã đặt lại mã')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -346,7 +347,7 @@ class _JoinLinkCard extends ConsumerWidget {
       await ref.read(groupsRepositoryProvider).setJoinLinkEnabled(groupId, enabled);
       ref.invalidate(groupJoinLinkProvider(groupId));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

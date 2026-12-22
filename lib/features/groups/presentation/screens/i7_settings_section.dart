@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/groups/data/groups_repository.dart';
@@ -34,7 +35,7 @@ class GroupSettingsSection extends ConsumerWidget {
       ref.invalidate(groupDetailProvider(groupId));
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu cài đặt nhóm')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -139,6 +140,22 @@ class GroupSettingsSection extends ConsumerWidget {
         child: Text(title, style: GlassTypography.labelCaps(color: GlassColors.textMuted)),
       );
 
+  /// Server mới LƯU cờ này, chưa thực sự gửi thông báo — gắn nhãn để không trông như đã hoạt động đầy đủ.
+  Widget _soonBadge() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: GlassColors.secondarySurface, borderRadius: BorderRadius.circular(999)),
+        child: Text('Sắp ra mắt', style: GlassTypography.labelCaps(color: GlassColors.textMuted).copyWith(fontSize: 10)),
+      );
+
+  Widget _toggleTitle(String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(text)),
+          const SizedBox(width: 8),
+          _soonBadge(),
+        ],
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(groupSettingsProvider(groupId));
@@ -200,7 +217,7 @@ class GroupSettingsSection extends ConsumerWidget {
                       activeTrackColor: GlassColors.ink,
                       activeThumbColor: GlassColors.onInk,
                       key: const ValueKey('notify-new-transaction'),
-                      title: Text('Thông báo khi có giao dịch mới', style: TextStyle(color: GlassColors.textPrimary)),
+                      title: _toggleTitle('Thông báo khi có giao dịch mới'),
                       value: s.notifyOnNewTransaction,
                       onChanged: canEdit ? (v) => _save(context, ref, s.copyWith(notifyOnNewTransaction: v)) : null,
                     ),
@@ -227,7 +244,7 @@ class GroupSettingsSection extends ConsumerWidget {
                       activeTrackColor: GlassColors.ink,
                       activeThumbColor: GlassColors.onInk,
                       key: const ValueKey('weekly-summary'),
-                      title: const Text('Báo cáo tóm tắt tài chính nhóm mỗi tuần'),
+                      title: _toggleTitle('Báo cáo tóm tắt tài chính nhóm mỗi tuần'),
                       value: s.weeklySummary,
                       onChanged: canEdit ? (v) => _save(context, ref, s.copyWith(weeklySummary: v)) : null,
                     ),

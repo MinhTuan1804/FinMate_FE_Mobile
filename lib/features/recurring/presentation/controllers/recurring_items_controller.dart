@@ -10,6 +10,11 @@ final recurringItemsControllerProvider =
   return RecurringItemsController(repository: ref.watch(recurringItemsRepositoryProvider), enabled: signedIn);
 });
 
+/// Lịch sử thanh toán của một khoản định kỳ; `ref.invalidate` để tải lại sau khi hoàn tác.
+final recurringPaymentsProvider = FutureProvider.family<List<RecurringPaymentEntity>, String>(
+  (ref, itemId) => ref.watch(recurringItemsRepositoryProvider).listPayments(itemId),
+);
+
 class RecurringItemsController extends StateNotifier<AsyncValue<List<RecurringItemEntity>>> {
   final RecurringItemsRepository repository;
 
@@ -111,6 +116,11 @@ class RecurringItemsController extends StateNotifier<AsyncValue<List<RecurringIt
 
   Future<void> cancel(String id) async {
     await repository.cancel(id);
+    await load();
+  }
+
+  Future<void> removePayment(String itemId, String paymentId) async {
+    await repository.removePayment(itemId, paymentId);
     await load();
   }
 }

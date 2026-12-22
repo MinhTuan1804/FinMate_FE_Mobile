@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -46,7 +47,7 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
       await ref.read(alertThresholdsControllerProvider.notifier).setPersonal(t1Pct: _t1!, t2Pct: _t2!);
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu ngưỡng cảnh báo.')));
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -59,7 +60,7 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
         _t2 = null;
       });
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -69,7 +70,7 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
     try {
       await ref.read(authControllerProvider.notifier).updateNotificationPrefs(next);
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _savingPrefs = false);
     }
@@ -247,7 +248,8 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
             value: t1,
             min: 1,
             max: 98,
-            onChanged: (v) => setState(() => _t1 = v),
+            // T1 luôn phải thấp hơn T2 (2 Slider rời, không có ràng buộc tự nhiên như RangeSlider).
+            onChanged: (v) => setState(() => _t1 = v.clamp(1, t2 - 1).toInt()),
             exampleLabel: 'Ví dụ thực tế',
             limit: limit,
           ),
@@ -261,7 +263,8 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
             value: t2,
             min: 2,
             max: 99,
-            onChanged: (v) => setState(() => _t2 = v),
+            // T2 luôn phải cao hơn T1.
+            onChanged: (v) => setState(() => _t2 = v.clamp(t1 + 1, 99).toInt()),
             exampleLabel: 'Mức chạm ngưỡng',
             limit: limit,
           ),

@@ -259,6 +259,16 @@ class ForecastRepository {
     return response.data!;
   }
 
+  /// Báo "dự báo sai" nói chung (khác với phản hồi theo từng alert/anomaly đã có ở trên).
+  /// [reason]: balance_wrong | missing_bill | wrong_bill | unusual_spending | other. [note] tối đa 300 ký tự, tùy chọn.
+  Future<void> submitFeedback({required String reason, String? note}) async {
+    await apiClient.post(
+      '$_path/feedback',
+      data: {'reason': reason, if (note != null && note.isNotEmpty) 'note': note},
+      fromJsonT: (json) => json,
+    );
+  }
+
   /// Loại (hoặc đưa lại) một giao dịch khỏi dữ liệu dự báo. [reason]: "one_off" | "user_marked" (chỉ áp dụng khi [excluded] = true).
   Future<TransactionForecastExclusionEntity> setTransactionExclusion(
     String transactionId, {

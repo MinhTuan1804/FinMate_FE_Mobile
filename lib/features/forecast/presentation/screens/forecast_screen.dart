@@ -8,15 +8,22 @@ import 'package:finmate/features/accounts/domain/data_coverage.dart';
 import 'package:finmate/features/accounts/presentation/widgets/data_coverage_banner.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/forecast/data/forecast_repository.dart';
 import 'package:finmate/features/forecast/domain/forecast.dart';
 import 'package:finmate/features/forecast/presentation/controllers/forecast_controller.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
+import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
+import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
+import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 
 final _dayFormat = DateFormat('dd/MM');
 
@@ -49,9 +56,9 @@ String _budgetStatusLabel(String value) => switch (value) {
 };
 
 Color _budgetStatusColor(String value) => switch (value) {
-  'over' => AppColors.dangerFg,
-  'at_risk' => AppColors.warningFg,
-  _ => AppColors.safeFg,
+  'over' => GlassColors.danger,
+  'at_risk' => GlassColors.warning,
+  _ => GlassColors.success,
 };
 
 String _budgetBasisLabel(String value) => switch (value) {
@@ -111,12 +118,23 @@ String _forecastStatusLabel(String value) => switch (value) {
 };
 
 Color _forecastStatusColor(String value) => switch (value) {
-  'reached' => AppColors.safeFg,
-  'on_track' => AppColors.safeFg,
-  'behind' => AppColors.warningFg,
-  'unreachable' => AppColors.dangerFg,
-  _ => AppColors.secondary,
+  'reached' => GlassColors.success,
+  'on_track' => GlassColors.success,
+  'behind' => GlassColors.warning,
+  'unreachable' => GlassColors.danger,
+  _ => GlassColors.slateAnchor,
 };
+
+/// Bảng màu ví (thanh chia theo ví) — tách riêng khỏi AppColors.chartPalette (hệ theme cũ) để màn
+/// này chỉ còn phụ thuộc Glass, đồng bộ với cách f2_category_report_screen.dart tự định nghĩa bảng
+/// màu riêng theo chế độ sáng/tối hiện tại (không giữ trong biến toàn cục).
+List<Color> _walletPalette() => <Color>[
+  GlassColors.accentSkyBlue,
+  GlassColors.accentDustyRose,
+  GlassColors.accentWarmPeach,
+  GlassColors.success,
+  GlassColors.warning,
+];
 
 class ForecastScreen extends ConsumerStatefulWidget {
   const ForecastScreen({super.key});
@@ -173,25 +191,22 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       if (result.guidance != null && mounted) {
         await showDialog<void>(
           context: context,
-          builder: (_) => AlertDialog(
-            title: const Text('Giao dịch lạ'),
-            content: Text(result.guidance!),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Đã hiểu'),
-              ),
-            ],
+          builder: (_) => GlassDialogShell(
+            title: 'Giao dịch lạ',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(result.guidance!, style: GlassTypography.bodyMd(color: GlassColors.textSecondary)),
+                const SizedBox(height: 16),
+                GlassPrimaryButton(label: 'Đã hiểu', onPressed: () => Navigator.pop(context)),
+              ],
+            ),
           ),
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -213,12 +228,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _categoryApplyBusyId = null);
     }
@@ -239,14 +249,98 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       if (!mounted) return;
       setState(() => _goalScenarioResult = result);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _goalScenarioBusy = false);
+    }
+  }
+
+  static const _feedbackReasons = <(String, String)>[
+    ('balance_wrong', 'Số dư dự kiến sai'),
+    ('missing_bill', 'Thiếu hóa đơn/khoản sắp tới'),
+    ('wrong_bill', 'Hóa đơn/khoản sắp tới sai'),
+    ('unusual_spending', 'Không nhận diện đúng chi tiêu bất thường'),
+    ('other', 'Lý do khác'),
+  ];
+
+  Future<void> _reportForecastWrong() async {
+    var reason = _feedbackReasons.first.$1;
+    final note = TextEditingController();
+    final confirmed = await GlassDialog.custom<bool>(
+      context,
+      title: 'Báo dự báo không đúng',
+      contentBuilder: (ctx, setDialogState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Cho biết chỗ nào chưa đúng để hệ thống cải thiện dự báo sau này.',
+            style: GlassTypography.bodyMd(color: GlassColors.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final r in _feedbackReasons)
+                GestureDetector(
+                  onTap: () => setDialogState(() => reason = r.$1),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: reason == r.$1 ? GlassColors.activeFill : GlassColors.glassFill,
+                      borderRadius: GlassRadius.roundedPill,
+                      border: Border.all(
+                        color: reason == r.$1 ? GlassColors.activeBorder : GlassColors.glassBorder,
+                      ),
+                    ),
+                    child: Text(
+                      r.$2,
+                      style: GlassTypography.bodySm(
+                        color: reason == r.$1 ? GlassColors.activeFg : GlassColors.textSecondary,
+                      ).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GlassTextField(
+            key: const ValueKey('forecast-feedback-note'),
+            controller: note,
+            label: 'Ghi chú (tùy chọn, tối đa 300 ký tự)',
+          ),
+        ],
+      ),
+      actionsBuilder: (ctx, setDialogState) => Row(
+        children: [
+          Expanded(
+            child: GlassGhostButton(label: 'Hủy', onPressed: () => Navigator.pop(ctx, false)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: GlassPrimaryButton(
+              key: const ValueKey('forecast-feedback-submit'),
+              label: 'Gửi báo cáo',
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(forecastRepositoryProvider)
+          .submitFeedback(reason: reason, note: note.text.trim());
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Đã gửi báo cáo, cảm ơn bạn đã phản hồi.')),
+        );
+      }
+    } catch (e) {
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -271,12 +365,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         _spendableScenario = spendable;
       });
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _scenarioBusy = false);
     }
@@ -292,66 +381,72 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     final anomaliesAsync = ref.watch(anomaliesControllerProvider);
     final categoryForecastAsync = ref.watch(categoryForecastControllerProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dự báo tài chính'),
-        actions: [
-          IconButton(
-            key: const ValueKey('forecast-settings-button'),
-            onPressed: () => context.push('/forecast-settings'),
-            icon: const Icon(LucideIcons.settings),
-            tooltip: 'Cài đặt dự báo',
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => _refresh(),
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            // Độ phủ dữ liệu thấp hoặc mất quyền đọc thông báo: dự báo có thể thiếu giao dịch (BE đã hạ độ tin cậy). Đủ tốt thì không chiếm chỗ.
-            if (ref.watch(dataCoverageProvider).valueOrNull case final coverage?
-                when coverage.hasPermissionLost || coverage.level == CoverageLevel.partial || coverage.level == CoverageLevel.poor)
-              if (dataCoverageBanner(context, coverage) case final banner?) ...[banner, const SizedBox(height: AppSpacing.lg)],
-            _buildCashflowSection(context, cashflowAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildSpendableSection(context, spendableAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildBudgetsSection(context, budgetsAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildIncomeSection(context, incomeAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildAlertsSection(context, alertsAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildAnomaliesSection(context, anomaliesAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildCategoriesSection(context, categoryForecastAsync),
-            const SizedBox(height: AppSpacing.lg),
-            _buildGoalSection(context),
-            const SizedBox(height: AppSpacing.xl),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: glassAppBar(
+          context,
+          title: 'Dự báo tài chính',
+          actions: [
+            IconButton(
+              key: const ValueKey('forecast-feedback-button'),
+              onPressed: _reportForecastWrong,
+              icon: Icon(LucideIcons.flag, color: GlassColors.textPrimary),
+              tooltip: 'Báo dự báo không đúng',
+            ),
+            IconButton(
+              key: const ValueKey('forecast-settings-button'),
+              onPressed: () => context.push('/forecast-settings'),
+              icon: Icon(LucideIcons.settings, color: GlassColors.textPrimary),
+              tooltip: 'Cài đặt dự báo',
+            ),
           ],
+        ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async => _refresh(),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              children: [
+                // Độ phủ dữ liệu thấp hoặc mất quyền đọc thông báo: dự báo có thể thiếu giao dịch (BE đã hạ độ tin cậy). Đủ tốt thì không chiếm chỗ.
+                if (ref.watch(dataCoverageProvider).valueOrNull case final coverage?
+                    when coverage.hasPermissionLost || coverage.level == CoverageLevel.partial || coverage.level == CoverageLevel.poor)
+                  if (dataCoverageBanner(context, coverage) case final banner?) ...[banner, const SizedBox(height: 16)],
+                _buildCashflowSection(context, cashflowAsync),
+                const SizedBox(height: 16),
+                _buildSpendableSection(context, spendableAsync),
+                const SizedBox(height: 16),
+                _buildBudgetsSection(context, budgetsAsync),
+                const SizedBox(height: 16),
+                _buildIncomeSection(context, incomeAsync),
+                const SizedBox(height: 16),
+                _buildAlertsSection(context, alertsAsync),
+                const SizedBox(height: 16),
+                _buildAnomaliesSection(context, anomaliesAsync),
+                const SizedBox(height: 16),
+                _buildCategoriesSection(context, categoryForecastAsync),
+                const SizedBox(height: 16),
+                _buildGoalSection(context),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _sectionCard({required String title, required Widget child}) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: AppTypography.bodyLarge(
-                context,
-              ).copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            child,
-          ],
-        ),
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: GlassTypography.headlineSm()),
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
       ),
     );
   }
@@ -370,12 +465,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
         ),
@@ -393,54 +483,49 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.15),
+                    color: GlassColors.warning.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     'Đang xem kịch bản giả định (chưa lưu)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.warningFg,
-                    ),
+                    style: GlassTypography.bodySm(color: GlassColors.warning).copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
               Text(
                 '${_dayFormat.format(shown.from)} - ${_dayFormat.format(shown.to)}',
-                style: AppTypography.caption(context),
+                style: GlassTypography.bodySm(),
               ),
               const SizedBox(height: 4),
-              Text('Số dư đầu kỳ: ${shown.formattedStartBalance}'),
+              Text('Số dư đầu kỳ: ${shown.formattedStartBalance}', style: GlassTypography.bodyMd(color: GlassColors.textPrimary)),
               Text(
                 'Số dư dự kiến cuối kỳ: ${shown.formattedEndBalance}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
               ),
               Text(
                 'Thấp nhất: ${shown.formattedLowestBalance} (ngày ${_dayFormat.format(shown.lowestDay)})',
+                style: GlassTypography.bodyMd(color: GlassColors.textPrimary),
               ),
               const SizedBox(height: 4),
               Text(
                 'Độ tin cậy: ${_confidenceLabel(shown.confidence)} · Cơ sở: ${_basisLabel(shown.basis)}',
-                style: AppTypography.caption(context),
+                style: GlassTypography.bodySm(),
               ),
               if (shown.mainCauses.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   'Nguyên nhân chính',
-                  style: AppTypography.caption(
-                    context,
-                  ).copyWith(fontWeight: FontWeight.w600),
+                  style: GlassTypography.bodySm().copyWith(fontWeight: FontWeight.w600),
                 ),
                 for (final cause in shown.mainCauses)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       '• ${cause.label}: ${cause.formattedAmount}',
-                      style: AppTypography.caption(context),
+                      style: GlassTypography.bodySm(),
                     ),
                   ),
               ],
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   AsyncActionBuilder(
@@ -493,12 +578,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
         ),
@@ -525,12 +605,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
         ),
@@ -538,7 +613,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           if (budgets.isEmpty) {
             return Text(
               'Chưa có ngân sách nào được đặt cho tháng này.',
-              style: AppTypography.caption(context),
+              style: GlassTypography.bodySm(),
             );
           }
           return Column(
@@ -559,9 +634,9 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                               b.isTotal
                                   ? 'Tổng chi'
                                   : (b.categoryName ?? 'Không rõ danh mục'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: GlassTypography.bodyMd(
+                                color: GlassColors.textPrimary,
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                           Container(
@@ -577,33 +652,29 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                             ),
                             child: Text(
                               _budgetStatusLabel(b.status),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                              style: GlassTypography.bodySm(
                                 color: _budgetStatusColor(b.status),
-                              ),
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
                       ),
                       Text(
                         'Đã chi ${b.formattedSpent} / ${b.formattedLimit} (${b.projectedPercent}% dự kiến)',
-                        style: AppTypography.caption(context),
+                        style: GlassTypography.bodySm(),
                       ),
                       Text(
                         'Dự kiến cuối kỳ: ${b.formattedProjected}',
-                        style: AppTypography.caption(context),
+                        style: GlassTypography.bodySm(),
                       ),
                       if (!b.isOver)
                         Text(
                           'Có thể chi ${b.formattedMaxDailySpend}/ngày trong ${b.daysRemaining} ngày còn lại',
-                          style: AppTypography.caption(context),
+                          style: GlassTypography.bodySm(),
                         ),
                       Text(
                         _budgetBasisLabel(b.basis),
-                        style: AppTypography.caption(
-                          context,
-                        ).copyWith(fontSize: 12),
+                        style: GlassTypography.bodySm(),
                       ),
                     ],
                   ),
@@ -629,12 +700,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(onPressed: _refresh, child: const Text('Thử lại')),
           ],
         ),
@@ -646,16 +712,13 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 income.isRegular
                     ? 'Thu nhập đều đặn (theo khoản thu định kỳ)'
                     : 'Thu nhập không đều',
-                style: AppTypography.caption(context),
+                style: GlassTypography.bodySm(),
               ),
               if (income.late.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   'Thu nhập trễ hạn',
-                  style: AppTypography.caption(context).copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dangerFg,
-                  ),
+                  style: GlassTypography.bodySm(color: GlassColors.danger).copyWith(fontWeight: FontWeight.w600),
                 ),
                 for (final l in income.late)
                   Padding(
@@ -663,9 +726,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       '${l.name}: ${l.formattedAmount} (trễ ${l.daysLate} ngày, dự kiến ${_dayFormat.format(l.expectedDate)})',
-                      style: AppTypography.caption(
-                        context,
-                      ).copyWith(color: AppColors.dangerFg),
+                      style: GlassTypography.bodySm(color: GlassColors.danger),
                     ),
                   ),
               ],
@@ -673,16 +734,14 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Sắp tới',
-                  style: AppTypography.caption(
-                    context,
-                  ).copyWith(fontWeight: FontWeight.w600),
+                  style: GlassTypography.bodySm().copyWith(fontWeight: FontWeight.w600),
                 ),
                 for (final u in income.upcoming)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       '${_dayFormat.format(u.date)} · ${u.label}: ${u.formattedAmount}',
-                      style: AppTypography.caption(context),
+                      style: GlassTypography.bodySm(),
                     ),
                   ),
               ],
@@ -690,17 +749,15 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Ước tính thu nhập không đều',
-                  style: AppTypography.caption(
-                    context,
-                  ).copyWith(fontWeight: FontWeight.w600),
+                  style: GlassTypography.bodySm().copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   'Mức thận trọng: ${income.irregular!.formattedConservativeMonthly}/tháng (dựa trên ${income.irregular!.monthsUsed} tháng gần nhất)',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 ),
                 Text(
                   'Đã nhận tháng này: ${income.irregular!.formattedReceivedThisMonth}',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 ),
               ],
               if (income.upcoming.isEmpty &&
@@ -708,7 +765,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   income.irregular == null)
                 Text(
                   'Chưa có dữ liệu thu nhập để dự báo.',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 ),
             ],
           );
@@ -731,12 +788,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(
               onPressed: () => ref.invalidate(forecastAlertsControllerProvider),
               child: const Text('Thử lại'),
@@ -747,7 +799,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           if (alerts.isEmpty) {
             return Text(
               'Chưa có cảnh báo nào.',
-              style: AppTypography.caption(context),
+              style: GlassTypography.bodySm(),
             );
           }
           return Column(
@@ -766,30 +818,26 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                           Expanded(
                             child: Text(
                               a.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: GlassTypography.bodyMd(
+                                color: GlassColors.textPrimary,
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                           Text(
                             _alertStatusLabel(a.status),
-                            style: AppTypography.caption(context),
+                            style: GlassTypography.bodySm(),
                           ),
                         ],
                       ),
-                      Text(a.body, style: AppTypography.caption(context)),
+                      Text(a.body, style: GlassTypography.bodySm()),
                       Text(
                         '${_alertKindLabel(a.kind)} · ${_dayFormat.format(a.createdAt)}',
-                        style: AppTypography.caption(
-                          context,
-                        ).copyWith(fontSize: 12),
+                        style: GlassTypography.bodySm(),
                       ),
                       if (a.markedInaccurate)
                         Text(
                           'Đã báo không chính xác',
-                          style: AppTypography.caption(
-                            context,
-                          ).copyWith(color: AppColors.warningFg),
+                          style: GlassTypography.bodySm(color: GlassColors.warning),
                         )
                       else
                         Align(
@@ -843,12 +891,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             error: (e, __) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  errorMessage(e),
-                  style: AppTypography.caption(
-                    context,
-                  ).copyWith(color: AppColors.dangerFg),
-                ),
+                Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
                 TextButton(
                   onPressed: () => ref.invalidate(anomaliesControllerProvider),
                   child: const Text('Thử lại'),
@@ -861,7 +904,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   _anomaliesOpenOnly
                       ? 'Không có khoản bất thường đang mở.'
                       : 'Chưa có khoản bất thường nào.',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 );
               }
               return Column(
@@ -876,25 +919,23 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                         children: [
                           Text(
                             '${_anomalyKindLabel(a.kind)}${a.merchantName != null ? ' · ${a.merchantName}' : ''}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: GlassTypography.bodyMd(
+                              color: GlassColors.textPrimary,
+                            ).copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
                             '${a.formattedAmount} (gấp ${(a.ratioPercent / 100).toStringAsFixed(1)} lần mức thường: ${a.formattedTypical})',
-                            style: AppTypography.caption(context),
+                            style: GlassTypography.bodySm(),
                           ),
                           if (a.transactedAt != null)
                             Text(
                               _dayFormat.format(a.transactedAt!),
-                              style: AppTypography.caption(
-                                context,
-                              ).copyWith(fontSize: 12),
+                              style: GlassTypography.bodySm(),
                             ),
                           if (a.isResolved)
                             Text(
                               'Đã phản hồi: ${_anomalyResolutionLabel(a.resolution!)}',
-                              style: AppTypography.caption(
-                                context,
-                              ).copyWith(color: AppColors.safeFg),
+                              style: GlassTypography.bodySm(color: GlassColors.success),
                             )
                           else
                             Wrap(
@@ -959,12 +1000,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              errorMessage(e),
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: AppColors.dangerFg),
-            ),
+            Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
             TextButton(
               onPressed: () =>
                   ref.invalidate(categoryForecastControllerProvider),
@@ -996,20 +1032,18 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     'Chưa đủ dữ liệu lịch sử (mới có ${forecast.monthsWithData} tháng) — độ tin cậy thấp.',
-                    style: AppTypography.caption(
-                      context,
-                    ).copyWith(color: AppColors.warningFg),
+                    style: GlassTypography.bodySm(color: GlassColors.warning),
                   ),
                 ),
               Text(
                 'Tổng dự kiến: ${forecast.formattedProjectedTotal} (tháng trước: ${forecast.formattedPreviousMonthTotal})',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               if (forecast.items.isEmpty)
                 Text(
                   'Chưa có dữ liệu để dự báo.',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 )
               else
                 for (final item in forecast.items)
@@ -1023,23 +1057,23 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                       children: [
                         Text(
                           item.categoryName,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: GlassTypography.bodyMd(
+                            color: GlassColors.textPrimary,
+                          ).copyWith(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           'Dự kiến ${item.formattedProjected} (tháng trước ${item.formattedPreviousMonth}'
                           '${item.changePercent != null ? ', ${item.changePercent! > 0 ? '+' : ''}${item.changePercent}%' : ''})',
-                          style: AppTypography.caption(context),
+                          style: GlassTypography.bodySm(),
                         ),
                         Text(
                           '${_basisLabel(item.basis)} · Độ tin cậy: ${_confidenceLabel(item.confidence)}',
-                          style: AppTypography.caption(
-                            context,
-                          ).copyWith(fontSize: 12),
+                          style: GlassTypography.bodySm(),
                         ),
                         if (item.currentLimitCents != null)
                           Text(
                             'Ngân sách hiện tại: ${formatVnd(item.currentLimitCents!)}',
-                            style: AppTypography.caption(context),
+                            style: GlassTypography.bodySm(),
                           ),
                         if (item.suggestedLimitCents != null)
                           Padding(
@@ -1080,18 +1114,13 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           padding: EdgeInsets.all(16),
           child: Center(child: CircularProgressIndicator()),
         ),
-        error: (e, __) => Text(
-          errorMessage(e),
-          style: AppTypography.caption(
-            context,
-          ).copyWith(color: AppColors.dangerFg),
-        ),
+        error: (e, __) => Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
         data: (planning) {
           final goals = planning.savingsGoals;
           if (goals.isEmpty) {
             return Text(
               'Bạn chưa có mục tiêu tiết kiệm nào.',
-              style: AppTypography.caption(context),
+              style: GlassTypography.bodySm(),
             );
           }
           final selectedId = goals.any((g) => g.id == _selectedGoalId)
@@ -1135,12 +1164,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       error: (e, __) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            errorMessage(e),
-            style: AppTypography.caption(
-              context,
-            ).copyWith(color: AppColors.dangerFg),
-          ),
+          Text(errorMessage(e), style: GlassTypography.bodySm(color: GlassColors.danger)),
           TextButton(
             onPressed: () => ref.invalidate(goalForecastProvider(goalId)),
             child: const Text('Thử lại'),
@@ -1158,35 +1182,29 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.15),
+                  color: GlassColors.warning.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'Đang xem theo mức góp giả định (chưa lưu)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warningFg,
-                  ),
+                  style: GlassTypography.bodySm(color: GlassColors.warning).copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             Text(
               'Đã để dành ${shown.formattedSaved} / ${shown.formattedTarget} (${shown.percentComplete}%) · ${_goalStatusLabel(shown.goalStatus)}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
             ),
             Text(
               '${_forecastStatusLabel(shown.forecastStatus)} · Độ tin cậy: ${_confidenceLabel(shown.confidence)}',
-              style: AppTypography.caption(
-                context,
-              ).copyWith(color: _forecastStatusColor(shown.forecastStatus)),
+              style: GlassTypography.bodySm(color: _forecastStatusColor(shown.forecastStatus)),
             ),
             const SizedBox(height: 4),
-            Text(shown.message, style: AppTypography.caption(context)),
+            Text(shown.message, style: GlassTypography.bodySm()),
             Text(
               'Trung bình: ${shown.formattedAverageMonthly}/tháng · Thận trọng: ${shown.formattedConservativeMonthly}/tháng',
-              style: AppTypography.caption(context),
+              style: GlassTypography.bodySm(),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 10),
             Row(
               children: [
                 AsyncActionBuilder(
@@ -1230,9 +1248,7 @@ class _AmountText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       '${negative ? '-' : '+'}${formatVnd(amountCents)}',
-      style: AppTypography.caption(
-        context,
-      ).copyWith(fontWeight: FontWeight.w600),
+      style: GlassTypography.bodySm().copyWith(fontWeight: FontWeight.w600),
     );
   }
 }
@@ -1264,6 +1280,7 @@ class _ScenarioDialogState extends State<_ScenarioDialog> {
       initialDate: _date,
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365)),
+      locale: const Locale('vi'),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -1279,79 +1296,107 @@ class _ScenarioDialogState extends State<_ScenarioDialog> {
         amountValue > BigInt.zero &&
         _label.text.trim().isNotEmpty;
 
-    return AlertDialog(
-      title: const Text('Thử kịch bản'),
-      content: SingleChildScrollView(
+    Widget directionChip(RecurringDirection d, String label) {
+      final selected = _direction == d;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _direction = d),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? GlassColors.activeFill : GlassColors.glassFill,
+              borderRadius: GlassRadius.roundedPill,
+              border: Border.all(
+                color: selected ? GlassColors.activeBorder : GlassColors.glassBorder,
+              ),
+            ),
+            child: Text(
+              label,
+              style: GlassTypography.bodyMd(
+                color: selected ? GlassColors.activeFg : GlassColors.textSecondary,
+              ).copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GlassDialogShell(
+      title: 'Thử kịch bản',
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SegmentedButton<RecurringDirection>(
-              segments: const [
-                ButtonSegment(
-                  value: RecurringDirection.inflow,
-                  label: Text('Khoản thu'),
-                ),
-                ButtonSegment(
-                  value: RecurringDirection.outflow,
-                  label: Text('Khoản chi'),
-                ),
+            Row(
+              children: [
+                directionChip(RecurringDirection.inflow, 'Khoản thu'),
+                const SizedBox(width: 8),
+                directionChip(RecurringDirection.outflow, 'Khoản chi'),
               ],
-              selected: {_direction},
-              onSelectionChanged: (s) => setState(() => _direction = s.first),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: 14),
+            GlassTextField(
               key: const ValueKey('scenario-amount'),
               controller: _amount,
+              label: 'Số tiền (₫)',
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Số tiền (₫)'),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: 14),
+            GlassTextField(
               key: const ValueKey('scenario-label'),
               controller: _label,
-              decoration: const InputDecoration(labelText: 'Ghi chú'),
+              label: 'Ghi chú',
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextButton.icon(
               key: const ValueKey('scenario-date'),
               onPressed: _pickDate,
-              icon: const Icon(LucideIcons.calendar, size: 16),
+              icon: Icon(LucideIcons.calendar, size: 16, color: GlassColors.slateAnchor),
               label: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   DateFormat('dd/MM/yyyy').format(_date),
                   maxLines: 1,
+                  style: GlassTypography.bodyMd(color: GlassColors.slateAnchor),
                 ),
               ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: GlassGhostButton(
+                    label: 'Hủy',
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: GlassPrimaryButton(
+                    key: const ValueKey('confirm-scenario'),
+                    label: 'Xem kết quả',
+                    onPressed: !valid
+                        ? null
+                        : () => Navigator.pop(
+                            context,
+                            ScenarioItemInput(
+                              date: _date,
+                              amountCents: amountValue,
+                              direction: _direction,
+                              label: _label.text.trim(),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy'),
-        ),
-        TextButton(
-          key: const ValueKey('confirm-scenario'),
-          onPressed: !valid
-              ? null
-              : () => Navigator.pop(
-                  context,
-                  ScenarioItemInput(
-                    date: _date,
-                    amountCents: amountValue,
-                    direction: _direction,
-                    label: _label.text.trim(),
-                  ),
-                ),
-          child: const Text('Xem kết quả'),
-        ),
-      ],
     );
   }
 }
@@ -1380,26 +1425,40 @@ class _GoalScenarioDialogState extends State<_GoalScenarioDialog> {
     );
     final valid = amountValue != null && amountValue > BigInt.zero;
 
-    return AlertDialog(
-      title: const Text('Thử mức góp khác'),
-      content: TextField(
-        key: const ValueKey('goal-scenario-amount'),
-        controller: _amount,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Góp mỗi tháng (₫)'),
-        onChanged: (_) => setState(() {}),
+    return GlassDialogShell(
+      title: 'Thử mức góp khác',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GlassTextField(
+            key: const ValueKey('goal-scenario-amount'),
+            controller: _amount,
+            label: 'Góp mỗi tháng (₫)',
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: GlassGhostButton(
+                  label: 'Hủy',
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: GlassPrimaryButton(
+                  key: const ValueKey('confirm-goal-scenario'),
+                  label: 'Xem kết quả',
+                  onPressed: !valid ? null : () => Navigator.pop(context, amountValue),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy'),
-        ),
-        TextButton(
-          key: const ValueKey('confirm-goal-scenario'),
-          onPressed: !valid ? null : () => Navigator.pop(context, amountValue),
-          child: const Text('Xem kết quả'),
-        ),
-      ],
     );
   }
 }
@@ -1421,7 +1480,7 @@ class _SpendableView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = spendable;
     final short = s.hasShortfall;
-    final caption = AppTypography.caption(context);
+    final caption = GlassTypography.bodySm();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1437,13 +1496,10 @@ class _SpendableView extends StatelessWidget {
         Text(
           short ? s.formattedShortfall : s.formattedSpendable,
           key: const ValueKey('spendable-amount'),
-          style: AppTypography.tabular(
-            AppTypography.h1(context).copyWith(
-              fontSize: 30,
-              // Màu "an toàn" chỉ dùng khi số dựa trên chi tiêu thật: chưa đủ dữ liệu thì đây chỉ là tiền còn lại
-              color: short ? AppColors.dangerFg : (s.isEstimate ? null : AppColors.safeFg),
-            ),
-          ),
+          style: GlassTypography.displayHero(
+            // Màu "an toàn" chỉ dùng khi số dựa trên chi tiêu thật: chưa đủ dữ liệu thì đây chỉ là tiền còn lại
+            color: short ? GlassColors.danger : (s.isEstimate ? null : GlassColors.success),
+          ).copyWith(fontSize: 30),
         ),
         if (!short)
           Text(
@@ -1478,12 +1534,7 @@ class _SpendableView extends StatelessWidget {
                   ),
                   Text(
                     b.formattedAmount,
-                    style: AppTypography.tabular(
-                      caption.copyWith(
-                        color: AppColors.dangerFg,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    style: GlassTypography.labelNumeric(color: GlassColors.danger),
                   ),
                 ],
               ),
@@ -1509,7 +1560,7 @@ class _SpendableView extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 '${s.goals.where((g) => g.setAsideCents <= BigInt.zero).length} mục tiêu chưa để dành trong kỳ này',
-                style: caption.copyWith(color: AppColors.textMuted(context)),
+                style: caption.copyWith(color: GlassColors.textMuted),
               ),
             ),
         ],
@@ -1536,11 +1587,11 @@ class _Waterfall extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = spendable;
     final steps = <_Step>[
-      _Step('Số dư hiện có', s.balanceCents, AppColors.slateOn(context)),
-      _Step('Thu nhập dự kiến', s.expectedIncomeCents, AppColors.safeFg),
-      _Step('Hóa đơn sắp tới', -s.upcomingBillsCents, AppColors.dangerFg),
-      _Step('Dành cho mục tiêu', -s.goalSetAsideCents, AppColors.dangerFg),
-      _Step('Khoản dự phòng', -s.reserveCents, AppColors.dangerFg),
+      _Step('Số dư hiện có', s.balanceCents, GlassColors.slateAnchor),
+      _Step('Thu nhập dự kiến', s.expectedIncomeCents, GlassColors.success),
+      _Step('Hóa đơn sắp tới', -s.upcomingBillsCents, GlassColors.danger),
+      _Step('Dành cho mục tiêu', -s.goalSetAsideCents, GlassColors.danger),
+      _Step('Khoản dự phòng', -s.reserveCents, GlassColors.danger),
     ].where((st) => st.deltaCents != BigInt.zero).toList();
 
     // Thang vẽ: từ min(0, các mốc) tới max các mốc cộng dồn
@@ -1559,7 +1610,7 @@ class _Waterfall extends StatelessWidget {
     final range = (hi - lo) == BigInt.zero ? BigInt.one : hi - lo;
     double pos(BigInt v) => (v - lo).toDouble() / range.toDouble();
 
-    final caption = AppTypography.caption(context);
+    final caption = GlassTypography.bodySm();
     Widget row(
       String label,
       BigInt from,
@@ -1582,15 +1633,13 @@ class _Waterfall extends StatelessWidget {
                     label,
                     style: caption.copyWith(
                       fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
-                      color: strong ? AppColors.textPrimary(context) : null,
+                      color: strong ? GlassColors.textPrimary : null,
                     ),
                   ),
                 ),
                 Text(
                   value,
-                  style: AppTypography.tabular(
-                    caption.copyWith(fontWeight: FontWeight.w700, color: color),
-                  ),
+                  style: GlassTypography.labelNumeric(color: color),
                 ),
               ],
             ),
@@ -1603,8 +1652,8 @@ class _Waterfall extends StatelessWidget {
                     Positioned.fill(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: AppColors.inset(context, 0.5),
-                          borderRadius: AppSpacing.roundedPill,
+                          color: GlassColors.fieldFill,
+                          borderRadius: GlassRadius.roundedPill,
                         ),
                       ),
                     ),
@@ -1616,7 +1665,7 @@ class _Waterfall extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: color,
-                          borderRadius: AppSpacing.roundedPill,
+                          borderRadius: GlassRadius.roundedPill,
                         ),
                       ),
                     ),
@@ -1645,13 +1694,13 @@ class _Waterfall extends StatelessWidget {
                   ? formatVnd(steps[i].deltaCents)
                   : signed(steps[i].deltaCents),
             ),
-          Divider(height: 8, color: AppColors.glassBorder(context)),
+          Divider(height: 8, color: GlassColors.glassBorder),
           const SizedBox(height: 6),
           row(
             s.hasShortfall ? 'Còn thiếu' : s.amountLabel,
             BigInt.zero > lo ? BigInt.zero : lo,
             total,
-            s.hasShortfall ? AppColors.dangerFg : AppColors.safeFg,
+            s.hasShortfall ? GlassColors.danger : GlassColors.success,
             s.hasShortfall ? s.formattedShortfall : s.formattedSpendable,
             strong: true,
           ),
@@ -1675,19 +1724,19 @@ class _WalletBar extends StatelessWidget {
         .where((a) => a.balanceCents < BigInt.zero)
         .toList();
     final zero = accounts.where((a) => a.balanceCents == BigInt.zero).length;
-    final palette = AppColors.activeChartPalette(context);
+    final palette = _walletPalette();
     final sum = positive.fold<BigInt>(
       BigInt.zero,
       (s, a) => s + a.balanceCents,
     );
-    final caption = AppTypography.caption(context);
+    final caption = GlassTypography.bodySm();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (positive.isNotEmpty)
           ClipRRect(
-            borderRadius: AppSpacing.roundedPill,
+            borderRadius: GlassRadius.roundedPill,
             child: SizedBox(
               height: 12,
               child: Row(
@@ -1717,17 +1766,17 @@ class _WalletBar extends StatelessWidget {
         for (final a in negative)
           _legend(
             context,
-            AppColors.dangerFg,
+            GlassColors.danger,
             '${a.name} (âm)',
             a.formattedBalance,
-            valueColor: AppColors.dangerFg,
+            valueColor: GlassColors.danger,
           ),
         if (zero > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               '$zero ví khác: 0 ₫',
-              style: caption.copyWith(color: AppColors.textMuted(context)),
+              style: caption.copyWith(color: GlassColors.textMuted),
             ),
           ),
       ],
@@ -1741,7 +1790,7 @@ class _WalletBar extends StatelessWidget {
     String value, {
     Color? valueColor,
   }) {
-    final caption = AppTypography.caption(context);
+    final caption = GlassTypography.bodySm();
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
@@ -1762,12 +1811,7 @@ class _WalletBar extends StatelessWidget {
           ),
           Text(
             value,
-            style: AppTypography.tabular(
-              caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: valueColor ?? AppColors.textPrimary(context),
-              ),
-            ),
+            style: GlassTypography.labelNumeric(color: valueColor ?? GlassColors.textPrimary),
           ),
         ],
       ),

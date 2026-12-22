@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/features/profile/data/data_export_repository.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -64,6 +65,8 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
             _exportCard(context, accounts.map((a) => (id: a.id, name: a.name)).toList()),
             const SizedBox(height: 16),
             _personalDataCard(context),
+            const SizedBox(height: 16),
+            _dataRequestsCard(context),
           ],
         ),
       ),
@@ -139,7 +142,17 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
             key: const ValueKey('backup-now'),
             onPressed: null,
             icon: const Icon(LucideIcons.refreshCw, size: 16),
-            label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Sao lưu ngay bây giờ', maxLines: 1)),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Sao lưu ngay bây giờ', maxLines: 1),
+                  const SizedBox(width: 8),
+                  _soon(),
+                ],
+              ),
+            ),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: const StadiumBorder()),
           ),
           const SizedBox(height: 8),
@@ -249,6 +262,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
 
   Future<void> _exportCsv() async {
     setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final (from, to) = _rangeDates();
       final file = await ref
@@ -256,7 +270,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
           .downloadTransactionsCsv(from: from, to: to, accountId: _accountId, semicolon: _semicolon);
       await Share.shareXFiles([XFile(file.path, mimeType: 'text/csv')], subject: 'Giao dịch FinMate');
     } catch (e) {
-      _snack(errorMessage(e));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -321,6 +335,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
   Future<void> _requestPackage() async {
     final repo = ref.read(dataExportRepositoryProvider);
     setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await repo.sendPersonalDataOtp();
       if (!mounted) return;
@@ -351,7 +366,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
       _snack('Đã nhận yêu cầu. Bạn sẽ nhận thông báo khi gói dữ liệu sẵn sàng.');
       ref.invalidate(latestPersonalDataExportProvider);
     } catch (e) {
-      _snack(errorMessage(e));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -359,13 +374,80 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
 
   Future<void> _downloadPackage(String id) async {
     setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final file = await ref.read(dataExportRepositoryProvider).downloadPersonalData(id);
       await Share.shareXFiles([XFile(file.path, mimeType: 'application/zip')], subject: 'Dữ liệu FinMate');
     } catch (e) {
-      _snack(errorMessage(e));
+      showAppErrorSnackBar(messenger, e);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  /// Trạng thái các yêu cầu dữ liệu cá nhân (xuất gói, xoá tài khoản, khác) chính user đã gửi.
+  Widget _dataRequestsCard(BuildContext context) {
+    final requests = ref.watch(customerDataRequestsProvider);
+    return LiquidGlassCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Icon(LucideIcons.listChecks, size: 20, color: AppColors.textSecondary(context)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Yêu cầu dữ liệu đã gửi', style: AppTypography.h2(context).copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          requests.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+            error: (e, _) => Text(errorMessage(e), style: AppTypography.caption(context).copyWith(fontSize: 12)),
+            data: (list) {
+              if (list.isEmpty) {
+                return Text('Bạn chưa gửi yêu cầu dữ liệu cá nhân nào (xuất gói, xoá tài khoản, ...).', style: AppTypography.caption(context).copyWith(fontSize: 12));
+              }
+              final fmt = DateFormat('dd/MM/yyyy');
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in list) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(color: AppColors.inset(context, 0.7), borderRadius: AppSpacing.roundedMedium),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(r.typeLabel, style: AppTypography.body(context).copyWith(fontWeight: FontWeight.w700, fontSize: 14)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Nhận lúc ${fmt.format(r.receivedAt)}'
+                                  '${r.completedAt == null ? '' : ' · Xong lúc ${fmt.format(r.completedAt!)}'}',
+                                  style: AppTypography.caption(context).copyWith(fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(r.statusLabel, style: AppTypography.caption(context).copyWith(fontSize: 12, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                    if (r != list.last) const SizedBox(height: 8),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 }

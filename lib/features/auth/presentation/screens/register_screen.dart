@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +7,11 @@ import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:finmate/features/auth/presentation/widgets/terms_full_text_sheet.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -100,6 +103,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 children: [
                   Text('Bước 1/4', style: GlassTypography.labelCaps(color: GlassColors.slateAnchor)),
                   const SizedBox(height: 8),
+                  const GlassProgressBar(percent: 25),
+                  const SizedBox(height: 16),
                   Text('Chào mừng bạn đến với FinMate', style: GlassTypography.headlineLg()),
                   const SizedBox(height: 6),
                   Text(
@@ -126,7 +131,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     label: 'Họ và tên',
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
-                    hintText: 'Nguyễn Văn A',
+                    hintText: 'Họ và tên của bạn',
                     prefixIcon: LucideIcons.user,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) return 'Vui lòng nhập họ và tên';
@@ -194,11 +199,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            'Tôi đồng ý với Điều khoản dịch vụ & Chính sách bảo mật',
-                            style: GlassTypography.bodySm(color: GlassColors.textPrimary),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _agreedToTerms = !_agreedToTerms),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text.rich(
+                              TextSpan(
+                                style: GlassTypography.bodySm(color: GlassColors.textPrimary),
+                                children: [
+                                  const TextSpan(text: 'Tôi đồng ý với '),
+                                  TextSpan(
+                                    text: 'Điều khoản dịch vụ & Chính sách bảo mật',
+                                    style: const TextStyle(fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
+                                    recognizer: (TapGestureRecognizer()
+                                      ..onTap = () => showTermsFullTextSheet(context)),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -235,7 +254,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   GlassSecondaryButton(
                     label: 'Đăng ký nhanh với Google',
                     onPressed: () {
-                      // Luồng Google Sign-In (lấy idToken) nằm ngoài phạm vi màn hình này.
+                      // Đăng nhập Google chưa làm trong bản này — báo rõ cho người dùng
+                      // thay vì để nút bấm không phản hồi gì.
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Đăng ký nhanh với Google chưa khả dụng, vui lòng dùng email.')),
+                      );
                     },
                   ),
 

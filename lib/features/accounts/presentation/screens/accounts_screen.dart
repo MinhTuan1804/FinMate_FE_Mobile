@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -28,7 +29,7 @@ class AccountsScreen extends ConsumerWidget {
     try {
       await ref.read(accountsControllerProvider.notifier).rename(account.id, newName);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -37,7 +38,7 @@ class AccountsScreen extends ConsumerWidget {
     try {
       await ref.read(accountsControllerProvider.notifier).setMonitoring(account.id, on);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -51,7 +52,7 @@ class AccountsScreen extends ConsumerWidget {
       await controller.load();
       messenger.showSnackBar(SnackBar(content: Text('${account.name}: ${formatVnd(balance.balanceCents)}')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -88,7 +89,7 @@ class AccountsScreen extends ConsumerWidget {
     try {
       await ref.read(accountsControllerProvider.notifier).delete(account.id);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

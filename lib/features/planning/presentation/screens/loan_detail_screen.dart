@@ -12,6 +12,7 @@ import 'package:finmate/core/widgets/glass/liquid_glass.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/planning/data/loans_repository.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 /// Chi tiết một khoản vay: các dòng giải ngân/trả, thêm gốc, xóa một dòng, xóa nợ (GET /loans/{id}, POST principal,
 /// DELETE entries, POST write-off). Số dư còn lại, lãi tạm tính, trạng thái đều do BE tính.
@@ -31,9 +32,9 @@ class _AddPrincipalInput {
 }
 
 class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
-  void _toast(String text, {bool error = false}) {
+  void _toastSuccess(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? AppColors.danger : null));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Sau mỗi thay đổi: tải lại chi tiết, danh sách và thẻ tổng hợp ở màn danh sách.
@@ -50,12 +51,13 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
       builder: (_) => _AddPrincipalDialog(loan: loan, accounts: accounts),
     );
     if (input == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(loansRepositoryProvider).addPrincipal(loanId: loan.id, amountCents: input.amountCents, financialAccountId: input.accountId);
       _refreshAll();
-      _toast(loan.type == LoanType.borrow ? 'Đã ghi nhận vay thêm.' : 'Đã ghi nhận cho mượn thêm.');
+      _toastSuccess(loan.type == LoanType.borrow ? 'Đã ghi nhận vay thêm.' : 'Đã ghi nhận cho mượn thêm.');
     } catch (e) {
-      _toast(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -75,18 +77,19 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
       ),
     );
     if (ok != true) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final after = await ref.read(loansRepositoryProvider).deleteEntry(loanId: loan.id, entryId: entry.id);
       _refreshAll();
       if (after == null) {
         // BE trả 204: khoản không còn dòng nào nên đã bị xóa, màn này không còn gì để hiện.
-        _toast('Khoản vay không còn dòng nào nên đã được xóa.');
+        _toastSuccess('Khoản vay không còn dòng nào nên đã được xóa.');
         if (mounted) context.pop();
       } else {
-        _toast('Đã xóa dòng.');
+        _toastSuccess('Đã xóa dòng.');
       }
     } catch (e) {
-      _toast(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -105,12 +108,13 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
       ),
     );
     if (ok != true) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(loansRepositoryProvider).writeOff(loan.id);
       _refreshAll();
-      _toast('Đã xóa nợ.');
+      _toastSuccess('Đã xóa nợ.');
     } catch (e) {
-      _toast(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

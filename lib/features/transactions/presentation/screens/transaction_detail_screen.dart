@@ -559,30 +559,10 @@ class _TransactionDetailScreenState
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: secondaryStyle,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã sao chép thông tin biên lai'),
-                    ),
-                  );
-                },
-                child: label(LucideIcons.share2, 'Chia sẻ'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                style: secondaryStyle,
-                onPressed: () => context.push('/recurring-items'),
-                child: label(LucideIcons.repeat, 'Lặp lại định kỳ'),
-              ),
-            ),
-          ],
+        OutlinedButton(
+          style: secondaryStyle,
+          onPressed: () => context.push('/planning/recurring'),
+          child: label(LucideIcons.repeat, 'Lặp lại định kỳ'),
         ),
       ],
     );

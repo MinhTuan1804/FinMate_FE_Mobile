@@ -6,18 +6,20 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/offline_route_guard.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
-import 'package:finmate/core/widgets/glass/liquid_glass.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
+import 'package:finmate/shared/widgets/glass/glass_app_bar.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
 import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
+import 'package:finmate/shared/widgets/glass/glass_loading_spinner.dart';
+import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 import 'package:finmate/shared/widgets/glass/glass_text_field.dart';
 import 'package:finmate/features/planning/data/loans_repository.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
@@ -33,19 +35,20 @@ class LoansScreen extends ConsumerStatefulWidget {
 class _LoansScreenState extends ConsumerState<LoansScreen> {
   int _selectedTab = 0; // 0: Đi vay (Nợ cần trả), 1: Cho vay (Cần thu hồi)
 
-  void _toast(String text, {bool error = false}) {
+  void _toastSuccess(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? AppColors.danger : null));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _run(Future<void> Function() action, String successText) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
       ref.invalidate(loansProvider);
       ref.invalidate(loansSummaryProvider);
-      _toast(successText);
+      _toastSuccess(successText);
     } catch (e) {
-      _toast(errorMessage(e), error: true);
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -125,46 +128,55 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
     ref.watch(accountsControllerProvider); // giữ danh sách ví đã tải sẵn cho sheet ghi trả
     final currentType = _selectedTab == 0 ? LoanType.borrow : LoanType.lend;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Khoản vay & Nợ'),
-        leading: IconButton(icon: const Icon(LucideIcons.arrowLeft), onPressed: () => context.pop()),
-        actions: [
-          IconButton(key: const ValueKey('add-loan'), tooltip: 'Thêm khoản vay', icon: const Icon(LucideIcons.plus), onPressed: _addLoan),
-        ],
-      ),
-      body: AmbientGlassBackground(
-        child: RefreshIndicator(
-          onRefresh: () async => ref.refresh(loansProvider.future),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle(context).withValues(alpha: 0.7),
-                  borderRadius: AppSpacing.roundedPill,
-                  border: Border.all(color: AppColors.border(context), width: 1),
-                ),
-                child: Row(children: [_tabButton('Tôi đang nợ', 0), _tabButton('Người khác nợ tôi', 1)]),
-              ),
-              const SizedBox(height: 20),
-              ...async.when(
-                loading: () => [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))],
-                error: (e, _) => [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Column(children: [
-                      Text(errorMessage(e), textAlign: TextAlign.center, style: AppTypography.body(context)),
-                      const SizedBox(height: 12),
-                      OutlinedButton(onPressed: () => ref.invalidate(loansProvider), child: const Text('Thử lại')),
-                    ]),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: glassAppBar(
+          context,
+          title: 'Khoản vay & Nợ',
+          actions: [
+            IconButton(
+              key: const ValueKey('add-loan'),
+              tooltip: 'Thêm khoản vay',
+              icon: Icon(LucideIcons.plus, color: GlassColors.slateAnchor),
+              onPressed: _addLoan,
+            ),
+          ],
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: () async => ref.refresh(loansProvider.future),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: GlassColors.fieldFill,
+                    borderRadius: GlassRadius.roundedPill,
+                    border: Border.all(color: GlassColors.fieldBorder, width: 1),
                   ),
-                ],
-                data: (loans) => _content(context, loans.where((l) => l.type == currentType).toList()),
-              ),
-            ],
+                  child: Row(children: [_tabButton('Tôi đang nợ', 0), _tabButton('Người khác nợ tôi', 1)]),
+                ),
+                const SizedBox(height: 20),
+                ...async.when(
+                  loading: () => [const Padding(padding: EdgeInsets.all(40), child: Center(child: GlassLoadingSpinner()))],
+                  error: (e, _) => [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Column(children: [
+                        Text(errorMessage(e), textAlign: TextAlign.center, style: GlassTypography.bodyMd()),
+                        const SizedBox(height: 12),
+                        GlassSecondaryButton(label: 'Thử lại', onPressed: () => ref.invalidate(loansProvider)),
+                      ]),
+                    ),
+                  ],
+                  data: (loans) => _content(context, loans.where((l) => l.type == currentType).toList()),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -179,51 +191,55 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
     final total = summary == null ? localTotal : (_selectedTab == 0 ? summary.iOweCents : summary.owedToMeCents);
     final overdue = summary == null ? BigInt.zero : (_selectedTab == 0 ? summary.overdueIOweCents : summary.overdueOwedToMeCents);
     return [
-      ZenvestHeroDeck(
-        peekBadgeText: _selectedTab == 0 ? 'DEBT' : 'LOAN',
-        child: LiquidGlassCard(
-          variant: LiquidGlassVariant.iridescentHero,
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _selectedTab == 0 ? 'TỔNG DƯ NỢ CẦN TRẢ' : 'TỔNG TIỀN CẦN THU HỒI',
-                style: AppTypography.caption(context).copyWith(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
-              ),
-              const SizedBox(height: 6),
-              Text(
+      GlassCard(
+        level: 2,
+        borderRadius: GlassRadius.roundedCardLarge,
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GlassBadge(text: _selectedTab == 0 ? 'NỢ' : 'CHO VAY', color: GlassColors.slateAnchor),
+            const SizedBox(height: 10),
+            Text(
+              _selectedTab == 0 ? 'TỔNG DƯ NỢ CẦN TRẢ' : 'TỔNG TIỀN CẦN THU HỒI',
+              style: GlassTypography.labelCaps(),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
                 formatVnd(total),
                 key: const ValueKey('loans-total'),
-                style: AppTypography.displayBalance(context).copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: _selectedTab == 0 ? AppColors.dangerFg : AppColors.safeFg, fontVariations: [FontVariation('wght', FontWeight.w800.value.toDouble())]),
+                style: GlassTypography.displayHero(color: _selectedTab == 0 ? GlassColors.danger : GlassColors.success),
               ),
-              if (overdue > BigInt.zero) ...[
-                const SizedBox(height: 6),
-                Row(
-                  key: const ValueKey('loans-overdue'),
-                  children: [
-                    Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.dangerFg),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'Đã quá hạn: ${formatVnd(overdue)}',
-                        style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.dangerFg),
-                      ),
+            ),
+            if (overdue > BigInt.zero) ...[
+              const SizedBox(height: 6),
+              Row(
+                key: const ValueKey('loans-overdue'),
+                children: [
+                  Icon(LucideIcons.triangleAlert, size: 14, color: GlassColors.danger),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Đã quá hạn: ${formatVnd(overdue)}',
+                      style: GlassTypography.bodySm(color: GlassColors.danger).copyWith(fontWeight: FontWeight.w700),
                     ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 10),
-              Text('Theo dõi tiến độ trả nợ gốc. Lãi suất chỉ để ghi nhớ, chưa tự tính vào số còn lại.', style: AppTypography.caption(context)),
+                  ),
+                ],
+              ),
             ],
-          ),
+            const SizedBox(height: 10),
+            Text(
+              'Theo dõi tiến độ trả nợ gốc. Lãi suất chỉ để ghi nhớ, chưa tự tính vào số còn lại.',
+              style: GlassTypography.bodySm(),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: 24),
-      Text('DANH SÁCH KHOẢN VAY', style: AppTypography.sectionLabel(context)),
+      Text('DANH SÁCH KHOẢN VAY', style: GlassTypography.labelCaps()),
       const SizedBox(height: 12),
       if (filtered.isEmpty)
         Center(
@@ -231,12 +247,12 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
             padding: const EdgeInsets.symmetric(vertical: 40),
             child: Column(
               children: [
-                Icon(LucideIcons.handCoins, size: 48, color: AppColors.textMuted(context)),
+                Icon(LucideIcons.handCoins, size: 48, color: GlassColors.textMuted),
                 const SizedBox(height: 12),
                 Text(
                   _selectedTab == 0 ? 'Bạn không có khoản nợ nào! Bấm + để thêm.' : 'Không có khoản cho vay nào. Bấm + để thêm.',
                   textAlign: TextAlign.center,
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 ),
               ],
             ),
@@ -253,8 +269,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
     return Padding(
       key: ValueKey('loan-${loan.id}'),
       padding: const EdgeInsets.only(bottom: 14),
-      child: LiquidGlassCard(
-        variant: LiquidGlassVariant.subtle, // dòng trong list: không blur từng item
+      child: GlassCard(
         padding: const EdgeInsets.all(18),
         child: InkWell(
           key: ValueKey('open-loan-${loan.id}'),
@@ -266,18 +281,18 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.secondary.withValues(alpha: 0.15), shape: BoxShape.circle),
-                  child: Icon(LucideIcons.landmark, size: 18, color: AppColors.slateOn(context)),
+                  decoration: BoxDecoration(color: GlassColors.activeFill, shape: BoxShape.circle),
+                  child: Icon(LucideIcons.landmark, size: 18, color: GlassColors.activeFg),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(loan.title, style: AppTypography.body(context).copyWith(fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(loan.title, style: GlassTypography.bodyLg(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w700, fontSize: 15)),
                       Text(
                         'Đối tác: ${loan.counterparty} • Lãi: ${loan.interestRateYear}%/năm',
-                        style: AppTypography.caption(context).copyWith(fontSize: 12),
+                        style: GlassTypography.bodySm().copyWith(fontSize: 12),
                       ),
                     ],
                   ),
@@ -286,34 +301,33 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                   key: ValueKey('edit-loan-${loan.id}'),
                   tooltip: 'Sửa khoản vay',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.textMuted(context)),
+                  icon: Icon(LucideIcons.pencil, size: 18, color: GlassColors.textMuted),
                   onPressed: () => _editLoan(loan),
                 ),
                 IconButton(
                   key: ValueKey('delete-loan-${loan.id}'),
                   tooltip: 'Xóa khoản vay',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.textMuted(context)),
+                  icon: Icon(LucideIcons.trash2, size: 18, color: GlassColors.textMuted),
                   onPressed: () => _delete(loan),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            LiquidGlassProgressBar(value: progress, color: AppColors.secondary, height: 6),
+            GlassProgressBar(percent: progress * 100, height: 6),
             const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Flexible(child: Text('Đã trả: ${formatVnd(loan.paidCents)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.caption(context).copyWith(fontSize: 12))),
+                Flexible(child: Text('Đã trả: ${formatVnd(loan.paidCents)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GlassTypography.bodySm().copyWith(fontSize: 12))),
                 const SizedBox(width: 8),
                 Flexible(child: Text(
                   'Còn lại: ${formatVnd(loan.remainingCents)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body(context).copyWith(
+                  style: GlassTypography.bodyMd(color: done ? GlassColors.success : GlassColors.danger).copyWith(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    color: done ? AppColors.safeFg : AppColors.dangerFg,
                   ),
                 )),
               ],
@@ -323,19 +337,20 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
               Text(
                 'Lãi tạm tính: ${formatVnd(loan.accruedInterestCents!)} • Cả gốc và lãi: ${formatVnd(loan.totalDueCents)}',
                 key: ValueKey('loan-interest-${loan.id}'),
-                style: AppTypography.caption(context).copyWith(fontSize: 12),
+                style: GlassTypography.bodySm().copyWith(fontSize: 12),
               ),
             ],
             const SizedBox(height: 14),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Flexible(child: Text(
                   loan.dueDate == null ? 'Không đặt hạn' : 'Hạn cuối: ${DateFormat('dd/MM/yyyy').format(loan.dueDate!)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption(context).copyWith(fontSize: 12),
+                  style: GlassTypography.bodySm().copyWith(fontSize: 12),
                 )),
+                const SizedBox(width: 8),
                 if (!done)
                   AsyncActionBuilder(
                     onPressed: () => _recordRepayment(loan),
@@ -343,12 +358,17 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       key: ValueKey('repay-loan-${loan.id}'),
                       icon: running ? const ButtonLoadingIndicator(size: 16) : const Icon(LucideIcons.check, size: 14),
                       label: FittedBox(fit: BoxFit.scaleDown, child: Text(loan.type == LoanType.borrow ? 'Ghi nhận trả' : 'Ghi nhận thu hồi', maxLines: 1)),
-                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), shape: const StadiumBorder()),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: GlassColors.slateAnchor,
+                        side: BorderSide(color: GlassColors.fieldBorder),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: const StadiumBorder(),
+                      ),
                       onPressed: onTap,
                     ),
                   )
                 else
-                  Text('Đã tất toán', style: AppTypography.caption(context).copyWith(fontWeight: FontWeight.w700, color: AppColors.safeFg)),
+                  Text('Đã tất toán', style: GlassTypography.bodySm(color: GlassColors.success).copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
           ],
@@ -366,16 +386,14 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.activeFill(context) : Colors.transparent,
-            borderRadius: AppSpacing.roundedPill,
+            color: selected ? GlassColors.activeFill : Colors.transparent,
+            borderRadius: GlassRadius.roundedPill,
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? AppColors.activeFg(context) : AppColors.textPrimary(context),
+            style: GlassTypography.bodySm(color: selected ? GlassColors.activeFg : GlassColors.textPrimary).copyWith(
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              fontSize: 13,
             ),
           ),
         ),
@@ -423,21 +441,36 @@ class _LoanFormDialogState extends State<_LoanFormDialog> {
 
   Future<void> _pickDue() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(context: context, initialDate: _due ?? now, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 50));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _due ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 50),
+      locale: const Locale('vi'),
+    );
     if (picked != null) setState(() => _due = picked);
   }
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(context: context, initialDate: _start ?? now, firstDate: DateTime(now.year - 30), lastDate: now);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _start ?? now,
+      firstDate: DateTime(now.year - 30),
+      lastDate: now,
+      locale: const Locale('vi'),
+    );
     if (picked != null) setState(() => _start = picked);
   }
 
   void _submit() {
+    final borrow = widget.type == LoanType.borrow;
     final amount = parseAmountInput(_amount.text);
     final rate = _rate.text.trim().isEmpty ? 0.0 : double.tryParse(_rate.text.trim().replaceAll(',', '.'));
-    if (_title.text.trim().isEmpty || _who.text.trim().isEmpty) {
-      setState(() => _error = 'Nhập tên khoản vay và đối tác.');
+    if (_title.text.trim().isEmpty) {
+      setState(() => _error = 'Nhập tên khoản vay.');
+    } else if (_who.text.trim().isEmpty) {
+      setState(() => _error = borrow ? 'Nhập bạn vay của ai / ngân hàng nào.' : 'Nhập cho ai vay.');
     } else if (amount == null) {
       setState(() => _error = 'Nhập số tiền gốc lớn hơn 0.');
     } else if (rate == null || rate < 0 || rate > 100) {

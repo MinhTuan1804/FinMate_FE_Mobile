@@ -5,10 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
-import 'package:finmate/core/theme/app_colors.dart';
-import 'package:finmate/core/theme/app_spacing.dart';
-import 'package:finmate/core/theme/app_typography.dart';
-import 'package:finmate/core/widgets/glass/liquid_glass.dart';
+import 'package:finmate/core/theme/glass/glass_colors.dart';
+import 'package:finmate/core/theme/glass/glass_radius.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/accounts/domain/financial_account.dart';
 import 'package:finmate/features/accounts/presentation/controllers/accounts_controller.dart';
 import 'package:finmate/features/assistant/data/transfer_hints.dart';
@@ -19,6 +18,8 @@ import 'package:finmate/features/categories/presentation/categories_provider.dar
 import 'package:finmate/features/categories/presentation/category_icons.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
+import 'package:finmate/shared/widgets/glass/glass_background.dart';
+import 'package:finmate/shared/widgets/glass/glass_card.dart';
 
 /// Tham số mở màn rà soát; [messageId] là thẻ nháp trong chat cần đánh dấu "đã ghi" sau khi lưu
 class ReviewArgs {
@@ -185,6 +186,7 @@ class _TransactionReviewScreenState
       initialDate: _date,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
+      locale: const Locale('vi'),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -226,7 +228,7 @@ class _TransactionReviewScreenState
             for (final c in categories)
               ListTile(
                 leading: Icon(categoryIcon(c.slug), size: 20),
-                title: Text(c.name),
+                title: Text(c.name, style: GlassTypography.bodyLg()),
                 selected: c.id == current,
                 onTap: () => Navigator.pop(ctx, c),
               ),
@@ -314,7 +316,7 @@ class _TransactionReviewScreenState
       messenger.showSnackBar(
         SnackBar(
           content: Text('Đã ghi nhận ${saved.length} giao dịch thành công!'),
-          backgroundColor: AppColors.safe,
+          backgroundColor: GlassColors.success,
         ),
       );
     } else {
@@ -404,9 +406,9 @@ class _TransactionReviewScreenState
       }
       navigator.pop(true);
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Đã ghi nhận giao dịch thành công!'),
-          backgroundColor: AppColors.safe,
+        SnackBar(
+          content: const Text('Đã ghi nhận giao dịch thành công!'),
+          backgroundColor: GlassColors.success,
         ),
       );
     } catch (e) {
@@ -436,27 +438,28 @@ class _TransactionReviewScreenState
 
     return PopScope(
       canPop: !_isSaving,
-      child: Scaffold(
-        appBar: AppBar(
+      child: GlassBackground(
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          automaticallyImplyLeading: false,
-          leading: LiquidGlassIconButton(
-            icon: LucideIcons.arrowLeft,
-            tooltip: 'Quay lại',
-            iconSize: 18,
-            onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-          ),
-          title: const Text('Xác nhận giao dịch AI'),
-          actions: [
-            IconButton(
-              tooltip: 'Trợ giúp',
-              icon: const Icon(LucideIcons.circleHelp),
-              onPressed: _showHelp,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            leading: IconButton(
+              icon: Icon(LucideIcons.arrowLeft, color: GlassColors.textPrimary),
+              tooltip: 'Quay lại',
+              onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
             ),
-          ],
-        ),
-        body: AmbientGlassBackground(
-          child: SafeArea(
+            title: Text('Xác nhận giao dịch AI', style: GlassTypography.headlineMd()),
+            actions: [
+              IconButton(
+                tooltip: 'Trợ giúp',
+                icon: Icon(LucideIcons.circleHelp, color: GlassColors.textPrimary),
+                onPressed: _showHelp,
+              ),
+            ],
+          ),
+          body: SafeArea(
             child: Column(
               children: [
                 Expanded(
@@ -506,26 +509,17 @@ class _TransactionReviewScreenState
   };
 
   BoxDecoration _pillDecoration(BuildContext context) => BoxDecoration(
-    color: AppColors.surfaceSubtle(context).withValues(alpha: 0.7),
-    borderRadius: AppSpacing.roundedPill,
-    border: Border.all(color: AppColors.glassBorder(context)),
+    color: GlassColors.glassFill,
+    borderRadius: GlassRadius.roundedPill,
+    border: Border.all(color: GlassColors.glassBorder),
   );
 
   BoxDecoration _glassDecoration(BuildContext context, double radius) =>
       BoxDecoration(
-        color: AppColors.isDark(context)
-            ? AppColors.glassFillDark
-            : AppColors.glassFillLight,
+        color: GlassColors.glassFillModal,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: AppColors.glassBorder(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryAction(context).withValues(alpha: 0.1),
-            blurRadius: 25,
-            spreadRadius: -5,
-            offset: const Offset(0, 20),
-          ),
-        ],
+        border: Border.all(color: GlassColors.glassBorder),
+        boxShadow: [GlassColors.level1Shadow()],
       );
 
   void _showHelp() {
@@ -559,13 +553,13 @@ class _TransactionReviewScreenState
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.3),
+                color: GlassColors.accentDustyRose.withValues(alpha: 0.3),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 _sourceIcon,
                 size: 12,
-                color: AppColors.slateOn(context),
+                color: GlassColors.slateAnchor,
               ),
             ),
             const SizedBox(width: 8),
@@ -574,7 +568,7 @@ class _TransactionReviewScreenState
                 'Nguồn: $_sourceLabel',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption(context),
+                style: GlassTypography.bodySm(),
               ),
             ),
           ],
@@ -592,7 +586,7 @@ class _TransactionReviewScreenState
     String? selectedCategory,
     bool isTransfer,
   ) {
-    final secondary = AppColors.textSecondary(context);
+    final secondary = GlassColors.textSecondary;
     final categoryName = categories
         .where((c) => c.id == selectedCategory)
         .map((c) => c.name)
@@ -617,7 +611,7 @@ class _TransactionReviewScreenState
                   child: _typeChip(
                     'Chi tiêu',
                     TransactionType.expense,
-                    AppColors.expense,
+                    GlassColors.danger,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -625,7 +619,7 @@ class _TransactionReviewScreenState
                   child: _typeChip(
                     'Thu nhập',
                     TransactionType.income,
-                    AppColors.income,
+                    GlassColors.success,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -633,7 +627,7 @@ class _TransactionReviewScreenState
                   child: _typeChip(
                     'Chuyển tiền',
                     TransactionType.transfer,
-                    AppColors.slateOn(context),
+                    GlassColors.slateAnchor,
                   ),
                 ),
               ],
@@ -649,9 +643,7 @@ class _TransactionReviewScreenState
                 textAlign: TextAlign.end,
                 minLines: 1,
                 maxLines: 2,
-                style: AppTypography.bodyLarge(
-                  context,
-                ).copyWith(fontWeight: FontWeight.w600),
+                style: GlassTypography.bodyLg().copyWith(fontWeight: FontWeight.w600),
                 decoration: _bareDecoration('Ví dụ: WinMart'),
               ),
             ),
@@ -666,9 +658,9 @@ class _TransactionReviewScreenState
                   color: Colors.transparent,
                   child: Ink(
                     decoration: BoxDecoration(
-                      color: AppColors.secondary.withValues(alpha: 0.22),
-                      borderRadius: AppSpacing.roundedPill,
-                      border: Border.all(color: AppColors.glassBorder(context)),
+                      color: GlassColors.accentDustyRose.withValues(alpha: 0.22),
+                      borderRadius: GlassRadius.roundedPill,
+                      border: Border.all(color: GlassColors.glassBorder),
                     ),
                     child: InkWell(
                       customBorder: const StadiumBorder(),
@@ -690,7 +682,7 @@ class _TransactionReviewScreenState
                                       .firstOrNull,
                                 ),
                                 size: 15,
-                                color: AppColors.slateOn(context),
+                                color: GlassColors.slateAnchor,
                               ),
                               const SizedBox(width: 6),
                               Flexible(
@@ -698,9 +690,8 @@ class _TransactionReviewScreenState
                                   categoryName ?? 'Chưa phân loại',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.bodyMedium(
-                                    context,
-                                  ).copyWith(fontWeight: FontWeight.w600),
+                                  style: GlassTypography.bodyMd(color: GlassColors.textPrimary)
+                                      .copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -749,7 +740,7 @@ class _TransactionReviewScreenState
               alignment: Alignment.centerRight,
               child: InkWell(
                 onTap: _isSaving ? null : _pickDate,
-                borderRadius: AppSpacing.roundedSmall,
+                borderRadius: GlassRadius.roundedInput,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Align(
@@ -757,11 +748,10 @@ class _TransactionReviewScreenState
                     widthFactor: 1,
                     child: Text(
                       DateFormat('dd/MM/yyyy - HH:mm').format(_date),
-                      style: AppTypography.tabular(
-                        AppTypography.bodyLarge(context).copyWith(
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.15,
-                        ),
+                      style: GlassTypography.bodyLg().copyWith(
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.15,
+                        fontFeatures: AppTypographyTabular.tabularFigures,
                       ),
                     ),
                   ),
@@ -773,9 +763,9 @@ class _TransactionReviewScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surface(context).withValues(alpha: 0.45),
-              borderRadius: AppSpacing.roundedMedium,
-              border: Border.all(color: AppColors.glassBorder(context)),
+              color: GlassColors.glassFill,
+              borderRadius: GlassRadius.roundedCard,
+              border: Border.all(color: GlassColors.glassBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -785,19 +775,14 @@ class _TransactionReviewScreenState
                     Icon(
                       LucideIcons.fileText,
                       size: 13,
-                      color: AppColors.textMuted(context),
+                      color: GlassColors.textMuted,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       _draft.source == DraftSource.chat
                           ? 'GHI CHÚ'
                           : 'GHI CHÚ TỰ ĐỘNG',
-                      style: AppTypography.caption(context).copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.66,
-                        color: AppColors.textMuted(context),
-                      ),
+                      style: GlassTypography.labelCaps().copyWith(fontSize: 12, letterSpacing: 0.66),
                     ),
                   ],
                 ),
@@ -805,7 +790,7 @@ class _TransactionReviewScreenState
                   controller: _note,
                   minLines: 1,
                   maxLines: 3,
-                  style: AppTypography.body(context),
+                  style: GlassTypography.bodyLg(),
                   decoration: _bareDecoration('Nhập ghi chú giao dịch...'),
                 ),
               ],
@@ -818,6 +803,7 @@ class _TransactionReviewScreenState
 
   InputDecoration _bareDecoration(String hint) => InputDecoration(
     hintText: hint,
+    hintStyle: GlassTypography.bodyLg(color: GlassColors.textMuted),
     filled: false,
     isDense: true,
     border: InputBorder.none,
@@ -833,36 +819,28 @@ class _TransactionReviewScreenState
       TransactionType.income => (
         LucideIcons.arrowUp,
         'Thu nhập thực tế',
-        AppColors.income,
+        GlassColors.success,
       ),
       TransactionType.transfer => (
         LucideIcons.arrowLeftRight,
         'Chuyển tiền nội bộ',
-        AppColors.slateOn(context),
+        GlassColors.slateAnchor,
       ),
-      _ => (LucideIcons.arrowDown, 'Chi tiêu thực tế', AppColors.expense),
+      _ => (LucideIcons.arrowDown, 'Chi tiêu thực tế', GlassColors.danger),
     };
-    final amountStyle = AppTypography.tabular(
-      AppTypography.h1(
-        context,
-      ).copyWith(fontSize: 32, height: 1.25, letterSpacing: -0.75),
-    );
+    final amountStyle = GlassTypography.displayHero().copyWith(fontSize: 32, height: 1.25, letterSpacing: -0.75);
     return Container(
       padding: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AppColors.glassBorder(context)),
+          bottom: BorderSide(color: GlassColors.glassBorder),
         ),
       ),
       child: Column(
         children: [
           Text(
             _isSplit ? 'TỔNG HÓA ĐƠN' : 'SỐ TIỀN TRÍCH XUẤT',
-            style: AppTypography.caption(context).copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.55,
-            ),
+            style: GlassTypography.labelCaps().copyWith(fontSize: 12, letterSpacing: 0.55),
           ),
           const SizedBox(height: 4),
           if (_isSplit)
@@ -900,14 +878,12 @@ class _TransactionReviewScreenState
                   onPressed: _isSaving ? null : _amountFocus.requestFocus,
                   style: IconButton.styleFrom(
                     fixedSize: const Size(44, 44),
-                    backgroundColor: AppColors.surface(
-                      context,
-                    ).withValues(alpha: 0.6),
+                    backgroundColor: GlassColors.glassFill,
                   ),
                   icon: Icon(
                     LucideIcons.pencil,
                     size: 14,
-                    color: AppColors.textSecondary(context),
+                    color: GlassColors.textSecondary,
                   ),
                 ),
               ],
@@ -920,7 +896,7 @@ class _TransactionReviewScreenState
               const SizedBox(width: 4),
               Text(
                 _isSplit ? 'Mỗi nhóm lưu thành một giao dịch' : caption,
-                style: AppTypography.caption(context).copyWith(color: color),
+                style: GlassTypography.bodySm(color: color),
               ),
             ],
           ),
@@ -936,7 +912,7 @@ class _TransactionReviewScreenState
     String label,
     Widget value,
   ) {
-    final secondary = AppColors.textSecondary(context);
+    final secondary = GlassColors.textSecondary;
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Row(
@@ -945,7 +921,7 @@ class _TransactionReviewScreenState
           const SizedBox(width: 8),
           Text(
             label,
-            style: AppTypography.body(context).copyWith(color: secondary),
+            style: GlassTypography.bodyMd(color: secondary),
           ),
           const SizedBox(width: 12),
           Expanded(child: value),
@@ -964,14 +940,14 @@ class _TransactionReviewScreenState
           children: [
             ListTile(
               leading: const Icon(LucideIcons.circleHelp, size: 20),
-              title: const Text('Chưa phân loại'),
+              title: Text('Chưa phân loại', style: GlassTypography.bodyLg()),
               selected: current == null,
               onTap: () => Navigator.pop(ctx, (null,)),
             ),
             for (final c in categories)
               ListTile(
                 leading: Icon(categoryIcon(c.slug), size: 20),
-                title: Text(c.name),
+                title: Text(c.name, style: GlassTypography.bodyLg()),
                 selected: c.id == current,
                 onTap: () => Navigator.pop(ctx, (c,)),
               ),
@@ -991,16 +967,16 @@ class _TransactionReviewScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: AppSpacing.roundedLarge,
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+        color: GlassColors.warning.withValues(alpha: 0.12),
+        borderRadius: GlassRadius.roundedCardLarge,
+        border: Border.all(color: GlassColors.warning.withValues(alpha: 0.5)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             LucideIcons.triangleAlert,
-            color: AppColors.warningFg,
+            color: GlassColors.warning,
             size: 22,
           ),
           const SizedBox(width: 12),
@@ -1010,10 +986,7 @@ class _TransactionReviewScreenState
               children: [
                 Text(
                   'AI cần bạn kiểm tra lại một số chi tiết',
-                  style: AppTypography.bodyMedium(context).copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warningFg,
-                  ),
+                  style: GlassTypography.bodyMd(color: GlassColors.warning).copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -1024,7 +997,7 @@ class _TransactionReviewScreenState
                       : lowConfidence
                       ? 'Độ tin cậy nhận diện: ${((_draft.confidence ?? 0) * 100).round()}%. Vui lòng rà soát lại thông tin.'
                       : 'AI chưa chắc về hóa đơn này. Vui lòng rà soát lại thông tin.',
-                  style: AppTypography.caption(context),
+                  style: GlassTypography.bodySm(),
                 ),
               ],
             ),
@@ -1039,15 +1012,15 @@ class _TransactionReviewScreenState
     List<Category> categories,
     List<FinancialAccount> accounts,
   ) {
-    final actionColor = AppColors.primaryAction(context);
-    final onAction = AppColors.onPrimaryAction(context);
+    final actionColor = GlassColors.ink;
+    final onAction = GlassColors.onInk;
     final secondaryStyle = OutlinedButton.styleFrom(
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       shape: const StadiumBorder(),
-      backgroundColor: AppColors.surfaceSubtle(context).withValues(alpha: 0.7),
-      side: BorderSide(color: AppColors.glassBorder(context)),
-      foregroundColor: AppColors.textPrimary(context),
+      backgroundColor: GlassColors.glassFill,
+      side: BorderSide(color: GlassColors.glassBorder),
+      foregroundColor: GlassColors.textPrimary,
     );
     Widget secondaryLabel(IconData icon, String text) => FittedBox(
       fit: BoxFit.scaleDown,
@@ -1058,7 +1031,7 @@ class _TransactionReviewScreenState
           const SizedBox(width: 6),
           Text(
             text,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -1075,9 +1048,7 @@ class _TransactionReviewScreenState
               child: Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: AppTypography.caption(
-                  context,
-                ).copyWith(color: AppColors.dangerFg, fontSize: 13),
+                style: GlassTypography.bodySm(color: GlassColors.danger),
               ),
             ),
           ElevatedButton(
@@ -1114,7 +1085,7 @@ class _TransactionReviewScreenState
                               : 'Lưu vào sổ giao dịch',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1176,101 +1147,99 @@ class _TransactionReviewScreenState
     return Opacity(
       key: ValueKey('receipt-group-$index'),
       opacity: g.skipped ? 0.5 : 1,
-      child: LiquidGlassCard(
-        enableBlur: false,
+      child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        borderColor: g.status == _GroupStatus.failed ? AppColors.dangerFg : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  categoryIcon(category?.slug ?? g.group.categorySlug),
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    category?.name ?? 'Chưa phân loại',
-                    style: AppTypography.bodyMedium(
-                      context,
-                    ).copyWith(fontWeight: FontWeight.w600),
+        child: GlassCard(
+          level: 1,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    categoryIcon(category?.slug ?? g.group.categorySlug),
+                    size: 18,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      category?.name ?? 'Chưa phân loại',
+                      style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    formatVnd(g.group.amountCents),
+                    style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: AppTypographyTabular.tabularFigures,
+                    ),
+                  ),
+                ],
+              ),
+              if (items.isNotEmpty) ...[
+                const SizedBox(height: 4),
                 Text(
-                  formatVnd(g.group.amountCents),
-                  style: AppTypography.tabular(
-                    AppTypography.bodyMedium(
-                      context,
-                    ).copyWith(fontWeight: FontWeight.w700),
-                  ),
+                  items,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GlassTypography.bodySm(),
                 ),
               ],
-            ),
-            if (items.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                items,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption(context),
+              if (g.status == _GroupStatus.saving)
+                _groupStatus(
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  'Đang lưu...',
+                  null,
+                )
+              else if (g.status == _GroupStatus.saved)
+                _groupStatus(
+                  Icon(
+                    LucideIcons.circleCheck,
+                    size: 16,
+                    color: GlassColors.success,
+                  ),
+                  'Đã lưu',
+                  GlassColors.success,
+                )
+              else if (g.status == _GroupStatus.failed)
+                _groupStatus(
+                  Icon(
+                    LucideIcons.circleAlert,
+                    size: 16,
+                    color: GlassColors.danger,
+                  ),
+                  g.error ?? 'Lưu thất bại',
+                  GlassColors.danger,
+                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  TextButton.icon(
+                    onPressed: locked || g.skipped || categories.isEmpty
+                        ? null
+                        : () => _pickGroupCategory(g, categories),
+                    icon: const Icon(LucideIcons.tag, size: 16),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Đổi danh mục', maxLines: 1)),
+                  ),
+                  TextButton.icon(
+                    onPressed: canSkip
+                        ? () => setState(() => g.skipped = !g.skipped)
+                        : null,
+                    icon: Icon(
+                      g.skipped ? LucideIcons.undo2 : LucideIcons.ban,
+                      size: 16,
+                    ),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(g.skipped ? 'Giữ lại' : 'Bỏ nhóm', maxLines: 1)),
+                  ),
+                ],
               ),
             ],
-            if (g.status == _GroupStatus.saving)
-              _groupStatus(
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                'Đang lưu...',
-                null,
-              )
-            else if (g.status == _GroupStatus.saved)
-              _groupStatus(
-                Icon(
-                  LucideIcons.circleCheck,
-                  size: 16,
-                  color: AppColors.safeFg,
-                ),
-                'Đã lưu',
-                AppColors.safeFg,
-              )
-            else if (g.status == _GroupStatus.failed)
-              _groupStatus(
-                Icon(
-                  LucideIcons.circleAlert,
-                  size: 16,
-                  color: AppColors.dangerFg,
-                ),
-                g.error ?? 'Lưu thất bại',
-                AppColors.dangerFg,
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                TextButton.icon(
-                  onPressed: locked || g.skipped || categories.isEmpty
-                      ? null
-                      : () => _pickGroupCategory(g, categories),
-                  icon: const Icon(LucideIcons.tag, size: 16),
-                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Đổi danh mục', maxLines: 1)),
-                ),
-                TextButton.icon(
-                  onPressed: canSkip
-                      ? () => setState(() => g.skipped = !g.skipped)
-                      : null,
-                  icon: Icon(
-                    g.skipped ? LucideIcons.undo2 : LucideIcons.ban,
-                    size: 16,
-                  ),
-                  label: FittedBox(fit: BoxFit.scaleDown, child: Text(g.skipped ? 'Giữ lại' : 'Bỏ nhóm', maxLines: 1)),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1285,14 +1254,14 @@ class _TransactionReviewScreenState
         Expanded(
           child: Text(
             text,
-            style: AppTypography.caption(context).copyWith(color: color),
+            style: GlassTypography.bodySm(color: color),
           ),
         ),
       ],
     ),
   );
 
-  TextStyle _label(BuildContext context) => AppTypography.sectionLabel(context);
+  TextStyle _label(BuildContext context) => GlassTypography.labelCaps();
 
   Widget _accountDropdown(
     String role,
@@ -1307,21 +1276,19 @@ class _TransactionReviewScreenState
         initialValue: value,
         isExpanded: true,
         alignment: AlignmentDirectional.centerEnd,
-        style: AppTypography.bodyLarge(
-          context,
-        ).copyWith(fontWeight: FontWeight.w500, letterSpacing: -0.15),
+        style: GlassTypography.bodyLg().copyWith(fontWeight: FontWeight.w500, letterSpacing: -0.15),
         icon: const Padding(
           padding: EdgeInsets.only(left: 4),
           child: Icon(LucideIcons.chevronDown, size: 16),
         ),
-        decoration: InputDecoration(
+        decoration: const InputDecoration(
           filled: false,
           isDense: true,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           disabledBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.fromLTRB(0, 12, 4, 12),
+          contentPadding: EdgeInsets.fromLTRB(0, 12, 4, 12),
         ),
         items: accounts
             .map(
@@ -1335,7 +1302,7 @@ class _TransactionReviewScreenState
                       height: 8,
                       margin: const EdgeInsets.only(right: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.safeFg,
+                        color: GlassColors.success,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1374,13 +1341,19 @@ class _TransactionReviewScreenState
         padding: EdgeInsets.zero,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         selectedColor: color.withValues(alpha: 0.2),
-        side: BorderSide(color: selected ? color : AppColors.glassBorder(context)),
+        side: BorderSide(color: selected ? color : GlassColors.glassBorder),
         labelStyle: TextStyle(
-          color: selected ? color : AppColors.textPrimary(context),
+          color: selected ? color : GlassColors.textPrimary,
           fontWeight: FontWeight.w700,
           fontSize: 15,
         ),
       ),
     );
   }
+}
+
+/// Alias cục bộ cho FontFeature.tabularFigures() (GlassTypography không cần context nên không lộ
+/// hằng số này ra ngoài như AppTypography.tabularFigures) — giữ số liệu thẳng cột như bản gốc.
+abstract final class AppTypographyTabular {
+  static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -40,7 +41,7 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
     try {
       await ref.read(categoriesControllerProvider).setHidden(c.id, hidden: hidden);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -67,7 +68,7 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
       await ref.read(categoriesControllerProvider).delete(c.id);
       messenger.showSnackBar(const SnackBar(content: Text('Đã xóa danh mục.')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -78,15 +79,17 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
     try {
       await ref.read(planningControllerProvider.notifier).createOrUpdateBudget(categoryId: c.id, limitAmountCents: limit);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(allCategoriesProvider);
-    final budgets = ref.watch(planningControllerProvider).valueOrNull?.categoryBudgets ?? const [];
+    final planning = ref.watch(planningControllerProvider).valueOrNull;
+    final budgets = planning?.categoryBudgets ?? const [];
     final limits = {for (final b in budgets) if (b.categoryId != null) b.categoryId!: b.limitAmountCents};
+    final overallLimit = planning?.overallBudget?.limitAmountCents;
 
     return Scaffold(
       appBar: AppBar(
@@ -114,14 +117,14 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
                 Center(child: OutlinedButton(onPressed: () => ref.invalidate(allCategoriesProvider), child: const Text('Thử lại'))),
               ],
             ),
-            data: (categories) => _content(context, categories, limits),
+            data: (categories) => _content(context, categories, limits, overallLimit),
           ),
         ),
       ),
     );
   }
 
-  Widget _content(BuildContext context, List<Category> everything, Map<String, BigInt> limits) {
+  Widget _content(BuildContext context, List<Category> everything, Map<String, BigInt> limits, BigInt? overallLimit) {
     final all = everything.where((c) => !c.isHidden && c.kind == _kind).toList();
     final custom = all.where((c) => !c.isSystem).toList();
     final q = _query.trim().toLowerCase();
@@ -134,6 +137,10 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        if (overallLimit != null) ...[
+          _overallBudgetSummary(context, overallLimit, limits),
+          const SizedBox(height: 12),
+        ],
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(color: AppColors.inset(context, 0.5), borderRadius: AppSpacing.roundedPill),
@@ -180,6 +187,36 @@ class _CategoryManagementScreenState extends ConsumerState<CategoryManagementScr
           onPressed: _openForm,
         ),
       ],
+    );
+  }
+
+  /// Tổng ngân sách tháng (planningControllerProvider.overallBudget) và tổng đã phân bổ cho các
+  /// danh mục — cùng nguồn budgets_screen.dart dùng — để không sửa hạn mức từng danh mục mà không
+  /// biết còn bao nhiêu trong tổng.
+  Widget _overallBudgetSummary(BuildContext context, BigInt overallLimit, Map<String, BigInt> limits) {
+    final allocated = limits.values.fold(BigInt.zero, (sum, v) => sum + v);
+    final remaining = overallLimit - allocated;
+    return LiquidGlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('TỔNG NGÂN SÁCH THÁNG', style: AppTypography.sectionLabel(context)),
+              Text(formatVnd(overallLimit), style: AppTypography.body(context).copyWith(fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            remaining >= BigInt.zero
+                ? 'Đã đặt hạn mức cho danh mục: ${formatVnd(allocated)} · Còn lại để phân bổ: ${formatVnd(remaining)}'
+                : 'Đã đặt hạn mức cho danh mục: ${formatVnd(allocated)} · Vượt tổng ngân sách: ${formatVnd(-remaining)}',
+            style: AppTypography.caption(context).copyWith(fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 

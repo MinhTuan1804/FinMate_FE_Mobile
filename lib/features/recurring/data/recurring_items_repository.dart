@@ -137,4 +137,16 @@ class RecurringItemsRepository {
 
   /// Hủy khoản (giữ dòng ở trạng thái đã hủy để bộ phát hiện không đề xuất lại)
   Future<void> cancel(String id) => apiClient.delete('/api/v1/recurring-items/$id');
+
+  /// Các kỳ đã trả còn sống, mới nhất trước.
+  Future<List<RecurringPaymentEntity>> listPayments(String id) async {
+    final response = await apiClient.get(
+      '/api/v1/recurring-items/$id/payments',
+      fromJsonT: (json) => (json as List).map((e) => RecurringPaymentEntity.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+    return response.data ?? const [];
+  }
+
+  /// Gỡ một kỳ đã trả: lùi ngày đến hạn một kỳ, mở lại khoản nếu đã hoàn thành do thiếu kỳ.
+  Future<void> removePayment(String id, String paymentId) => apiClient.delete('/api/v1/recurring-items/$id/payments/$paymentId');
 }

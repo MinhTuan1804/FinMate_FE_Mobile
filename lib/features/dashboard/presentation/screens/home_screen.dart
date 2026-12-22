@@ -142,7 +142,7 @@ class HomeScreen extends ConsumerWidget {
                       return GlassCard(
                         child: Center(
                           child: Text(
-                            'Chưa có giao dịch nào.\nHãy bấm "Ghi chép" để thêm giao dịch đầu tiên!',
+                            'Chưa có giao dịch nào. Hãy bấm "Ghi chép" để thêm giao dịch đầu tiên!',
                             textAlign: TextAlign.center,
                             style: GlassTypography.bodyMd(),
                           ),
@@ -211,50 +211,59 @@ class HomeScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            selectedAccount == null
-                ? 'TỔNG TÀI SẢN KHẢ DỤNG'
-                : 'SỐ DƯ · ${selectedAccount.name.toUpperCase()}',
-            style: GlassTypography.labelCaps(),
-          ),
-          const SizedBox(height: 8),
-          Text(balanceText, style: GlassTypography.displayHero()),
-          if ((pending?.count ?? 0) > 0) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Tạm tính · gồm ${pending!.count} giao dịch chờ đồng bộ',
-              style: GlassTypography.bodySm(color: GlassColors.warning),
-            ),
-          ],
-          if (hasNoAccount) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Bạn chưa có tài khoản. Bấm "Ghi chép" để tạo ví đầu tiên.',
-              style: GlassTypography.bodySm(),
-            ),
-          ],
-          const SizedBox(height: 18),
-          Divider(height: 1, color: GlassColors.glassBorder),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _flowItem(
-                  'Thu nhập',
-                  income,
-                  LucideIcons.arrowDownLeft,
-                  GlassColors.success,
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Column(
+              key: ValueKey(selectedAccountId),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  selectedAccount == null
+                      ? 'TỔNG TÀI SẢN KHẢ DỤNG'
+                      : 'SỐ DƯ · ${selectedAccount.name.toUpperCase()}',
+                  style: GlassTypography.labelCaps(),
                 ),
-              ),
-              Expanded(
-                child: _flowItem(
-                  'Chi tiêu',
-                  expense,
-                  LucideIcons.arrowUpRight,
-                  GlassColors.danger,
+                const SizedBox(height: 8),
+                Text(balanceText, style: GlassTypography.displayHero()),
+                if ((pending?.count ?? 0) > 0) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tạm tính · gồm ${pending!.count} giao dịch chờ đồng bộ',
+                    style: GlassTypography.bodySm(color: GlassColors.warning),
+                  ),
+                ],
+                if (hasNoAccount) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Bạn chưa có tài khoản. Bấm "Ghi chép" để tạo ví đầu tiên.',
+                    style: GlassTypography.bodySm(),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Divider(height: 1, color: GlassColors.glassBorder),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _flowItem(
+                        'Thu nhập',
+                        income,
+                        LucideIcons.arrowDownLeft,
+                        GlassColors.success,
+                      ),
+                    ),
+                    Expanded(
+                      child: _flowItem(
+                        'Chi tiêu',
+                        expense,
+                        LucideIcons.arrowUpRight,
+                        GlassColors.danger,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (hasError)
             Align(
@@ -430,7 +439,7 @@ class HomeScreen extends ConsumerWidget {
       children: [
         _buildActionItem(
           context,
-          icon: LucideIcons.plus,
+          icon: LucideIcons.notebookPen,
           label: 'Ghi chép',
           onTap: () => CreateTransactionBottomSheet.show(context),
           highlight: true,

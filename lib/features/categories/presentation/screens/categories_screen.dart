@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
@@ -37,7 +38,7 @@ class CategoriesScreen extends ConsumerWidget {
         await categories.update(id: editing.id, name: name);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 
@@ -58,7 +59,7 @@ class CategoriesScreen extends ConsumerWidget {
     try {
       await ref.read(categoriesControllerProvider).delete(category.id);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: AppColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

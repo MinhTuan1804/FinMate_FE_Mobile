@@ -14,6 +14,7 @@ import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_badge.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/glass_loading_spinner.dart';
 import 'package:finmate/shared/widgets/glass/glass_progress_bar.dart';
 
@@ -559,6 +560,16 @@ class _GoalsCard extends ConsumerWidget {
                       ).copyWith(fontWeight: FontWeight.w600),
                     ),
                     Text(s.description, style: GlassTypography.bodySm()),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: ValueKey('use-goal-suggestion-${s.templateCode}'),
+                        onPressed: () => context.push('/planning/goals/form', extra: s.name),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
+                        icon: Icon(LucideIcons.sparkles, size: 16, color: GlassColors.slateAnchor),
+                        label: Text('Dùng mẫu này', style: GlassTypography.bodySm(color: GlassColors.slateAnchor).copyWith(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1241,12 +1252,7 @@ class _MethodManageCard extends ConsumerWidget {
     try {
       await ref.read(myMethodsControllerProvider.notifier).end(um.id);
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
     }
   }
 

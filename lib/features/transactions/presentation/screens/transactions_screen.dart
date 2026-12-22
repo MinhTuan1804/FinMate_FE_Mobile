@@ -25,6 +25,7 @@ import 'package:finmate/features/transactions/presentation/widgets/draft_transac
 import 'package:finmate/features/transactions/presentation/widgets/failed_sync_banner.dart';
 import 'package:finmate/features/transactions/presentation/widgets/notification_access_card.dart';
 import 'package:finmate/features/transactions/presentation/widgets/transactions_filter_sheet.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/shared/widgets/glass/main_bottom_nav.dart';
 
 /// Tổng chi/thu của một khoảng ngày bất kỳ (máy chủ tính, không cộng từ các trang đã tải).
@@ -109,12 +110,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
       // Nháp có thể không còn hợp lệ ở BE (đã duyệt/bị xóa): tải lại để dòng cũ không nằm lại danh sách.
       if (mounted) {
         ref.read(transactionControllerProvider.notifier).loadTransactions();
@@ -162,12 +158,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         );
       } catch (e) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(errorMessage(e)),
-            backgroundColor: AppColors.danger,
-          ),
-        );
+        showAppErrorSnackBar(messenger, e);
       }
     } else {
       final confirmed = await showDialog<bool>(
@@ -203,12 +194,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         );
       } catch (e) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(errorMessage(e)),
-            backgroundColor: AppColors.danger,
-          ),
-        );
+        showAppErrorSnackBar(messenger, e);
       }
     }
   }

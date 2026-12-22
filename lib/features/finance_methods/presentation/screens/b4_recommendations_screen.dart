@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -38,22 +39,53 @@ List<ParamEntity> _allocationParams(MethodEntity m) =>
 
 /// B4 — Gợi ý phương pháp quản lý tài chính: gợi ý AI/quy tắc + danh mục để tự chọn + mẫu mục
 /// tiêu gợi ý theo phương pháp. Tạo gợi ý cần đã làm khảo sát trước (422 nếu chưa làm).
-class RecommendationsScreen extends ConsumerWidget {
+class RecommendationsScreen extends ConsumerStatefulWidget {
   const RecommendationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecommendationsScreen> createState() => _RecommendationsScreenState();
+}
+
+class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
+  final _catalogKey = GlobalKey();
+
+  void _jumpToCatalog() {
+    final catalogContext = _catalogKey.currentContext;
+    if (catalogContext != null) {
+      Scrollable.ensureVisible(catalogContext, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Đã chọn cách quản lý rồi (outcome khác 'shown') thì nút đổi cách nằm sẵn ở đầu màn, khỏi
+    // phải cuộn qua cả _RecommendationSection mới thấy danh mục bên dưới.
+    final rec = ref.watch(recommendationControllerProvider).valueOrNull;
+    final showChangeMethodAction = rec != null && rec.outcome != 'shown';
+
     return GlassBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: glassAppBar(context, title: 'Gợi ý cho bạn'),
+        appBar: glassAppBar(
+          context,
+          title: 'Gợi ý cho bạn',
+          actions: showChangeMethodAction
+              ? [
+                  TextButton(
+                    key: const ValueKey('method-change-method-shortcut'),
+                    onPressed: _jumpToCatalog,
+                    child: Text('Đổi cách quản lý', style: GlassTypography.bodyMd(color: GlassColors.accentSkyBlue)),
+                  ),
+                ]
+              : null,
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
               _RecommendationSection(),
               const SizedBox(height: 24),
-              _CatalogSection(),
+              _CatalogSection(key: _catalogKey),
               const SizedBox(height: 24),
               _GoalSuggestionsSection(),
             ],
@@ -120,7 +152,7 @@ class _RecommendationSection extends ConsumerWidget {
       try {
         await controller.generate();
       } catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+        showAppErrorSnackBar(messenger, e);
       }
     }
 
@@ -129,7 +161,7 @@ class _RecommendationSection extends ConsumerWidget {
       try {
         await controller.skip(id);
       } catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+        showAppErrorSnackBar(messenger, e);
       }
     }
 
@@ -154,7 +186,7 @@ class _RecommendationSection extends ConsumerWidget {
       } catch (e) {
         ref.invalidate(myMethodsControllerProvider);
         await controller.loadLatest();
-        messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+        showAppErrorSnackBar(messenger, e);
       }
     }
 
@@ -382,6 +414,8 @@ class _AllocationRow extends StatelessWidget {
 }
 
 class _CatalogSection extends ConsumerWidget {
+  const _CatalogSection({super.key});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(methodCatalogProvider);
@@ -415,6 +449,13 @@ class _CatalogSection extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(m.summary, style: GlassTypography.bodySm(color: GlassColors.textSecondary).copyWith(height: 16.5 / 12)),
+                        if (_allocationParams(m).isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          for (var i = 0; i < _allocationParams(m).length; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            _AllocationRow(index: i + 1, param: _allocationParams(m)[i]),
+                          ],
+                        ],
                         if (m.canBePrimary || m.canBeSupport) ...[
                           const SizedBox(height: 14),
                           // Nút thật (nền + viền rõ), cùng hàng chia đều; nhãn tự thu nhỏ nếu hẹp.
@@ -465,7 +506,7 @@ class _CatalogSection extends ConsumerWidget {
       messenger.showSnackBar(const SnackBar(content: Text('Đã chọn cách quản lý.')));
       context.pushReplacement(role == 'primary' ? '/finance-methods/plan' : '/finance-methods/my-methods');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
     }
   }
 }
@@ -499,6 +540,16 @@ class _GoalSuggestionsSection extends ConsumerWidget {
                           Text(g.name, style: GlassTypography.bodyLg().copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 4),
                           Text(g.description, style: GlassTypography.bodySm(color: GlassColors.textSecondary).copyWith(height: 16.5 / 12)),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              key: ValueKey('use-goal-suggestion-${g.templateCode}'),
+                              onPressed: () => context.push('/planning/goals/form', extra: g.name),
+                              icon: Icon(LucideIcons.sparkles, size: 16, color: GlassColors.slateAnchor),
+                              label: Text('Dùng mẫu này', style: GlassTypography.bodySm(color: GlassColors.slateAnchor).copyWith(fontWeight: FontWeight.w600)),
+                            ),
+                          ),
                         ],
                       ),
                     ),

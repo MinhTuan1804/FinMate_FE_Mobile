@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
-import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -113,7 +113,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu ngân sách')));
       if (mounted) router.pop();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -122,6 +122,19 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   Widget build(BuildContext context) {
     final limit = parseAmountInput(_limit.text);
     final thresholds = ref.watch(alertThresholdsControllerProvider).valueOrNull;
+    final planning = ref.watch(planningControllerProvider).valueOrNull;
+    // Hạn mức danh mục bị giới hạn bởi phần CÒN TRỐNG của ngân sách tổng: tổng - (các danh mục
+    // khác đã chiếm, không tính chính danh mục đang sửa). Chỉ áp dụng khi sửa/tạo theo danh mục
+    // (!_total) và đã có ngân sách tổng — ngân sách tổng tự nó không bị giới hạn bởi gì cả.
+    BigInt? sliderMaxCents;
+    if (!_total && planning?.overallBudget != null) {
+      final overallLimit = planning!.overallBudget!.limitAmountCents;
+      final otherAllocated = planning.categoryBudgets
+          .where((b) => !_editing || b.id != widget.budget!.id)
+          .fold(BigInt.zero, (sum, b) => sum + b.limitAmountCents);
+      final remaining = overallLimit - otherAllocated;
+      sliderMaxCents = remaining > BigInt.zero ? remaining : BigInt.zero;
+    }
 
     return GlassBackground(
       child: Scaffold(
@@ -145,7 +158,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                   children: [
                     _scope(),
                     const SizedBox(height: 14),
-                    _amount(),
+                    _amount(limit, sliderMaxCents),
                     if (thresholds != null) ...[
                       const SizedBox(height: 14),
                       _thresholds(thresholds.t1Pct, thresholds.t2Pct, limit),
@@ -194,7 +207,8 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   Widget _scope() {
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
     final used = ref.watch(planningControllerProvider).valueOrNull?.categoryBudgets.map((b) => b.categoryId).toSet() ?? const <String?>{};
-    final free = categories.where((c) => !used.contains(c.id)).toList();
+    // Ngân sách chỉ áp cho Chi tiêu — loại bỏ danh mục Thu nhập khỏi phạm vi chọn.
+    final free = categories.where((c) => c.kind == 'expense' && !used.contains(c.id)).toList();
 
     return GlassCard(
       padding: const EdgeInsets.all(17),
@@ -316,7 +330,9 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     );
   }
 
-  Widget _amount() {
+  Widget _amount(BigInt? limit, BigInt? sliderMaxCents) {
+    // Chỉ cho kéo khi còn trống để phân bổ (>0); hết chỗ thì vẫn gõ tay được, không khoá ô nhập.
+    final showSlider = sliderMaxCents != null && sliderMaxCents > BigInt.zero;
     return GlassCard(
       padding: const EdgeInsets.all(17),
       child: Column(
@@ -354,6 +370,31 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               ),
             ),
           ),
+          if (showSlider) ...[
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: GlassColors.ink,
+                inactiveTrackColor: GlassColors.fieldBorder,
+                thumbColor: GlassColors.ink,
+                trackHeight: 6,
+              ),
+              child: Slider(
+                key: const ValueKey('budget-limit-slider'),
+                value: (limit ?? BigInt.zero).toDouble().clamp(0, sliderMaxCents.toDouble()),
+                min: 0,
+                max: sliderMaxCents.toDouble(),
+                onChanged: (v) => setState(() {
+                  _limit.text = formatAmountDigits(BigInt.from(v.round()));
+                  _error = null;
+                }),
+              ),
+            ),
+            Text(
+              'Còn trống trong ngân sách tổng để phân bổ: ${formatVnd(sliderMaxCents)}',
+              style: GlassTypography.bodySm(color: GlassColors.textSecondary),
+            ),
+          ],
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

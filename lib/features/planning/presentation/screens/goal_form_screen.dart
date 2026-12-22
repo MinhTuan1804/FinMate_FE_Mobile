@@ -16,6 +16,7 @@ import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/shared/widgets/glass/glass_bottom_dock.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 
 const _invalidAmount = 'Vui lòng nhập số tiền hợp lệ';
 
@@ -23,14 +24,17 @@ const _invalidAmount = 'Vui lòng nhập số tiền hợp lệ';
 class GoalFormScreen extends ConsumerStatefulWidget {
   final SavingsGoalEntity? goal;
 
-  const GoalFormScreen({super.key, this.goal});
+  /// Tên điền sẵn khi tạo mới từ một mẫu gợi ý (bỏ qua nếu [goal] khác null — khi đó đang sửa).
+  final String? initialTitle;
+
+  const GoalFormScreen({super.key, this.goal, this.initialTitle});
 
   @override
   ConsumerState<GoalFormScreen> createState() => _GoalFormScreenState();
 }
 
 class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
-  late final _name = TextEditingController(text: widget.goal?.title ?? '');
+  late final _name = TextEditingController(text: widget.goal?.title ?? widget.initialTitle ?? '');
   late final _target = TextEditingController(
     text: widget.goal == null
         ? ''
@@ -73,6 +77,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           : now.add(const Duration(days: 90)),
       firstDate: now,
       lastDate: DateTime(now.year + 30),
+      locale: const Locale('vi'),
     );
     if (picked != null) {
       setState(() {
@@ -151,12 +156,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _saving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          backgroundColor: GlassColors.danger,
-        ),
-      );
+      showAppErrorSnackBar(messenger, e);
       return;
     }
     messenger.showSnackBar(

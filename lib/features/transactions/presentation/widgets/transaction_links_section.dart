@@ -223,7 +223,7 @@ class TransactionLinksSection extends ConsumerWidget {
       SnackBar(
         content: Text('Đã tạo khoản định kỳ "${item.name}".'),
         behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(label: 'Xem', onPressed: () => context.push('/recurring-items')),
+        action: SnackBarAction(label: 'Xem', onPressed: () => context.push('/planning/recurring')),
       ),
     );
   }

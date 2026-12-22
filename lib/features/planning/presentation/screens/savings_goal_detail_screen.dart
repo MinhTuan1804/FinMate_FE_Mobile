@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
@@ -18,6 +19,7 @@ import 'package:finmate/shared/widgets/glass/glass_bottom_dock.dart';
 import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/shared/widgets/glass/glass_card.dart';
 import 'package:finmate/shared/widgets/glass/glass_circular_progress.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
 import 'package:finmate/shared/widgets/glass/glass_loading_spinner.dart';
 
 BigInt _remainingOf(SavingsGoalEntity goal) =>
@@ -62,19 +64,43 @@ class _ContributeDialogState extends State<_ContributeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Nạp tiền vào "${widget.goalTitle}"'),
-      content: TextField(
-        controller: _amount,
-        keyboardType: TextInputType.number,
-        inputFormatters: [ThousandsSeparatorInputFormatter()],
-        autofocus: true,
-        decoration: InputDecoration(labelText: 'Số tiền (VNĐ)', errorText: _error),
+    return GlassDialogShell(
+      title: 'Nạp tiền vào "${widget.goalTitle}"',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Số tiền (VNĐ)', style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: [ThousandsSeparatorInputFormatter()],
+            autofocus: true,
+            style: GlassTypography.bodyLg(color: GlassColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: '0',
+              hintStyle: GlassTypography.bodyLg(color: GlassColors.textMuted),
+              errorText: _error,
+              errorStyle: GlassTypography.bodySm(color: GlassColors.danger),
+              filled: true,
+              fillColor: GlassColors.fieldFill,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              border: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: BorderSide(color: GlassColors.fieldBorder, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: GlassRadius.roundedInput, borderSide: const BorderSide(color: GlassColors.accentSkyBlue, width: 1.5)),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: GlassGhostButton(label: 'Hủy', onPressed: () => Navigator.pop(context))),
+              const SizedBox(width: 12),
+              Expanded(child: GlassPrimaryButton(label: 'Nạp tiền', onPressed: _submit)),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-        ElevatedButton(onPressed: _submit, child: const Text('Nạp tiền')),
-      ],
     );
   }
 }
@@ -107,7 +133,7 @@ class _SavingsGoalDetailScreenState extends ConsumerState<SavingsGoalDetailScree
     try {
       await ref.read(planningControllerProvider.notifier).contributeToGoal(goal.id, amount);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
       return;
     }
     if (!mounted) return;

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/format/money.dart';
-import 'package:finmate/core/network/api_exceptions.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_radius.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
@@ -71,6 +71,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
       // Khoản cũ có hạn trước mốc này: lùi mốc theo, nếu không showDatePicker báo lỗi initialDate < firstDate
       firstDate: initial.isBefore(earliest) ? initial : earliest,
       lastDate: DateTime(now.year + 5),
+      locale: const Locale('vi'),
     );
     if (picked != null) setState(() => _nextDueDate = picked);
   }
@@ -136,7 +137,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
         setState(() => _saving = false);
       }
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e)), backgroundColor: GlassColors.danger));
+      showAppErrorSnackBar(messenger, e);
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -428,6 +429,10 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
                         ),
                       ),
                     ],
+                    if (_isEdit) ...[
+                      const SizedBox(height: 16),
+                      _PaymentHistorySection(itemId: widget.item!.id),
+                    ],
                   ],
                 ),
               ),
@@ -508,6 +513,77 @@ class _Chip extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Lịch sử các kỳ đã trả (GET .../payments) + nút hoàn tác (DELETE .../payments/{id}) từng kỳ.
+class _PaymentHistorySection extends ConsumerWidget {
+  const _PaymentHistorySection({required this.itemId});
+
+  final String itemId;
+
+  Future<void> _undo(BuildContext context, WidgetRef ref, RecurringPaymentEntity payment) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(recurringItemsControllerProvider.notifier).removePayment(itemId, payment.id);
+      ref.invalidate(recurringPaymentsProvider(itemId));
+      messenger.showSnackBar(const SnackBar(content: Text('Đã hoàn tác kỳ thanh toán.')));
+    } on Object catch (e) {
+      showAppErrorSnackBar(messenger, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final payments = ref.watch(recurringPaymentsProvider(itemId));
+    return GlassCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('LỊCH SỬ THANH TOÁN', style: GlassTypography.labelCaps(color: GlassColors.textSecondary)),
+          const SizedBox(height: 12),
+          payments.when(
+            data: (list) => list.isEmpty
+                ? Text('Chưa có kỳ nào được ghi nhận.', style: GlassTypography.bodySm())
+                : Column(
+                    children: [
+                      for (final p in list) ...[
+                        Row(
+                          key: ValueKey('payment-${p.id}'),
+                          children: [
+                            Icon(LucideIcons.receipt, size: 18, color: GlassColors.slateAnchor),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Kỳ ${DateFormat('dd/MM/yyyy').format(p.dueDate)}',
+                                    style: GlassTypography.bodyMd(color: GlassColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  Text('${p.kindLabel} · ${DateFormat('dd/MM HH:mm').format(p.createdAt.toLocal())}', style: GlassTypography.bodySm()),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              key: ValueKey('undo-payment-${p.id}'),
+                              icon: Icon(LucideIcons.undo2, size: 18, color: GlassColors.danger),
+                              tooltip: 'Hoàn tác',
+                              onPressed: () => _undo(context, ref, p),
+                            ),
+                          ],
+                        ),
+                        if (p != list.last) const Divider(height: 20),
+                      ],
+                    ],
+                  ),
+            loading: () => const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator())),
+            error: (e, _) => Text('Không tải được lịch sử thanh toán.', style: GlassTypography.bodySm(color: GlassColors.danger)),
+          ),
+        ],
       ),
     );
   }
