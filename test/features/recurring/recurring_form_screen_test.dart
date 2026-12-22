@@ -62,8 +62,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('recurring-save')));
     await tester.pumpAndSettle();
 
-    final req = adapter.to('/recurring-items/r1').first;
-    expect(req.method, 'PATCH');
+    // Màn sửa còn tải lịch sử thanh toán (GET), nên chỉ lấy lệnh PATCH.
+    final req = adapter.to('/recurring-items/r1').singleWhere((r) => r.method == 'PATCH');
     expect((req.data as Map)['amountCents'], 6000000);
   });
 

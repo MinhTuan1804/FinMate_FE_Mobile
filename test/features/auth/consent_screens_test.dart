@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/auth/presentation/screens/training_consent_screen.dart';
 import 'package:finmate/features/auth/presentation/screens/terms_consent_screen.dart';
@@ -193,7 +194,7 @@ void main() {
       expect(find.textContaining('không chia sẻ cho bên thứ ba'), findsOneWidget);
       expect(find.textContaining('bị xóa sau 7 ngày'), findsOneWidget);
       expect(find.textContaining('dữ liệu bạn đã đóng góp sẽ bị xóa'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Đồng ý và tiếp tục')).onPressed, isNull); // phải tick trước
+      expect(tester.widget<GlassPrimaryButton>(find.widgetWithText(GlassPrimaryButton, 'Đồng ý và tiếp tục')).onPressed, isNull); // phải tick trước
     });
 
     testWidgets('tick rồi đồng ý: ghi đồng ý training và trả true', (tester) async {
@@ -202,7 +203,7 @@ void main() {
 
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Đồng ý và tiếp tục'));
+      await tester.tap(find.widgetWithText(GlassPrimaryButton, 'Đồng ý và tiếp tục'));
       await tester.pumpAndSettle();
 
       expect(repo.calls, ['accept:training']);
@@ -226,7 +227,7 @@ void main() {
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Đồng ý và tiếp tục'));
+      await tester.tap(find.widgetWithText(GlassPrimaryButton, 'Đồng ý và tiếp tục'));
       await tester.pumpAndSettle();
 
       expect(find.text('Không lưu được, thử lại nhé'), findsOneWidget);

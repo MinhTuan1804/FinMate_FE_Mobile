@@ -31,7 +31,7 @@ DraftTransaction draft(int cents, String? slug, {String? account = 'acc-1', List
 const _categories = [
   Category(id: 'cat-food', name: 'Ăn uống', slug: 'food'),
   Category(id: 'cat-transport', name: 'Di chuyển', slug: 'transport'),
-  Category(id: 'cat-income', name: 'Thu nhập', slug: 'income'),
+  Category(id: 'cat-income', name: 'Thu nhập', slug: 'income', kind: 'income'),
 ];
 
 void main() {
@@ -330,8 +330,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('batch-pick-1')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('pick-income')), findsNothing); // khoản chi không được chọn danh mục thu nhập
-      await tester.tap(find.byKey(const ValueKey('pick-transport')));
+      expect(find.byKey(const ValueKey('category-picker-option-cat-income')), findsNothing); // khoản chi không được chọn danh mục thu nhập
+      await tester.tap(find.byKey(const ValueKey('category-picker-option-cat-transport')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('batch-pick-1')), findsNothing);

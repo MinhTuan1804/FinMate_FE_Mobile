@@ -133,6 +133,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('support-close')));
       await tester.pumpAndSettle();
+      // Đóng yêu cầu cần xác nhận trước khi gọi API.
+      expect(adapter.requests.any((r) => r.path.contains('/close')), isFalse);
+      await tester.tap(find.text('Đóng yêu cầu').last);
+      await tester.pumpAndSettle();
 
       expect(adapter.requests.any((r) => r.path.contains('/close')), isTrue);
       expect(find.textContaining('Đã đóng'), findsWidgets);

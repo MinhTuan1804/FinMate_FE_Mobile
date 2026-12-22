@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/forecast/presentation/screens/forecast_settings_screen.dart';
+import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:finmate/features/transactions/presentation/controllers/transaction_controller.dart';
 import '../../fixtures/fixture.dart';
 
 /// Adapter mặc định: GET settings -> forecast_settings.json, PUT settings -> forecast_settings_updated.json,
@@ -22,14 +24,39 @@ RouteAdapter _adapter({
   });
 }
 
+/// Hộp chọn giao dịch đọc danh sách từ transactionControllerProvider: cấp sẵn vài giao dịch từ fixture.
+class _FakeTransactionController extends StateNotifier<AsyncValue<List<TransactionEntity>>> implements TransactionController {
+  _FakeTransactionController(super.state);
+
+  @override
+  bool get hasMore => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _pump(WidgetTester tester, RouteAdapter adapter) async {
   tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(testApiClient(adapter))],
+    overrides: [
+      apiClientProvider.overrideWithValue(testApiClient(adapter)),
+      transactionControllerProvider.overrideWith((ref) => _FakeTransactionController(AsyncValue.data([
+            for (final j in fixtureData('transactions') as List) TransactionEntity.fromJson(j as Map<String, dynamic>),
+          ]))),
+    ],
     child: const MaterialApp(home: ForecastSettingsScreen()),
   ));
+  await tester.pumpAndSettle();
+}
+
+/// Mở hộp chọn giao dịch và chọn dòng đầu tiên (thay cho ô nhập ID trước đây).
+Future<void> _pickTransaction(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const ValueKey('exclusion-transaction-picker')));
+  await tester.tap(find.byKey(const ValueKey('exclusion-transaction-picker')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('exclusion-transaction-option-312b3533-cb1a-44aa-9627-3afc281a74ca')));
   await tester.pumpAndSettle();
 }
 
@@ -41,7 +68,7 @@ void main() {
       expect(find.text('Cài đặt dự báo'), findsOneWidget);
       expect(find.textContaining('Dự phòng đang áp dụng: 2.000.000 ₫'), findsOneWidget);
 
-      final useDefaultReserve = tester.widget<CheckboxListTile>(find.byKey(const ValueKey('forecast-settings-use-default-reserve')));
+      final useDefaultReserve = tester.widget<SwitchListTile>(find.byKey(const ValueKey('forecast-settings-use-default-reserve')));
       expect(useDefaultReserve.value, isTrue);
       expect(find.byKey(const ValueKey('forecast-settings-reserve-amount')), findsNothing);
 
@@ -50,7 +77,7 @@ void main() {
       expect(find.byKey(const ValueKey('forecast-settings-low-balance-amount')), findsOneWidget);
 
       final useDefaultQuietHours =
-          tester.widget<CheckboxListTile>(find.byKey(const ValueKey('forecast-settings-use-default-quiet-hours')));
+          tester.widget<SwitchListTile>(find.byKey(const ValueKey('forecast-settings-use-default-quiet-hours')));
       expect(useDefaultQuietHours.value, isTrue);
       expect(find.textContaining('22:00–07:00'), findsOneWidget);
 
@@ -134,7 +161,7 @@ void main() {
     testWidgets('loại một giao dịch khỏi dự báo: nhập ID, chọn lý do, bấm nút thì hiện kết quả', (tester) async {
       await _pump(tester, _adapter());
 
-      await tester.enterText(find.byKey(const ValueKey('exclusion-transaction-id')), 'tx-1');
+      await _pickTransaction(tester);
       await tester.tap(find.byKey(const ValueKey('exclude-transaction-button')));
       await tester.pumpAndSettle();
 
@@ -144,7 +171,7 @@ void main() {
     testWidgets('đưa lại một giao dịch vào dự báo thì hiện kết quả đã đưa lại', (tester) async {
       await _pump(tester, _adapter(exclusionFixture: 'transaction_forecast_inclusion'));
 
-      await tester.enterText(find.byKey(const ValueKey('exclusion-transaction-id')), 'tx-1');
+      await _pickTransaction(tester);
       await tester.tap(find.byKey(const ValueKey('include-transaction-button')));
       await tester.pumpAndSettle();
 

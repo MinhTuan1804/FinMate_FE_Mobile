@@ -117,11 +117,4 @@ class AccountsController extends StateNotifier<AsyncValue<List<FinancialAccount>
     await repository.deleteAccount(id);
     await _reloadAfterAction();
   }
-
-  /// Điều chỉnh số dư về đúng số thật (không tạo giao dịch); lỗi được ném lại cho màn hình, thành
-  /// công thì tải lại danh sách (xem [_reloadAfterAction]).
-  Future<void> adjustBalance(String id, BigInt targetBalanceCents) async {
-    await repository.adjustBalance(id: id, targetBalanceCents: targetBalanceCents);
-    await _reloadAfterAction();
-  }
 }

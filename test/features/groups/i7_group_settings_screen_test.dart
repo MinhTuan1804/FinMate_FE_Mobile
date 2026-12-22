@@ -115,7 +115,7 @@ void main() {
   });
 
   testWidgets('giải tán nhóm: xác nhận rồi gọi DELETE nhóm, quay về I1', (tester) async {
-    final adapter = settingsAdapter();
+    final adapter = settingsAdapter(hasFund: false);
     await pumpScreen(tester, adapter, router: stackRouterFor('g1'));
 
     await tester.tap(find.byKey(const ValueKey('dissolve-group')));
@@ -129,26 +129,18 @@ void main() {
     expect(find.text('I1'), findsOneWidget);
   });
 
-  testWidgets('giải tán nhóm: quỹ chưa tất toán báo lỗi rõ ràng, không rời màn', (tester) async {
-    final adapter = RouteAdapter((o) {
-      if (o.method == 'DELETE' && o.path == '/api/v1/groups/g1') {
-        return respondJson(
-          {'success': false, 'data': null, 'error': {'code': 'GROUP_FUND_NOT_SETTLED', 'message': 'Quỹ chưa tất toán'}},
-          status: 422,
-        );
-      }
-      if (o.path.contains('/funds')) return respondFixture('group_funds');
-      final group = (fixtureData('groups') as List)[0] as Map<String, dynamic>;
-      return respondJson({'success': true, 'data': group});
-    });
+  testWidgets('giải tán nhóm: quỹ còn số dư thì báo ngay, không gọi DELETE, không rời màn', (tester) async {
+    final adapter = settingsAdapter();
     await pumpScreen(tester, adapter);
 
     await tester.tap(find.byKey(const ValueKey('dissolve-group')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Giải tán').last);
+
+    expect(find.text('Cần tất toán quỹ chung trước'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('chưa về 0'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.method == 'DELETE' && !r.path.contains('/members')), isEmpty);
     expect(find.byKey(const ValueKey('dissolve-group')), findsOneWidget);
   });
 

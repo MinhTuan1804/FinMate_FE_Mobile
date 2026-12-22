@@ -438,7 +438,7 @@ void main() {
       await tester.tap(find.text('Lưu 2 giao dịch'));
       await tester.pump();
 
-      expect(tester.widget<LiquidGlassIconButton>(find.widgetWithIcon(LiquidGlassIconButton, LucideIcons.arrowLeft)).onPressed, isNull);
+      expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, LucideIcons.arrowLeft)).onPressed, isNull);
       expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Bỏ qua giao dịch')).onPressed, isNull);
       await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
       await tester.pump();

@@ -89,14 +89,4 @@ class AccountsRepository {
 
   /// Xóa tài khoản/ví (DELETE /financial-accounts/{id})
   Future<void> deleteAccount(String id) => apiClient.delete('/api/v1/financial-accounts/$id');
-
-  /// Điều chỉnh số dư thủ công về đúng số thật, không tạo giao dịch (POST /financial-accounts/{id}/balance-adjustments)
-  Future<FinancialAccount> adjustBalance({required String id, required BigInt targetBalanceCents}) async {
-    final response = await apiClient.post(
-      '/api/v1/financial-accounts/$id/balance-adjustments',
-      data: {'targetBalanceCents': targetBalanceCents.toInt()},
-      fromJsonT: (json) => FinancialAccount.fromJson(json as Map<String, dynamic>),
-    );
-    return response.data!;
-  }
 }

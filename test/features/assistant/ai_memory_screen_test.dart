@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
 import 'package:finmate/features/assistant/domain/agent_memory.dart';
 import 'package:finmate/features/assistant/presentation/screens/ai_memory_screen.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
@@ -52,7 +53,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Thêm: Giọng điệu trợ lý'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Ngắn gọn');
+    await tester.enterText(find.descendant(of: find.byType(GlassDialogShell), matching: find.byType(TextField)), 'Ngắn gọn');
     await tester.pump();
     await tester.tap(find.text('Lưu'));
     await tester.pumpAndSettle();
@@ -93,7 +94,7 @@ void main() {
     // Giọng điệu đã đặt nên không còn trong danh sách chọn (chỉ còn trong thẻ phía sau).
     await tester.tap(find.descendant(of: find.byType(ListTile), matching: find.text('Giờ yên lặng của thông báo')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '22:00 - 07:00');
+    await tester.enterText(find.descendant(of: find.byType(GlassDialogShell), matching: find.byType(TextField)), '22:00 - 07:00');
     await tester.pump();
     await tester.tap(find.text('Lưu'));
     await tester.pumpAndSettle();

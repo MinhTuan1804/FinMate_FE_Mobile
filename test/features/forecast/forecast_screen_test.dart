@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:finmate/shared/widgets/glass/glass_dialog.dart';
+import 'package:finmate/shared/widgets/glass/glass_buttons.dart';
+import 'package:finmate/core/theme/glass/glass_typography.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/forecast/presentation/screens/forecast_screen.dart';
 import 'package:finmate/features/planning/data/planning_repository.dart';
@@ -147,10 +150,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('forecast-scenario-button')));
       await tester.pumpAndSettle();
 
-      // "Thử kịch bản" cũng là label của nút mở hộp thoại nên phải thu hẹp vào title của AlertDialog.
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Thử kịch bản')), findsOneWidget);
+      // "Thử kịch bản" cũng là label của nút mở hộp thoại nên phải thu hẹp vào title của GlassDialogShell.
+      expect(find.descendant(of: find.byType(GlassDialogShell), matching: find.text('Thử kịch bản')), findsOneWidget);
       // Chưa nhập số tiền: nút xác nhận bị khoá
-      final confirmBefore = tester.widget<TextButton>(find.byKey(const ValueKey('confirm-scenario')));
+      final confirmBefore = tester.widget<GlassPrimaryButton>(find.byKey(const ValueKey('confirm-scenario')));
       expect(confirmBefore.onPressed, isNull);
 
       await tester.enterText(find.byKey(const ValueKey('scenario-amount')), '1.500.000');
@@ -182,20 +185,20 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('scenario-amount')), '1.500.000');
       await tester.pump();
 
-      final confirmNoLabel = tester.widget<TextButton>(find.byKey(const ValueKey('confirm-scenario')));
+      final confirmNoLabel = tester.widget<GlassPrimaryButton>(find.byKey(const ValueKey('confirm-scenario')));
       expect(confirmNoLabel.onPressed, isNull);
 
       await tester.enterText(find.byKey(const ValueKey('scenario-label')), '   ');
       await tester.pump();
 
       // Chỉ khoảng trắng cũng không hợp lệ (trim rỗng)
-      final confirmBlankLabel = tester.widget<TextButton>(find.byKey(const ValueKey('confirm-scenario')));
+      final confirmBlankLabel = tester.widget<GlassPrimaryButton>(find.byKey(const ValueKey('confirm-scenario')));
       expect(confirmBlankLabel.onPressed, isNull);
 
       await tester.enterText(find.byKey(const ValueKey('scenario-label')), 'Mua laptop');
       await tester.pump();
 
-      final confirmWithLabel = tester.widget<TextButton>(find.byKey(const ValueKey('confirm-scenario')));
+      final confirmWithLabel = tester.widget<GlassPrimaryButton>(find.byKey(const ValueKey('confirm-scenario')));
       expect(confirmWithLabel.onPressed, isNotNull);
     });
 
@@ -218,9 +221,9 @@ void main() {
       await _pump(tester, _adapter());
 
       // "Thu nhập dự kiến" cũng là tên 1 dòng trong bảng "Số tiền có thể chi" (chữ thường, cỡ nhỏ),
-      // nên phải thu hẹp vào đúng tiêu đề thẻ (đậm, cỡ lớn) để không khớp nhầm.
+      // nên phải thu hẹp vào đúng tiêu đề thẻ (cỡ chữ tiêu đề) để không khớp nhầm.
       expect(
-        find.byWidgetPredicate((w) => w is Text && w.data == 'Thu nhập dự kiến' && w.style?.fontWeight == FontWeight.w700),
+        find.byWidgetPredicate((w) => w is Text && w.data == 'Thu nhập dự kiến' && w.style?.fontSize == GlassTypography.headlineSm().fontSize),
         findsOneWidget,
       );
       expect(find.textContaining('Lương tháng 11: 15.000.000 ₫'), findsOneWidget);
@@ -433,6 +436,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const ValueKey('goal-forecast-select')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('goal-forecast-select')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mua xe máy').last);
