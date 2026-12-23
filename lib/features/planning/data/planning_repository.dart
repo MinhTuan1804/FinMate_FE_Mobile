@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/pending_request_ids.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/planning/domain/entities/budget_entity.dart';
 import 'package:finmate/features/planning/domain/entities/market_topic.dart';
@@ -26,6 +27,8 @@ final marketTopicsProvider = FutureProvider.autoDispose<List<MarketTopic>>((ref)
 });
 
 class PlanningRepository {
+  final _pending = PendingRequestIds();
+
   final ApiClient apiClient;
 
   PlanningRepository({required this.apiClient});
@@ -115,16 +118,19 @@ class PlanningRepository {
   }
 
   /// Nạp tiền vào mục tiêu; backend còn trả `celebration` (cấp độ/vật phẩm) nhưng FE không dùng
-  Future<SavingsGoalEntity> contribute(String goalId, BigInt amountCents, {String? note}) async {
-    final response = await apiClient.post(
-      '/api/v1/saving-goals/$goalId/contribute',
-      data: {
-        'amountCents': amountCents.toInt(),
-        if (note != null && note.isNotEmpty) 'note': note,
-      },
-      fromJsonT: (json) => SavingsGoalEntity.fromJson(json as Map<String, dynamic>),
-    );
-    return response.data!;
+  Future<SavingsGoalEntity> contribute(String goalId, BigInt amountCents, {String? note}) {
+    final data = {
+      'amountCents': amountCents.toInt(),
+      if (note != null && note.isNotEmpty) 'note': note,
+    };
+    return _pending.run('$goalId $data', (id) async {
+      final response = await apiClient.post(
+        '/api/v1/saving-goals/$goalId/contribute',
+        data: {...data, 'clientRequestId': id},
+        fromJsonT: (json) => SavingsGoalEntity.fromJson(json as Map<String, dynamic>),
+      );
+      return response.data!;
+    });
   }
 
   /// Sửa tên/hạn mức/hạn chót của mục tiêu. [marketTopic]: null = giữ nguyên, chuỗi rỗng = bỏ theo giá, mã = theo giá đó.

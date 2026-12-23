@@ -207,6 +207,20 @@ class AppDatabase extends _$AppDatabase implements ResponseCache {
   Future<int> insertLocalTransaction(LocalTransactionsCompanion entry) =>
       into(localTransactions).insert(entry, mode: InsertMode.insertOrReplace);
 
+  /// Bỏ các dòng đã đồng bộ, đã xác nhận khớp bộ lọc; [after] chỉ bỏ dòng mới hơn mốc đó
+  Future<int> deleteSyncedTransactions({String? type, String? categoryId, DateTime? from, DateTime? to, DateTime? after}) =>
+      (delete(localTransactions)
+            ..where((t) => Expression.and([
+                  t.syncStatus.equals('synced'),
+                  t.status.equals('Confirmed'),
+                  if (type != null) t.transactionType.equals(type),
+                  if (categoryId != null) t.categoryId.equals(categoryId),
+                  if (from != null) t.transactedAt.isBiggerOrEqualValue(from),
+                  if (to != null) t.transactedAt.isSmallerOrEqualValue(to),
+                  if (after != null) t.transactedAt.isBiggerThanValue(after),
+                ])))
+          .go();
+
   Future<int> deleteTransactionByClientRequestId(String clientRequestId) =>
       (delete(localTransactions)..where((t) => t.clientRequestId.equals(clientRequestId))).go();
 

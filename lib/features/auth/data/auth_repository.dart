@@ -112,6 +112,7 @@ class AuthRepository implements IAuthRepository {
       final accessToken = data['accessToken'];
       final refreshToken = data['refreshToken'];
       if (accessToken is String && accessToken.isNotEmpty && refreshToken is String && refreshToken.isNotEmpty) {
+        _forgetProfile();
         await tokenStorage.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
         return true;
       }
@@ -157,7 +158,7 @@ class AuthRepository implements IAuthRepository {
     return _saveTokensAndLoadProfile(response.data!);
   }
 
-  /// Mất mạng thì trả hồ sơ lần trước (lưu ở [profileStore]) để người còn token vẫn vào được app; không có bản lưu thì ném lỗi mạng như cũ.
+  /// Mất mạng hay server lỗi tạm (500, 429) thì trả hồ sơ lần trước (lưu ở [profileStore]) để người còn token vẫn vào được app; không có bản lưu thì ném lỗi như cũ.
   /// Chỉ được gọi khi đã có token, nên bản lưu của người đã đăng xuất không bao giờ được dùng.
   @override
   Future<UserProfile> getMe() async {
@@ -174,7 +175,9 @@ class AuthRepository implements IAuthRepository {
       // Bản lưu chỉ dùng khi mất mạng: ghi chạy nền, không bắt người dùng chờ đĩa
       unawaited(_writeProfile(jsonEncode(raw)));
       return response.data!;
-    } on NetworkException {
+    } on ApiException catch (e) {
+      // Chỉ 401/403 mới là hết quyền; lỗi khác không được biến người còn token thành chưa đăng nhập
+      if (e.statusCode == 401 || e.statusCode == 403) rethrow;
       await _profileWrites; // lệnh xoá/ghi đang chờ phải xong trước khi đọc
       final cached = await profileStore?.read();
       if (cached == null || cached.isEmpty) rethrow;
@@ -208,6 +211,7 @@ class AuthRepository implements IAuthRepository {
   @override
   Future<UserProfile> withdrawConsent(ConsentKind kind) async {
     await apiClient.delete('/api/v1/users/me/consents/${kind.name}');
+    _forgetProfile(); // tải lại lỗi thì báo lỗi, không trả hồ sơ cũ còn đồng ý
     return getMe(); // ApiClient.delete không đọc phần thân; rút lại đồng ý hiếm nên thêm một lượt gọi là chấp nhận được
   }
 

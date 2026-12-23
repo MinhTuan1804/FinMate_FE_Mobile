@@ -57,6 +57,9 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
 # Thiết bị thật: dùng IP LAN của máy chạy backend
 flutter run --dart-define=API_BASE_URL=http://192.168.x.x:8080
+
+# Bản release: bắt buộc truyền địa chỉ, thiếu thì app dừng ngay khi mở
+flutter build apk --release --dart-define=API_BASE_URL=https://api.cua-ban.vn
 ```
 
 Không đưa secret, API key hay token vào code hoặc commit. Dùng `--dart-define` hoặc biến môi trường.

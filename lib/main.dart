@@ -18,11 +18,15 @@ import 'package:finmate/features/notifications/presentation/notification_capture
 import 'package:finmate/routes/app_router.dart';
 // ignore: unused_import
 import 'widget_config_main.dart' as widget_config_entrypoint;
+import 'package:finmate/core/network/api_client.dart';
 // ignore: unused_import
 import 'assistant_bubble_main.dart' as assistant_bubble_entrypoint;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (ApiClient.defaultBaseUrl.isEmpty) {
+    throw StateError('Bản release cần --dart-define=API_BASE_URL=https://...');
+  }
   // Firebase lấy cấu hình từ android/app/google-services.json; nền tảng khác chưa có file cấu hình.
   // ponytail: chỉ Android, chạy `flutterfire configure` khi cần iOS/web.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

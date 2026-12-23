@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/core/database/app_database.dart';
 import 'package:finmate/core/network/api_client.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/recurring/domain/recurring_item.dart';
+import 'package:finmate/features/transactions/data/local_transaction_mapper.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:finmate/features/transactions/domain/entities/transaction_links.dart';
 
@@ -54,7 +56,7 @@ class ShareReceipt {
 }
 
 final transactionLinksRepositoryProvider = Provider<TransactionLinksRepository>(
-  (ref) => TransactionLinksRepository(apiClient: ref.watch(apiClientProvider)),
+  (ref) => TransactionLinksRepository(apiClient: ref.watch(apiClientProvider), database: ref.watch(databaseProvider)),
 );
 
 /// Chi tiết một giao dịch từ server, đủ các trường mà danh sách không có (gợi ý trùng, gợi ý chuyển ví, mục tiêu...).
@@ -68,7 +70,25 @@ final transactionDetailProvider = FutureProvider.autoDispose.family<TransactionE
 class TransactionLinksRepository {
   final ApiClient apiClient;
 
-  TransactionLinksRepository({required this.apiClient});
+  /// Bản lưu để xem offline; gộp/chuyển ví đổi dòng nào thì sửa theo. null = không giữ bản lưu.
+  final AppDatabase? database;
+
+  TransactionLinksRepository({required this.apiClient, this.database});
+
+  Future<void> _replaceCached(List<String?> removed, List<TransactionEntity?> added) async {
+    final db = database;
+    if (db == null) return;
+    try {
+      await db.transaction(() async {
+        for (final id in removed.whereType<String>()) {
+          await db.deleteTransactionById(id);
+        }
+        for (final t in added.whereType<TransactionEntity>()) {
+          if (t.status == TransactionStatus.confirmed) await db.insertLocalTransaction(toCompanion(t.copyWith(isSynced: true)));
+        }
+      });
+    } catch (_) {} // server đã làm xong: bản lưu lỗi không được báo thành thao tác thất bại
+  }
 
   static const _path = '/api/v1/transactions';
 
@@ -123,6 +143,7 @@ class TransactionLinksRepository {
   /// Gộp hai giao dịch thành một. BE tự chọn bản giữ lại (đã xác nhận trước, rồi bản tạo trước / bản ngân hàng báo) và trả bản đó.
   Future<TransactionEntity> merge(String id, String withTransactionId, {String? categoryId}) async {
     final res = await apiClient.post('$_path/$id/merge', data: _mergeBody(withTransactionId, categoryId, null), fromJsonT: _entity);
+    await _replaceCached([id, withTransactionId], [res.data]);
     return res.data!;
   }
 
@@ -156,6 +177,7 @@ class TransactionLinksRepository {
       data: _convertBody(counterAccountId, pairedTransactionId, clientRequestId),
       fromJsonT: (j) => TransferConversion.fromJson(j as Map<String, dynamic>),
     );
+    await _replaceCached([id, pairedTransactionId], [res.data!.transfer, res.data!.fee]);
     return res.data!;
   }
 
@@ -210,7 +232,7 @@ class TransactionLinksRepository {
       '$_path/$originalId/refunds',
       data: {
         'amountCents': amountCents.toInt(),
-        'transactedAt': transactedAt.toIso8601String(),
+        'transactedAt': transactedAt.toUtc().toIso8601String(),
         'financialAccountId': financialAccountId,
         'relation': relation,
         if (clientRequestId != null) 'clientRequestId': clientRequestId,

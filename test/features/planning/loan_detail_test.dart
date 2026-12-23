@@ -168,7 +168,7 @@ void main() {
       final req = adapter.requests.singleWhere((r) => r.path.endsWith('/principal'));
       expect(req.method, 'POST');
       expect(req.path, '/api/v1/loans/l1/principal');
-      expect(req.data, {'amountCents': 2500000, 'financialAccountId': '78b154c6-c8d8-4b6d-9367-981772ce5382'});
+      expect(req.data, {'amountCents': 2500000, 'financialAccountId': '78b154c6-c8d8-4b6d-9367-981772ce5382', 'clientRequestId': isA<String>()});
       expect(find.text('Đã ghi nhận vay thêm.'), findsOneWidget);
     });
 
@@ -187,7 +187,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('principal-save')));
       await tester.pumpAndSettle();
 
-      expect(adapter.requests.singleWhere((r) => r.path.endsWith('/principal')).data, {'amountCents': 1000000});
+      expect(adapter.requests.singleWhere((r) => r.path.endsWith('/principal')).data, {'amountCents': 1000000, 'clientRequestId': isA<String>()});
     });
 
     testWidgets('xóa một dòng: hỏi xác nhận rồi DELETE; BE trả khoản thì ở lại màn chi tiết', (tester) async {
@@ -300,7 +300,7 @@ void main() {
         'POST /api/v1/loans/l1/write-off',
         'DELETE /api/v1/loans/l1/entries/e9',
       ]);
-      expect(adapter.requests.first.data, {'amountCents': 500000});
+      expect(adapter.requests.first.data, {'amountCents': 500000, 'clientRequestId': isA<String>()});
       expect(after, isNull);
     });
   });

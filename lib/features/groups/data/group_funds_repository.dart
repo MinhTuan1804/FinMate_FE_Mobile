@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/pending_request_ids.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/groups/domain/group_fund.dart';
 import 'package:finmate/core/widgets/cursor_pager.dart';
@@ -12,6 +13,8 @@ final groupFundsRepositoryProvider = Provider<GroupFundsRepository>(
 );
 
 class GroupFundsRepository {
+  final _pending = PendingRequestIds();
+
   final ApiClient apiClient;
   GroupFundsRepository({required this.apiClient});
 
@@ -92,24 +95,27 @@ class GroupFundsRepository {
     String? groupCategoryId,
     String? note,
     String? merchantName,
-  }) async {
-    final res = await apiClient.post<GroupFundEntryEntity?>(
-      '/api/v1/groups/$groupId/funds/$fundId/entries',
-      data: {
-        'kind': kind.apiValue,
-        'amountCents': amountCents.toInt(),
-        if (categoryId != null) 'categoryId': categoryId,
-        if (groupCategoryId != null) 'groupCategoryId': groupCategoryId,
-        if (note != null && note.isNotEmpty) 'note': note,
-        if (merchantName != null && merchantName.isNotEmpty) 'merchantName': merchantName,
-      },
-      fromJsonT: (json) {
-        final map = json as Map<String, dynamic>;
-        // 202: thân là yêu cầu chờ duyệt (không có khóa `entry`)
-        return map['entry'] == null ? null : GroupFundEntryEntity.fromJson(map['entry'] as Map<String, dynamic>);
-      },
-    );
-    return res.statusCode == 202 ? null : res.data;
+  }) {
+    final data = <String, dynamic>{
+      'kind': kind.apiValue,
+      'amountCents': amountCents.toInt(),
+      if (categoryId != null) 'categoryId': categoryId,
+      if (groupCategoryId != null) 'groupCategoryId': groupCategoryId,
+      if (note != null && note.isNotEmpty) 'note': note,
+      if (merchantName != null && merchantName.isNotEmpty) 'merchantName': merchantName,
+    };
+    return _pending.run('$fundId $data', (id) async {
+      final res = await apiClient.post<GroupFundEntryEntity?>(
+        '/api/v1/groups/$groupId/funds/$fundId/entries',
+        data: {...data, 'clientRequestId': id},
+        fromJsonT: (json) {
+          final map = json as Map<String, dynamic>;
+          // 202: thân là yêu cầu chờ duyệt (không có khóa `entry`)
+          return map['entry'] == null ? null : GroupFundEntryEntity.fromJson(map['entry'] as Map<String, dynamic>);
+        },
+      );
+      return res.statusCode == 202 ? null : res.data;
+    });
   }
 
   /// Sửa tên/ghi chú quỹ (PATCH, quyền ManageFunds; làm được cả khi đã lưu trữ). Trường null là giữ nguyên;

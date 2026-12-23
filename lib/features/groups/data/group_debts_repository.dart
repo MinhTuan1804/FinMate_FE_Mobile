@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/pending_request_ids.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/groups/domain/group_debts.dart';
 import 'package:finmate/core/widgets/cursor_pager.dart';
@@ -11,6 +12,8 @@ final groupDebtsRepositoryProvider = Provider<GroupDebtsRepository>(
 /// Hóa đơn chia, sổ nợ, nhắc nợ và duyệt khoản lớn của nhóm (`/api/v1/groups/{id}/...`).
 /// FinMate chỉ ghi nhận số nợ và việc đã trả, KHÔNG chuyển tiền thật.
 class GroupDebtsRepository {
+  final _pending = PendingRequestIds();
+
   final ApiClient apiClient;
   GroupDebtsRepository({required this.apiClient});
 
@@ -47,25 +50,28 @@ class GroupDebtsRepository {
     DateTime? occurredAt,
     String? groupCategoryId,
     String? note,
-  }) async {
-    final res = await apiClient.post<Map<String, dynamic>>(
-      '/api/v1/groups/$groupId/bills',
-      data: {
-        'title': title,
-        'amountCents': amountCents.toInt(),
-        'paidByUserId': paidByUserId,
-        'splitMode': splitMode,
-        if (occurredAt != null) 'occurredAt': occurredAt.toUtc().toIso8601String(),
-        'splits': splits.map((s) => s.toJson()).toList(),
-        if (groupCategoryId != null) 'groupCategoryId': groupCategoryId,
-        if (note != null && note.isNotEmpty) 'note': note,
-      },
-      fromJsonT: (json) => json as Map<String, dynamic>,
-    );
-    final body = res.data as Map<String, dynamic>;
-    return res.statusCode == 202
-        ? GroupBillCreateResult.pending(GroupApprovalEntity.fromJson(body))
-        : GroupBillCreateResult.created(GroupBillEntity.fromJson(body));
+  }) {
+    final data = <String, dynamic>{
+      'title': title,
+      'amountCents': amountCents.toInt(),
+      'paidByUserId': paidByUserId,
+      'splitMode': splitMode,
+      if (occurredAt != null) 'occurredAt': occurredAt.toUtc().toIso8601String(),
+      'splits': splits.map((s) => s.toJson()).toList(),
+      if (groupCategoryId != null) 'groupCategoryId': groupCategoryId,
+      if (note != null && note.isNotEmpty) 'note': note,
+    };
+    return _pending.run('$groupId $data', (id) async {
+      final res = await apiClient.post<Map<String, dynamic>>(
+        '/api/v1/groups/$groupId/bills',
+        data: {...data, 'clientRequestId': id},
+        fromJsonT: (json) => json as Map<String, dynamic>,
+      );
+      final body = res.data as Map<String, dynamic>;
+      return res.statusCode == 202
+          ? GroupBillCreateResult.pending(GroupApprovalEntity.fromJson(body))
+          : GroupBillCreateResult.created(GroupBillEntity.fromJson(body));
+    });
   }
 
   /// Số nợ ròng từng thành viên + gợi ý các lượt chuyển tối giản (null nếu nhóm chọn cấn trừ thủ công).

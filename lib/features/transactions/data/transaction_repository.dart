@@ -117,24 +117,40 @@ class TransactionRepository {
       );
 
       final items = response.data ?? const <TransactionEntity>[];
-      for (final tx in items.where(
-        (t) => t.status != TransactionStatus.draft,
-      )) {
-        await database.insertLocalTransaction(
-          toCompanion(tx.copyWith(isSynced: true)),
-        );
-      }
-      return TransactionPage(
-        items: items,
-        nextCursor: response.meta?.nextCursor,
-      );
+      final nextCursor = response.meta?.nextCursor;
+      await database.transaction(() async {
+        // Trang đầu là danh sách đủ (hoặc đủ tới khoản cũ nhất của trang): bản lưu trong khoảng đó mà server
+        // không còn trả về (đã gộp, chuyển ví, xoá ở máy khác) thì bỏ. Khoản chưa đồng bộ được giữ.
+        if (cursor == null && status == TransactionStatus.confirmed && (nextCursor == null || items.isNotEmpty)) {
+          await database.deleteSyncedTransactions(
+            type: type?.apiValue,
+            categoryId: categoryId,
+            from: fromDate,
+            to: toDate,
+            after: nextCursor == null ? null : items.last.date,
+          );
+        }
+        for (final tx in items.where((t) => t.status != TransactionStatus.draft)) {
+          await database.insertLocalTransaction(toCompanion(tx.copyWith(isSynced: true)));
+        }
+      });
+      return TransactionPage(items: items, nextCursor: nextCursor);
     } on NetworkException {
+      // Trang sau không lấy từ bản lưu: bản lưu là toàn bộ danh sách, nối vào sẽ lặp dòng
+      if (cursor != null) rethrow;
       // Nháp chỉ có trên server nên offline không có gì để hiện.
       if (status == TransactionStatus.draft) {
         return const TransactionPage(items: []);
       }
       return TransactionPage(
-        items: await _cached(type: type, fromDate: fromDate, toDate: toDate),
+        items: await _cached(
+          type: type,
+          fromDate: fromDate,
+          toDate: toDate,
+          categoryId: categoryId,
+          // Danh sách chính không phân trang được khi offline nên không cắt; chỉ cắt cho truy vấn theo danh mục
+          limit: categoryId == null ? null : limit,
+        ),
       );
     }
   }
@@ -143,6 +159,8 @@ class TransactionRepository {
     TransactionType? type,
     DateTime? fromDate,
     DateTime? toDate,
+    String? categoryId,
+    int? limit,
   }) async {
     final rows = await database.getAllTransactions();
     final names = await _categoryNames();
@@ -151,11 +169,12 @@ class TransactionRepository {
             .map((r) => _named(fromRow(r), names))
             .where((t) => t.status == TransactionStatus.confirmed)
             .where((t) => type == null || t.type == type)
+            .where((t) => categoryId == null || t.categoryId == categoryId)
             .where((t) => fromDate == null || !t.date.isBefore(fromDate))
             .where((t) => toDate == null || !t.date.isAfter(toDate))
             .toList()
           ..sort((a, b) => b.date.compareTo(a.date));
-    return list;
+    return limit == null ? list : list.take(limit).toList();
   }
 
   /// Xác nhận một nháp (POST .../confirm). Cần mạng: không xếp hàng đồng bộ; lỗi (vd 409 khi không còn là nháp) được ném lại.

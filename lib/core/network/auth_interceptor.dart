@@ -90,6 +90,10 @@ class AuthInterceptor extends QueuedInterceptor {
       return handler.next(err);
     }
 
+    // FormData chỉ gửi được một lần: gửi lại sau khi làm mới token phải dùng bản sao
+    final data = options.data;
+    if (data is FormData) options.data = data.clone();
+
     final plain = _plainDio(options.baseUrl);
     final storage = tokenStorage;
 

@@ -131,7 +131,7 @@ void main() {
       final result = await repo.contribute('g1', BigInt.from(1000000));
 
       expect(adapter.requests.single.path, '/api/v1/saving-goals/g1/contribute');
-      expect(adapter.requests.single.data, {'amountCents': 1000000});
+      expect(adapter.requests.single.data, {'amountCents': 1000000, 'clientRequestId': isA<String>()});
       expect(result.currentAmountCents, BigInt.from(1000000));
     });
 

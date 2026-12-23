@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, kReleaseMode;
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/network/api_response.dart';
 import 'package:finmate/core/network/auth_interceptor.dart';
@@ -36,7 +36,8 @@ class ApiClient {
   // --dart-define=API_BASE_URL=http://10.0.2.2:8080
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://finlike-lorrie-refreshfully.ngrok-free.dev',
+    // Bản release không có mặc định: phải truyền --dart-define=API_BASE_URL, không để lộ dữ liệu qua đường hầm của máy dev.
+    defaultValue: kReleaseMode ? '' : 'https://finlike-lorrie-refreshfully.ngrok-free.dev',
   );
 
   ApiClient({

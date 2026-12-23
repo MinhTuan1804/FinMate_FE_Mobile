@@ -206,7 +206,8 @@ class _CreateTransactionBottomSheetState
           date: _date,
         );
       }
-      navigator.pop();
+      // Người dùng có thể đã đóng tờ trong lúc chờ: pop lúc đó sẽ gỡ luôn màn bên dưới.
+      if (mounted) navigator.pop();
       messenger.showSnackBar(
         SnackBar(
           content: const Text('Đã thêm giao dịch thành công!'),

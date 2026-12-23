@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/pending_request_ids.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/groups/domain/group.dart';
 import 'package:finmate/features/groups/domain/group_extras.dart';
@@ -10,6 +11,8 @@ final groupsRepositoryProvider = Provider<GroupsRepository>(
 );
 
 class GroupsRepository {
+  final _pending = PendingRequestIds();
+
   final ApiClient apiClient;
   GroupsRepository({required this.apiClient});
 
@@ -427,13 +430,16 @@ class GroupsRepository {
     required String goalId,
     required BigInt amountCents,
     String? note,
-  }) async {
-    final res = await apiClient.post<SavingsGoalEntity>(
-      '/api/v1/groups/$groupId/goals/$goalId/contribute',
-      data: {'amountCents': amountCents.toInt(), if (note != null && note.isNotEmpty) 'note': note},
-      fromJsonT: (json) => SavingsGoalEntity.fromJson(json as Map<String, dynamic>),
-    );
-    return res.data as SavingsGoalEntity;
+  }) {
+    final data = {'amountCents': amountCents.toInt(), if (note != null && note.isNotEmpty) 'note': note};
+    return _pending.run('$goalId $data', (id) async {
+      final res = await apiClient.post<SavingsGoalEntity>(
+        '/api/v1/groups/$groupId/goals/$goalId/contribute',
+        data: {...data, 'clientRequestId': id},
+        fromJsonT: (json) => SavingsGoalEntity.fromJson(json as Map<String, dynamic>),
+      );
+      return res.data as SavingsGoalEntity;
+    });
   }
 
   Future<List<GroupContributionEntity>> getGoalContributions({

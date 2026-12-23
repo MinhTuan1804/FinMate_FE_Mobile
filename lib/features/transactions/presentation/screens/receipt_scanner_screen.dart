@@ -65,7 +65,15 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
     }
   }
 
+  /// Đơn đã lưu trong ảnh nhiều đơn: khoá lại để không lưu trùng.
+  final _savedOrders = <DraftTransaction>{};
+
+  Future<void> _reviewOrder(DraftTransaction order) async {
+    if (await _review(order) == true && mounted) setState(() => _savedOrders.add(order));
+  }
+
   void _reset() => setState(() {
+    _savedOrders.clear();
     _imagePath = null;
     _scan = null;
     _error = null;
@@ -753,11 +761,15 @@ class _ReceiptScannerScreenState extends ConsumerState<ReceiptScannerScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
             trailing: Text(
-              order.amountCents == null
+              _savedOrders.contains(order)
+                  ? 'Đã lưu'
+                  : order.amountCents == null
                   ? 'Chưa đọc được'
                   : formatVnd(order.amountCents!),
             ),
-            onTap: order.amountCents == null ? null : () => _review(order),
+            onTap: order.amountCents == null || _savedOrders.contains(order)
+                ? null
+                : () => _reviewOrder(order),
           ),
           const Divider(height: 1),
         ],

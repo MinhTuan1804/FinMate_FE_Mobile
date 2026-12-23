@@ -251,7 +251,7 @@ void main() {
 
     final req = adapter.requests.firstWhere((r) => r.method == 'POST' && r.path.contains('/contribute'));
     expect(req.path, '/api/v1/groups/g1/goals/gg1/contribute');
-    expect(req.data, {'amountCents': 500000});
+    expect(req.data, {'amountCents': 500000, 'clientRequestId': isA<String>()});
     expect(find.text('Đã góp tiền vào mục tiêu'), findsOneWidget);
   });
 

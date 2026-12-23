@@ -78,7 +78,8 @@ class PlanningController extends StateNotifier<AsyncValue<PlanningState>> {
       onChanged?.call();
       await syncAllWidgets();
     } catch (e, st) {
-      if (mounted) state = AsyncValue.error(e, st);
+      // Tải lại ngầm hỏng thì giữ số đang có: lệnh ghi vừa rồi đã thành công, không đè màn bằng lỗi.
+      if (mounted && !(silent && state.hasValue)) state = AsyncValue.error(e, st);
     }
   }
 

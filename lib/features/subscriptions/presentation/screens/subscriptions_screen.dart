@@ -1,6 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
@@ -30,9 +32,11 @@ Color _statusColor(String s) => switch (s) {
       _ => AppColors.textMutedDark,
     };
 
-String _priceLabel(BigInt? cents) => cents == null ? 'Không bán' : '${cents ~/ BigInt.from(100)} đ';
+String _priceLabel(BigInt? cents) => cents == null ? 'Không bán' : formatVnd(cents);
 
-/// Màn test `GET /api/v1/subscriptions/{plans,me,orders}` + `POST /web-session`.
+String _date(DateTime value) => DateFormat('dd/MM/yyyy').format(value.toLocal());
+
+/// Gói đăng ký: `GET /api/v1/subscriptions/{plans,me,orders}` + `POST /web-session`.
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
 
@@ -81,14 +85,14 @@ class _MySubscriptionSection extends ConsumerWidget {
               Text('Gói hiện tại', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: AppSpacing.sm),
               Text('${mine.planName} (${mine.planCode})', key: const ValueKey('my-sub-plan-name')),
-              Text('Miễn phí: ${mine.isFree}'),
-              Text('Tính năng gói đang bật: ${mine.enabled}'),
-              if (mine.expiresAt != null) Text('Hết hạn: ${mine.expiresAt}'),
-              Text('Gói tiếp theo bắt đầu: ${mine.nextPurchaseStartsAt}'),
+              Text(mine.isFree ? 'Bạn đang dùng gói miễn phí.' : 'Bạn đang dùng gói trả phí.'),
+              if (!mine.enabled) const Text('Tính năng gói đăng ký hiện chưa được bật.'),
+              if (mine.expiresAt != null) Text('Hết hạn ngày ${_date(mine.expiresAt!)}'),
+              Text('Gói mua tiếp theo bắt đầu từ ngày ${_date(mine.nextPurchaseStartsAt)}'),
               if (mine.upcoming.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text('Đã xếp hàng chờ:', style: Theme.of(context).textTheme.labelLarge),
-                for (final p in mine.upcoming) Text('${p.planName}: ${p.startsAt} → ${p.endsAt}'),
+                for (final p in mine.upcoming) Text('${p.planName}: ${_date(p.startsAt)} → ${_date(p.endsAt)}'),
               ],
               const SizedBox(height: AppSpacing.sm),
               Text('Lượt dùng chức năng tháng này:', style: Theme.of(context).textTheme.labelLarge),
@@ -130,7 +134,13 @@ class _PlansSection extends ConsumerWidget {
                       if (p.description != null) Text(p.description!),
                       Text('Theo tháng: ${_priceLabel(p.monthlyPriceCents)} • Theo năm: ${_priceLabel(p.yearlyPriceCents)}'),
                       for (final f in p.features)
-                        Text('${f.enabled ? "✓" : "✗"} ${f.name}${f.monthlyLimit != null ? " (${f.monthlyLimit}/tháng)" : ""}'),
+                        Row(
+                          children: [
+                            Icon(f.enabled ? LucideIcons.check : LucideIcons.x, size: AppSpacing.md, semanticLabel: f.enabled ? 'Có' : 'Không'),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(child: Text('${f.name}${f.monthlyLimit != null ? " (${f.monthlyLimit}/tháng)" : ""}')),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -161,7 +171,7 @@ class _OrdersSection extends ConsumerWidget {
               ListTile(
                 key: ValueKey('order-${o.invoiceNumber}'),
                 title: Text('${o.planName} • ${_cycleLabel(o.cycle)}'),
-                subtitle: Text('${o.invoiceNumber} • ${o.createdAt}'),
+                subtitle: Text('${o.invoiceNumber} • ${_date(o.createdAt)}'),
                 trailing: Text(_statusLabel(o.status), style: TextStyle(color: _statusColor(o.status))),
               ),
           ],

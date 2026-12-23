@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_client.dart';
+import 'package:finmate/core/network/pending_request_ids.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 
 enum LoanType { borrow, lend } // Đi vay hoặc Cho vay
@@ -165,6 +167,17 @@ class LoansRepository {
 
   LoansRepository({required this.apiClient});
 
+  final _pending = PendingRequestIds();
+
+  Future<LoanItem> _postOnce(String path, Map<String, dynamic> data) => _pending.run('$path ${jsonEncode(data)}', (id) async {
+        final res = await apiClient.post(
+          path,
+          data: {...data, 'clientRequestId': id},
+          fromJsonT: (json) => LoanItem.fromJson(json as Map<String, dynamic>),
+        );
+        return res.data!;
+      });
+
   Future<List<LoanItem>> getLoans() async {
     final res = await apiClient.get(
       '/api/v1/loans',
@@ -181,14 +194,8 @@ class LoansRepository {
     double interestRateYear = 0,
     DateTime? dueDate,
     DateTime? startDate,
-  }) async {
-    final res = await apiClient.post(
-      '/api/v1/loans',
-      data: _body(type, title, counterparty, principalCents, interestRateYear, dueDate, startDate),
-      fromJsonT: (json) => LoanItem.fromJson(json as Map<String, dynamic>),
-    );
-    return res.data!;
-  }
+  }) =>
+      _postOnce('/api/v1/loans', _body(type, title, counterparty, principalCents, interestRateYear, dueDate, startDate));
 
   /// Sửa khoản vay (PUT /loans/{id}). Gửi đủ các trường; [startDate] null = giữ nguyên ngày bắt đầu.
   Future<LoanItem> updateLoan({
@@ -223,18 +230,12 @@ class LoansRepository {
 
   /// Ghi một lần trả (vay) / thu hồi (cho vay). Có [financialAccountId] thì server ghi giao dịch ví tương ứng.
   /// [interestCents]: phần lãi nằm trong [amountCents]; server chỉ trừ phần còn lại vào dư nợ gốc.
-  Future<LoanItem> repay({required String loanId, required BigInt amountCents, String? financialAccountId, BigInt? interestCents}) async {
-    final res = await apiClient.post(
-      '/api/v1/loans/$loanId/repayments',
-      data: {
+  Future<LoanItem> repay({required String loanId, required BigInt amountCents, String? financialAccountId, BigInt? interestCents}) =>
+      _postOnce('/api/v1/loans/$loanId/repayments', {
         'amountCents': amountCents.toInt(),
         if (financialAccountId != null) 'financialAccountId': financialAccountId,
         if (interestCents != null) 'interestCents': interestCents.toInt(),
-      },
-      fromJsonT: (json) => LoanItem.fromJson(json as Map<String, dynamic>),
-    );
-    return res.data!;
-  }
+      });
 
   Future<void> deleteLoan(String id) => apiClient.delete('/api/v1/loans/$id');
 
@@ -256,14 +257,10 @@ class LoansRepository {
 
   /// Cho mượn thêm / vay thêm (POST /loans/{id}/principal), cùng dạng với [repay]. Có [financialAccountId] thì BE ghi giao dịch ví
   /// tương ứng (cho vay = tiền ra, đi vay = tiền vào); không có = chỉ ghi sổ.
-  Future<LoanItem> addPrincipal({required String loanId, required BigInt amountCents, String? financialAccountId}) async {
-    final res = await apiClient.post(
-      '/api/v1/loans/$loanId/principal',
-      data: {'amountCents': amountCents.toInt(), if (financialAccountId != null) 'financialAccountId': financialAccountId},
-      fromJsonT: (json) => LoanItem.fromJson(json as Map<String, dynamic>),
-    );
-    return res.data!;
-  }
+  Future<LoanItem> addPrincipal({required String loanId, required BigInt amountCents, String? financialAccountId}) => _postOnce(
+        '/api/v1/loans/$loanId/principal',
+        {'amountCents': amountCents.toInt(), if (financialAccountId != null) 'financialAccountId': financialAccountId},
+      );
 
   /// Xóa một dòng (DELETE /loans/{id}/entries/{entryId}): chỉ gỡ khỏi sổ, giao dịch ví đã gắn vẫn ở lại.
   /// Trả khoản sau khi xóa; trả `null` (BE 204) khi khoản thành rỗng và bị xóa theo.

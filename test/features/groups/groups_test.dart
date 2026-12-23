@@ -553,7 +553,7 @@ void main() {
       final req = adapter.requests.single;
       expect(req.method, 'POST');
       expect(req.path, '/api/v1/groups/g1/goals/gg1/contribute');
-      expect(req.data, {'amountCents': 500000, 'note': 'Góp thêm'});
+      expect(req.data, {'amountCents': 500000, 'note': 'Góp thêm', 'clientRequestId': isA<String>()});
     });
 
     test('getGoalContributions gọi đúng path', () async {

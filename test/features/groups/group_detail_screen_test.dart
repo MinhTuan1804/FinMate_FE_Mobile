@@ -169,7 +169,7 @@ void main() {
 
     final req = adapter.requests.firstWhere((r) => r.method == 'POST' && r.path.contains('/funds/') && r.path.contains('/entries'));
     expect(req.path, '/api/v1/groups/g1/funds/gf1/entries');
-    expect(req.data, {'kind': 'Contribution', 'amountCents': 200000});
+    expect(req.data, {'kind': 'Contribution', 'amountCents': 200000, 'clientRequestId': isA<String>()});
     expect(find.text('Đã nạp quỹ nhóm'), findsOneWidget);
   });
 
@@ -205,6 +205,7 @@ void main() {
       'amountCents': 150000,
       'categoryId': '97ce1e37-b3f6-4394-8ff7-b1dd50ddea83',
       'merchantName': 'Hãng taxi',
+      'clientRequestId': isA<String>(),
     });
     expect(find.text('Đã ghi khoản chi từ quỹ'), findsOneWidget);
   });

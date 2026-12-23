@@ -45,6 +45,9 @@ class ThousandsSeparatorInputFormatter extends TextInputFormatter {
     final digits = newValue.text.replaceAll(_digitsOnly, '');
     if (digits.isEmpty) return const TextEditingValue();
 
+    // Quá 18 chữ số thì int không chứa nổi: giữ giá trị cũ thay vì ném lỗi.
+    if (digits.length > 18) return oldValue;
+
     final formatted = _format.format(int.parse(digits));
     // Giữ con trỏ ở cuối: số tiền luôn gõ nối vào cuối (không sửa giữa số), nên không cần tính
     // lại vị trí con trỏ theo từng dấu chấm mới chèn.

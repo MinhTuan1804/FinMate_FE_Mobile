@@ -1,6 +1,7 @@
 package com.finmate.app.notifications
 
 import android.content.Context
+import com.finmate.app.widgets.clearWidgetData
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -74,6 +75,7 @@ class NotificationChannelHandler(private val context: Context) {
                 ListenerStatusScheduler.cancel(context)
                 // Người dùng sau phải báo lại từ đầu, không kế thừa "đã báo" của tài khoản trước.
                 rt.statusStore.lastReportKey = null
+                clearWidgetData(context)
                 null
             }
             "flushQueue" -> {

@@ -108,6 +108,8 @@ class SyncService {
         break;
       } on ApiException catch (e) {
         // Lỗi tạm: dừng lượt này, không tính vào số lần thử để giao dịch không bị đánh dấu lỗi oan
+        // 500 có thể do chính mục này: để nó lại (không tính lần thử) và gửi tiếp, không chặn cả hàng đợi
+        if (e.statusCode == 500) continue;
         if (!_rejected(e)) break;
         await db.incrementRetryCount(item.id, item.retryCount);
         if (item.retryCount + 1 >= maxRetries) {
