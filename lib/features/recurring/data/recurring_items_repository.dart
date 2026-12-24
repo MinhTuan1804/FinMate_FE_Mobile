@@ -61,7 +61,8 @@ class RecurringItemsRepository {
     final response = await apiClient.post(
       '/api/v1/recurring-items/$id/payments',
       data: const <String, dynamic>{},
-      fromJsonT: (json) => RecurringItemEntity.fromJson(json as Map<String, dynamic>),
+      // Lệnh này trả {item, payment}, khác các lệnh còn lại.
+      fromJsonT: (json) => RecurringItemEntity.fromJson((json as Map<String, dynamic>)['item'] as Map<String, dynamic>),
     );
     return response.data!;
   }

@@ -9,7 +9,8 @@ class GroupBillSplitEntity {
   const GroupBillSplitEntity({required this.userId, required this.displayName, required this.shareCents});
 
   factory GroupBillSplitEntity.fromJson(Map<String, dynamic> json) => GroupBillSplitEntity(
-        userId: json['userId'] as String,
+        // Rỗng = thành viên đã xoá tài khoản (server trả null).
+        userId: json['userId'] as String? ?? '',
         displayName: json['displayName'] as String? ?? '',
         shareCents: BigInt.from((json['shareCents'] as num?) ?? 0),
       );
@@ -47,7 +48,7 @@ class GroupBillEntity {
         id: json['id'] as String,
         title: json['title'] as String,
         amountCents: BigInt.from(json['amountCents'] as num),
-        paidByUserId: json['paidByUserId'] as String,
+        paidByUserId: json['paidByUserId'] as String? ?? '',
         paidByName: json['paidByName'] as String? ?? '',
         occurredAt: DateTime.parse(json['occurredAt'] as String),
         splitMode: json['splitMode'] as String? ?? 'Equal',

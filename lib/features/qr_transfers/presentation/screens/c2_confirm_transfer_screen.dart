@@ -57,6 +57,9 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
   String? _receiverBankBin;
   String? _senderBankBin;
   String? _categoryId;
+  // Danh mục do tra cứu người nhận tự điền (không phải người dùng chọn): đổi người nhận thì phải bỏ.
+  bool _categoryFromLookup = false;
+  String _lastAccount = '';
   bool _creating = false;
   bool _lookingUp = false;
   CounterpartyOverrideEntity? _lookupResult;
@@ -70,6 +73,13 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
     _nameController = TextEditingController(text: widget.initialReceiverName ?? '');
     _amountController = TextEditingController(text: widget.initialAmountCents == null ? '' : formatAmountDigits(widget.initialAmountCents!));
     _messageController = TextEditingController(text: widget.initialMessage ?? '');
+    _lastAccount = _accountController.text.trim();
+    _accountController.addListener(() {
+      final account = _accountController.text.trim();
+      if (account == _lastAccount) return;
+      _lastAccount = account;
+      setState(_recipientChanged);
+    });
     if (_receiverBankBin != null && widget.initialAccountNumber != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _lookupCounterparty());
     }
@@ -84,6 +94,15 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
     super.dispose();
   }
 
+  void _recipientChanged() {
+    _lookupChecked = false;
+    _lookupResult = null;
+    if (_categoryFromLookup) {
+      _categoryId = null;
+      _categoryFromLookup = false;
+    }
+  }
+
   BigInt? _parseAmount(String text) => parseAmountInput(text);
 
   Future<void> _lookupCounterparty() async {
@@ -96,11 +115,15 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
     });
     try {
       final result = await ref.read(qrTransferRepositoryProvider).lookupCounterparty(bankBin: bin, accountNumber: account);
-      if (mounted) {
+      // Người dùng đã sửa người nhận trong lúc chờ thì bỏ kết quả cũ.
+      if (mounted && bin == _receiverBankBin && account == _accountController.text.trim()) {
         setState(() {
           _lookupResult = result;
           _lookupChecked = true;
-          if (result != null) _categoryId = result.categoryId;
+          if (result != null) {
+            _categoryId = result.categoryId;
+            _categoryFromLookup = true;
+          }
         });
       }
     } catch (_) {
@@ -336,8 +359,7 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
                               value: _receiverBankBin,
                               onChanged: (v) => setState(() {
                                 _receiverBankBin = v;
-                                _lookupChecked = false;
-                                _lookupResult = null;
+                                _recipientChanged();
                               }),
                             ),
                             const SizedBox(height: 10),
@@ -477,7 +499,12 @@ class _C2ConfirmTransferScreenState extends ConsumerState<C2ConfirmTransferScree
                                       selectedId: selected,
                                       noSelectionLabel: '— Không chọn —',
                                     );
-                                    if (result != null) setState(() => _categoryId = result.categoryId);
+                                    if (result != null) {
+                                      setState(() {
+                                        _categoryId = result.categoryId;
+                                        _categoryFromLookup = false;
+                                      });
+                                    }
                                   },
                                   child: InputDecorator(
                                     decoration: InputDecoration(

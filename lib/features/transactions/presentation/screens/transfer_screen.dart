@@ -47,8 +47,21 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
-  FinancialAccount? _fromAccount;
-  FinancialAccount? _toAccount;
+  // Giữ id chứ không giữ đối tượng ví: danh sách được tải lại (mở lại app, sau khi chuyển) thì vẫn
+  // trỏ đúng ví với số dư mới.
+  String? _fromId;
+  String? _toId;
+  List<FinancialAccount> _accounts = const [];
+
+  FinancialAccount? _accountById(String? id) {
+    for (final a in _accounts) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  FinancialAccount? get _fromAccount => _accountById(_fromId);
+  FinancialAccount? get _toAccount => _accountById(_toId);
   DateTime _transferDate = DateTime.now();
   bool _isLoading = false;
   String? _errorMessage;
@@ -171,10 +184,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     final accountsState = ref.watch(accountsControllerProvider);
     final accounts = accountsState.valueOrNull ?? [];
 
-    if (_fromAccount == null && accounts.isNotEmpty) {
-      _fromAccount = accounts.first;
+    _accounts = accounts;
+    if (_fromId == null && accounts.isNotEmpty) {
+      _fromId = accounts.first.id;
       if (accounts.length > 1) {
-        _toAccount = accounts[1];
+        _toId = accounts[1].id;
       }
     }
 
@@ -280,7 +294,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
             label: 'Từ nguồn tiền',
             selected: _fromAccount,
             accounts: accounts,
-            onChanged: (val) => setState(() => _fromAccount = val),
+            onChanged: (val) => setState(() => _fromId = val?.id),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -290,9 +304,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               size: 40,
               iconSize: 16,
               onPressed: () => setState(() {
-                final temp = _fromAccount;
-                _fromAccount = _toAccount;
-                _toAccount = temp;
+                final temp = _fromId;
+                _fromId = _toId;
+                _toId = temp;
               }),
             ),
           ),
@@ -301,7 +315,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
             label: 'Đến nguồn tiền',
             selected: _toAccount,
             accounts: accounts,
-            onChanged: (val) => setState(() => _toAccount = val),
+            onChanged: (val) => setState(() => _toId = val?.id),
           ),
         ],
       ),

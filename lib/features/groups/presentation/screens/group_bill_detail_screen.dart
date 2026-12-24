@@ -101,13 +101,13 @@ class _Body extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: GlassCard(
-                key: ValueKey('split-${s.userId}'),
+                key: ValueKey('split-${s.userId.isEmpty ? '${s.displayName}-${bill.splits.indexOf(s)}' : s.userId}'),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        s.userId == bill.paidByUserId ? '${s.displayName} (người trả)' : s.displayName,
+                        s.userId.isNotEmpty && s.userId == bill.paidByUserId ? '${s.displayName} (người trả)' : s.displayName,
                         style: GlassTypography.bodyMd(color: GlassColors.textPrimary),
                       ),
                     ),

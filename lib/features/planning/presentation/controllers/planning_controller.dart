@@ -58,8 +58,12 @@ class PlanningController extends StateNotifier<AsyncValue<PlanningState>> {
     return lastDayOfMonth - now.day + 1;
   }
 
+  /// Lỗi của lần tải ngầm gần nhất (null nếu thành công), để màn đang kéo làm mới báo cho người dùng.
+  Object? reloadError;
+
   /// [silent]: giữ nguyên dữ liệu đang hiển thị trong lúc tải lại (dùng sau khi tạo/sửa)
   Future<void> loadPlanningData({bool silent = false}) async {
+    reloadError = null;
     if (!silent) state = const AsyncValue.loading();
     try {
       final now = DateTime.now();
@@ -78,6 +82,7 @@ class PlanningController extends StateNotifier<AsyncValue<PlanningState>> {
       onChanged?.call();
       await syncAllWidgets();
     } catch (e, st) {
+      reloadError = e;
       // Tải lại ngầm hỏng thì giữ số đang có: lệnh ghi vừa rồi đã thành công, không đè màn bằng lỗi.
       if (mounted && !(silent && state.hasValue)) state = AsyncValue.error(e, st);
     }

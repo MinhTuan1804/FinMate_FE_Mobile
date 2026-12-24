@@ -59,7 +59,7 @@ class GroupFundMemberAmountEntity {
   String get formattedAmount => formatVnd(amountCents);
 
   factory GroupFundMemberAmountEntity.fromJson(Map<String, dynamic> json) => GroupFundMemberAmountEntity(
-        userId: json['userId'] as String,
+        userId: json['memberUserId'] as String? ?? '',
         memberName: json['memberName'] as String,
         amountCents: parseCents(json['amountCents']),
       );
@@ -165,7 +165,7 @@ class GroupFundEntryEntity {
         kind: GroupFundEntryKind.fromApi(json['kind'] as String),
         amountCents: parseCents(json['amountCents']),
         transactedAt: DateTime.parse(json['transactedAt'] as String).toLocal(),
-        memberUserId: json['memberUserId'] as String,
+        memberUserId: json['memberUserId'] as String? ?? '',
         memberName: json['memberName'] as String,
         categoryId: json['categoryId'] as String?,
         groupCategoryId: json['groupCategoryId'] as String?,

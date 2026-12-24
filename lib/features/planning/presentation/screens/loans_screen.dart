@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -46,6 +48,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
       await action();
       ref.invalidate(loansProvider);
       ref.invalidate(loansSummaryProvider);
+      unawaited(ref.read(dataRefreshProvider)()); // khoản vay có thể ghi giao dịch và đổi số dư ví
       _toastSuccess(successText);
     } catch (e) {
       showAppErrorSnackBar(messenger, e);

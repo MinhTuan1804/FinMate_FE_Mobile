@@ -7,6 +7,12 @@ import 'package:finmate/features/analytics/presentation/reports_providers.dart';
 import 'package:finmate/features/finance_methods/presentation/controllers/finance_methods_controller.dart';
 import 'package:finmate/features/planning/presentation/controllers/planning_controller.dart';
 
+/// Tăng sau mỗi lần dữ liệu tiền đổi: provider riêng của màn (vd tổng theo khoảng ngày) watch để tải lại.
+final dataRevisionProvider = StateProvider<int>((_) => 0);
+
+/// [refreshDerivedData] cho màn hình (chỉ có `WidgetRef`).
+final dataRefreshProvider = Provider<Future<void> Function()>((ref) => () => refreshDerivedData(ref));
+
 /// Ghi giao dịch làm thay đổi số dư, ngân sách và báo cáo: tải lại các phần phụ thuộc.
 ///
 /// async + await `load()`/`loadPlanningData()` (trước đây fire-and-forget): 2 hàm này tận cùng gọi
@@ -14,6 +20,7 @@ import 'package:finmate/features/planning/presentation/controllers/planning_cont
 /// giao dịch gọi `refreshDerivedData` mới được coi là xong, để tránh race lúc người dùng thoát app
 /// ngay sau khi lưu (widget có thể chưa kịp nhận dữ liệu mới, phải mở lại app 1 lần nữa mới đúng).
 Future<void> refreshDerivedData(Ref ref) async {
+  ref.read(dataRevisionProvider.notifier).state++;
   ref.invalidate(pendingTotalsProvider); // phần chờ gửi vừa đổi (ghi mới hoặc vừa đồng bộ): trang chủ và widget cộng lại
   // Báo cáo của màn đang không mở cũng phải mới trong bản lưu (chạy nền)
   unawaited(ref.read(apiClientProvider).refreshCached('/api/v1/reports/'));

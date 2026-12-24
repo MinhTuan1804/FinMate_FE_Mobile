@@ -20,18 +20,19 @@ import 'package:finmate/features/home_widget/domain/widget_config.dart';
 import 'package:finmate/shared/widgets/glass/glass_background.dart';
 import 'package:finmate/core/widgets/async_action_builder.dart';
 
-final _accountsProvider = FutureProvider<List<FinancialAccount>>(
+// autoDispose: rời màn là bỏ, người đăng nhập sau không thấy số liệu của người trước.
+final _accountsProvider = FutureProvider.autoDispose<List<FinancialAccount>>(
   (ref) => ref.watch(accountsRepositoryProvider).getAccounts(),
 );
 
 /// Giao dịch gần nhất cho khung 4×4 (cùng nguồn `GET /transactions` mới nhất trước như DetailSync.kt).
-final _recentTransactionsProvider = FutureProvider<List<TransactionEntity>>((ref) async {
+final _recentTransactionsProvider = FutureProvider.autoDispose<List<TransactionEntity>>((ref) async {
   final page = await ref.watch(transactionRepositoryProvider).getTransactions(limit: 4);
   return page.items;
 });
 
 /// Khoản chi định kỳ sắp đến hạn (Outflow, chưa quá hạn, gần nhất trước) — cùng luật `nextUpcoming` của DetailSync.kt.
-final _upcomingProvider = FutureProvider<List<RecurringItemEntity>>((ref) async {
+final _upcomingProvider = FutureProvider.autoDispose<List<RecurringItemEntity>>((ref) async {
   final items = await ref.watch(recurringItemsRepositoryProvider).getItems(status: RecurringStatus.active);
   final today = DateTime.now();
   final start = DateTime(today.year, today.month, today.day);

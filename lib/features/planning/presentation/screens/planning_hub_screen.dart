@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -55,7 +56,13 @@ class PlanningHubScreen extends ConsumerWidget {
               ),
             ),
             data: (planning) => RefreshIndicator(
-              onRefresh: () => ref.read(planningControllerProvider.notifier).loadPlanningData(silent: true),
+              onRefresh: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final notifier = ref.read(planningControllerProvider.notifier);
+                await notifier.loadPlanningData(silent: true);
+                final error = notifier.reloadError;
+                if (error != null) showAppErrorSnackBar(messenger, error);
+              },
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [

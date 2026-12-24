@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,6 +135,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> {
     setState(() => _submitting = true);
     try {
       await ref.read(surveyControllerProvider.notifier).submit(answers);
+      unawaited(ref.read(authControllerProvider.notifier).refreshProfile()); // server vừa ghi thu nhập vào hồ sơ
       // Nộp lại khảo sát thì gợi ý cũ đã lỗi thời: tạo mới (backend tái dùng nếu tín hiệu không đổi). Lỗi AI/mạng không chặn luồng.
       try {
         await ref.read(financeMethodsRepositoryProvider).generateRecommendation();

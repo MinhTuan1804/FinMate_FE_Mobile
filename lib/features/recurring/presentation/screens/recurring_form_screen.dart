@@ -122,7 +122,8 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           name: name,
           amountCents: amount,
           cadence: _cadence,
-          nextDueDate: due,
+          // Chỉ gửi khi người dùng đổi ngày: server coi mọi giá trị gửi lên là đổi lịch và đặt lại ngày neo (31 thành 28).
+          nextDueDate: DateUtils.isSameDay(due, item.nextDueDate) ? null : due,
           categoryId: _categoryId,
           financialAccountId: _accountId,
         );

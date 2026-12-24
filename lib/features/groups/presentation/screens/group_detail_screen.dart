@@ -50,7 +50,13 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     ref.invalidate(groupMembersProvider(widget.groupId));
     ref.invalidate(groupActivitiesProvider(widget.groupId));
     ref.invalidate(groupInvitationsProvider(widget.groupId));
+    ref.invalidate(groupFundsProvider(widget.groupId)); // quỹ chính đọc lại từ danh sách quỹ này
     ref.invalidate(groupPrimaryFundProvider(widget.groupId));
+    ref.invalidate(groupTransactionsProvider(widget.groupId));
+    ref.invalidate(groupBudgetsProvider(widget.groupId));
+    ref.invalidate(groupGoalsProvider(widget.groupId));
+    ref.invalidate(groupFundSummaryProvider);
+    ref.invalidate(groupFundEntriesProvider);
   }
 
   @override
@@ -243,6 +249,7 @@ class _HeroFundCard extends ConsumerWidget {
     ref.invalidate(groupFundsProvider(groupId));
     ref.invalidate(groupFundSummaryProvider((groupId, fundId)));
     ref.invalidate(groupFundEntriesProvider((groupId, fundId)));
+    ref.invalidate(groupBudgetsProvider(groupId)); // chi từ quỹ tính vào ngân sách nhóm
     ref.read(groupsControllerProvider.notifier).load(silent: true);   // thẻ nhóm ở danh sách cũng hiện số dư quỹ
   }
 

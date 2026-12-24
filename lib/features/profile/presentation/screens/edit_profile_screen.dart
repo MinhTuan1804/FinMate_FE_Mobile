@@ -25,6 +25,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _incomeController;
+  late final String _initialIncomeText;
   bool _isLoading = false;
 
   @override
@@ -34,6 +35,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _nameController = TextEditingController(text: user?.displayName ?? '');
     final income = user?.monthlyIncomeCents;
     _incomeController = TextEditingController(text: income == null ? '' : NumberFormat('#,###', 'vi_VN').format(income));
+    _initialIncomeText = _incomeController.text;
     _nameController.addListener(() => setState(() {}));
   }
 
@@ -49,7 +51,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     setState(() => _isLoading = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final income = parseAmountInput(_incomeController.text)!.toInt();
+      // Không đổi ô thu nhập thì không gửi (server giữ nguyên), để sửa tên không ghi đè số mới hơn.
+      final income = _incomeController.text == _initialIncomeText ? null : parseAmountInput(_incomeController.text)!.toInt();
       await ref.read(authControllerProvider.notifier).updateProfile(
             displayName: _nameController.text.trim(),
             monthlyIncomeCents: income,

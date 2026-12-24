@@ -44,6 +44,9 @@ class _FakePlanning extends StateNotifier<AsyncValue<PlanningState>> implements 
   _FakePlanning(super.state);
 
   @override
+  Future<void> loadPlanningData({bool silent = false}) async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

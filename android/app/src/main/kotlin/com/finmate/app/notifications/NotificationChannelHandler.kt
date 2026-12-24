@@ -1,6 +1,9 @@
 package com.finmate.app.notifications
 
 import android.content.Context
+import com.finmate.app.bubble.AssistantBubble
+import com.finmate.app.bubble.AssistantOverlayActivity
+import com.finmate.app.bubble.AssistantOverlayService
 import com.finmate.app.widgets.clearWidgetData
 import android.content.Intent
 import android.os.Handler
@@ -76,6 +79,12 @@ class NotificationChannelHandler(private val context: Context) {
                 // Người dùng sau phải báo lại từ đầu, không kế thừa "đã báo" của tài khoản trước.
                 rt.statusStore.lastReportKey = null
                 clearWidgetData(context)
+                // Bong bóng giữ engine Flutter riêng (còn cuộc chat và dữ liệu của người vừa đăng xuất): tắt hẳn.
+                mainHandler.post {
+                    AssistantOverlayService.stop(context)
+                    AssistantOverlayActivity.releaseEngine()
+                    AssistantBubble.hide(context)
+                }
                 null
             }
             "flushQueue" -> {

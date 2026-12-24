@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -33,6 +34,7 @@ import 'package:finmate/shared/widgets/glass/main_bottom_nav.dart';
 final _periodSummaryProvider = FutureProvider.autoDispose
     .family<MonthlySummary, (DateTime, DateTime)>((ref, range) {
       if (ref.watch(currentUserIdProvider) == null) return MonthlySummary.empty;
+      ref.watch(dataRevisionProvider); // xoá/sửa một giao dịch cũ không đổi dòng mới nhất
       ref.watch(
         transactionControllerProvider.select(
           (s) => s.valueOrNull?.firstOrNull?.id,

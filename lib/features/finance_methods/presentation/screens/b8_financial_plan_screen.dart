@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
@@ -64,6 +65,7 @@ class _FinancialPlanScreenState extends ConsumerState<FinancialPlanScreen> {
     setState(() => _applying = true);
     try {
       await ref.read(forecastRepositoryProvider).applyCategoryBudgets(items, applyNow: true);
+      await ref.read(dataRefreshProvider)(); // màn Ngân sách và "còn được chi" phải thấy hạn mức mới
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('Đã áp dụng hạn mức cho ${items.length} danh mục, có hiệu lực ngay tháng này.')));
       await _offerToDropOldLimits(items.map((i) => i.categoryId).toSet());

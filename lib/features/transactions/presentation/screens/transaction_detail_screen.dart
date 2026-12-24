@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finmate/features/transactions/presentation/controllers/data_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -46,7 +47,8 @@ class _TransactionDetailScreenState
     ref.invalidate(transactionDetailProvider(id));
     ref.read(transactionControllerProvider.notifier).loadTransactions();
     // Số dư ví do server giữ (xóa/sửa/gộp giao dịch ngân hàng có thể KHÔNG đổi số dư): luôn đọc lại, không tự tính.
-    unawaited(ref.read(accountsControllerProvider.notifier).load());
+    // Gồm cả số dư ví, ngân sách, tổng tháng và "còn được chi".
+    unawaited(ref.read(dataRefreshProvider)());
     try {
       await ref.read(transactionDetailProvider(id).future);
     } catch (_) {

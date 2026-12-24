@@ -34,7 +34,10 @@ class MyMethodsController extends StateNotifier<AsyncValue<List<UserMethodEntity
 
   final FinanceMethodsRepository repository;
 
-  MyMethodsController(this.repository) : super(const AsyncValue.loading()) {
+  /// Gọi sau khi chọn/chỉnh/kết thúc cách quản lý: hũ và "còn được chi" tính theo tham số này.
+  final void Function()? onChanged;
+
+  MyMethodsController(this.repository, {this.onChanged}) : super(const AsyncValue.loading()) {
     load();
   }
 
@@ -47,23 +50,32 @@ class MyMethodsController extends StateNotifier<AsyncValue<List<UserMethodEntity
   Future<UserMethodEntity> choose({required String methodCode, required String role, String? recommendationId}) async {
     final chosen = await repository.chooseMethod(methodCode: methodCode, role: role, recommendationId: recommendationId);
     await load();
+    onChanged?.call();
     return chosen;
   }
 
   /// Lỗi (vd T1 ≥ T2) được ném lại cho màn hình, state giữ nguyên.
   Future<void> updateParams(String id, Map<String, int?> changes) async {
     final updated = await repository.updateMethodParams(id, changes);
+    onChanged?.call();
     state = AsyncValue.data([for (final m in state.value ?? const <UserMethodEntity>[]) m.id == id ? updated : m]);
   }
 
   Future<void> end(String id) async {
     await repository.endMethod(id);
+    onChanged?.call();
     state = AsyncValue.data([for (final m in state.value ?? const <UserMethodEntity>[]) if (m.id != id) m]);
   }
 }
 
 final myMethodsControllerProvider = StateNotifierProvider.autoDispose<MyMethodsController, AsyncValue<List<UserMethodEntity>>>(
-  (ref) => MyMethodsController(ref.watch(financeMethodsRepositoryProvider)),
+  (ref) => MyMethodsController(
+    ref.watch(financeMethodsRepositoryProvider),
+    onChanged: () {
+      ref.invalidate(jarsProvider);
+      ref.invalidate(spendableProvider);
+    },
+  ),
 );
 
 /// Gợi ý phương pháp mới nhất (null = chưa có lần nào, vd chưa làm khảo sát xong).

@@ -154,7 +154,10 @@ class NamedItem {
   /// và cách hoàn tác (null = không hoàn tác được; những việc đó app hỏi xác nhận trước). Thiếu khóa = mục này chưa làm được việc đó từ chat.
   final Map<String, Future<NamedDone> Function(ChatItemDraft op)> actions;
 
-  const NamedItem({required this.kind, required this.label, required this.amountCents, this.update, required this.delete, this.actions = const {}});
+  /// Tên gốc của mục. Người dùng nói đúng một trong các tên này thì làm ngay; chỉ khớp một phần thì hỏi lại. Rỗng = coi như khớp đúng.
+  final List<String> names;
+
+  const NamedItem({required this.kind, required this.label, required this.amountCents, this.update, required this.delete, this.actions = const {}, this.names = const []});
 }
 
 /// Kết quả một việc trên mục đã có: câu báo và cách hoàn tác (null = không hoàn tác được).
@@ -619,6 +622,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
         found.add(
           NamedItem(
             kind: ChatItemDraft.budget,
+            names: [b.category, if (slugId != null && b.categoryId == slugId) said],
             label: 'ngân sách ${b.category} ${formatVnd(b.limitAmountCents)}/tháng',
             amountCents: b.limitAmountCents,
             update: (cents) async {
@@ -645,6 +649,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
       found.add(
         NamedItem(
           kind: ChatItemDraft.goal,
+          names: [g.title],
           label: label,
           amountCents: g.targetAmountCents,
           update: (cents) async {
@@ -684,6 +689,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
       found.add(
         NamedItem(
           kind: ChatItemDraft.transaction,
+          names: [t.description, t.merchantName ?? ''],
           label: label,
           amountCents: t.amountCents,
           update: (cents) async {
@@ -726,6 +732,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
           NamedItem(
             actions: {'pause_named': (_) => toggle(true), 'resume_named': (_) => toggle(false)},
             kind: ChatItemDraft.recurring,
+            names: [r.name],
             label: 'khoản định kỳ "${r.name}" ${formatVnd(r.amountCents)} ${r.cadence.label.toLowerCase()}',
             amountCents: r.amountCents,
             update: (cents) async {
@@ -750,6 +757,7 @@ Future<List<NamedItem>> _findNamedItems(Ref ref, ChatItemDraft op) async {
         found.add(
           NamedItem(
             kind: ChatItemDraft.loan,
+            names: [l.counterparty, l.title],
             label: 'khoản ${l.type == LoanType.lend ? '${l.counterparty} nợ bạn' : 'bạn nợ ${l.counterparty}'} ${formatVnd(l.principalCents)}',
             amountCents: l.principalCents,
             update: (cents) async {
@@ -1805,6 +1813,7 @@ class AssistantController extends StateNotifier<AssistantState> {
       }
       final item = found.single;
       final id = _nextId++;
+      final exact = item.names.isEmpty || item.names.any((n) => foldName(n) == foldName(said));
       if (op.operation == 'delete_named') {
         _pendingConfirm[id] = (
           run: () async {
@@ -1822,9 +1831,10 @@ class AssistantController extends StateNotifier<AssistantState> {
           _add(AssistantText(_nextId++, 'Việc này với ${item.label} mình chưa làm được từ chat. Bạn làm giúp mình trong app nhé.'));
           return;
         }
-        if (_confirmFirst.contains(op.operation)) {
+        if (_confirmFirst.contains(op.operation) || !exact) {
           _pendingConfirm[id] = (run: () async => (await action(op)).summary, declined: 'Mình không làm gì cả.');
-          _add(ItemCard(id, op, status: ItemCardStatus.needsConfirm, question: 'Góp ${formatVnd(op.amountCents)} vào ${item.label}?'));
+          final question = _confirmFirst.contains(op.operation) ? 'Góp ${formatVnd(op.amountCents)} vào ${item.label}?' : 'Ý bạn là ${item.label}? Xác nhận để áp dụng.';
+          _add(ItemCard(id, op, status: ItemCardStatus.needsConfirm, question: question));
           return;
         }
         final done = await action(op);
@@ -1837,6 +1847,11 @@ class AssistantController extends StateNotifier<AssistantState> {
       final update = item.update;
       if (update == null) {
         _add(AssistantText(_nextId++, 'Mục này mình chưa sửa được từ chat. Bạn sửa giúp mình ở tab Kế hoạch nhé.'));
+        return;
+      }
+      if (!exact) {
+        _pendingConfirm[id] = (run: () => update(op.amountCents), declined: 'Mình không sửa gì cả.');
+        _add(ItemCard(id, op, status: ItemCardStatus.needsConfirm, question: 'Đổi số tiền ${item.label} thành ${formatVnd(op.amountCents)}?'));
         return;
       }
       final previous = item.amountCents;

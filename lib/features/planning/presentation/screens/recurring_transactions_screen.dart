@@ -86,6 +86,34 @@ class _RecurringTransactionsScreenState extends ConsumerState<RecurringTransacti
     await _run(() => ref.read(recurringItemsControllerProvider.notifier).cancel(item.id), 'Đã hủy khoản định kỳ.');
   }
 
+  Future<void> _settle(RecurringItemEntity item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Tất toán khoản này?'),
+        content: const Text('Khoản sẽ chuyển sang "Đã trả xong" và dự báo không trừ tiền các kỳ sau nữa.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Không')),
+          TextButton(key: const ValueKey('confirm-settle'), onPressed: () => Navigator.pop(dialog, true), child: const Text('Tất toán')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() => ref.read(recurringItemsControllerProvider.notifier).settle(item.id), 'Đã tất toán.');
+  }
+
+  /// "Đã trả 9/12 kỳ · còn 3.600.000 ₫": số BE tính, app chỉ ghép chữ.
+  String _installmentLine(RecurringItemEntity item) {
+    final done = item.status == RecurringStatus.completed;
+    return [
+      if (item.totalOccurrences != null) 'Đã trả ${item.paidOccurrences}/${item.totalOccurrences} kỳ'
+      else if (item.remainingOccurrences != null) 'Còn ${item.remainingOccurrences} kỳ',
+      if (!done && item.remainingAmountCents != null) 'còn ${formatVnd(item.remainingAmountCents!)}',
+      if (!done && item.finalDueDate != null) 'kỳ cuối ${DateFormat('dd/MM/yyyy').format(item.finalDueDate!)}',
+      if (item.settledEarly) 'đã tất toán sớm',
+    ].join(' · ');
+  }
+
   void _openForm([RecurringItemEntity? item]) => context.push('/planning/recurring/form', extra: item);
 
   @override
@@ -347,6 +375,25 @@ class _RecurringTransactionsScreenState extends ConsumerState<RecurringTransacti
                   ),
                 ),
               ),
+              if (item.hasFinal) ...[
+                const SizedBox(height: 8),
+                Text(_installmentLine(item), style: GlassTypography.bodySm()),
+                if (item.status == RecurringStatus.active)
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      AsyncActionBuilder(
+                        onPressed: () => _run(() => controller.markPaid(item.id), 'Đã ghi một kỳ.'),
+                        builder: (_, onTap, running) => TextButton(
+                          key: ValueKey('mark-paid-${item.id}'),
+                          onPressed: onTap,
+                          child: running ? const ButtonLoadingIndicator() : const Text('Đã trả kỳ này'),
+                        ),
+                      ),
+                      TextButton(key: ValueKey('settle-${item.id}'), onPressed: () => _settle(item), child: const Text('Tất toán')),
+                    ],
+                  ),
+              ],
               Divider(height: 24, color: GlassColors.glassBorder),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -377,7 +424,7 @@ class _RecurringTransactionsScreenState extends ConsumerState<RecurringTransacti
                         ),
                       ],
                     )
-                  else
+                  else if (item.status != RecurringStatus.completed)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

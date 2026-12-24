@@ -107,6 +107,7 @@ class _CreateBillScreenState extends ConsumerState<CreateBillScreen> {
       ref.invalidate(groupBalancesProvider(widget.groupId));
       ref.invalidate(groupApprovalsProvider(widget.groupId));
       ref.invalidate(groupsSummaryProvider);
+      ref.invalidate(groupBudgetsProvider(widget.groupId)); // hoá đơn tính vào ngân sách nhóm
       messenger.showSnackBar(SnackBar(
         content: Text(result.isPending ? 'Hóa đơn đã gửi, chờ chủ nhóm duyệt (chưa tính vào sổ nợ).' : 'Đã chia hóa đơn.'),
       ));

@@ -137,6 +137,14 @@ class AuthController extends StateNotifier<AsyncValue<UserProfile?>> {
     state = await AsyncValue.guard(() => repository.googleLogin(idToken: idToken));
   }
 
+  /// Tải lại hồ sơ sau khi server tự đổi nó (vd nộp khảo sát ghi thu nhập). Lỗi thì giữ hồ sơ đang có.
+  Future<void> refreshProfile() async {
+    try {
+      final user = await repository.getMe();
+      if (mounted) state = AsyncValue.data(user);
+    } catch (_) {}
+  }
+
   Future<void> updateProfile({required String displayName, int? monthlyIncomeCents}) async {
     final currentUser = state.value;
     if (currentUser == null) {
