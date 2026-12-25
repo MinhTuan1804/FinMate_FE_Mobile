@@ -91,7 +91,7 @@ void main() {
     await fill(tester, neu: 'Ab1!');
     await submit(tester);
 
-    expect(find.text('Mật khẩu mới phải từ 8 ký tự trở lên.'), findsOneWidget);
+    expect(find.text('Mật khẩu tối thiểu 8 ký tự.'), findsOneWidget);
     expect(auth.calls, isEmpty);
   });
 

@@ -3,6 +3,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:finmate/core/theme/glass/glass_colors.dart';
 import 'package:finmate/core/theme/glass/glass_typography.dart';
 
+/// Luật mật khẩu mới, cùng luật với backend (PasswordRules.cs). Trả null khi đạt.
+String? newPasswordError(String password) {
+  if (password.length < 8) return 'Mật khẩu tối thiểu 8 ký tự.';
+  if (!RegExp('[A-Z]').hasMatch(password) || !RegExp('[a-z]').hasMatch(password) || !RegExp('[0-9]').hasMatch(password)) {
+    return 'Mật khẩu cần có chữ hoa, chữ thường và chữ số.';
+  }
+  return null;
+}
+
 class PasswordStrengthResult {
   final bool hasMinLength;
   final bool hasUpperAndDigit;

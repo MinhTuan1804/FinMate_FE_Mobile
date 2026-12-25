@@ -111,6 +111,7 @@ const _publicPaths = {
   '/forgot-password',
   '/forgot-password-otp',
   '/reset-password',
+  '/change-temporary-password',
 };
 
 /// Các màn hình dành cho khách: người dùng đã đăng nhập sẽ được chuyển đi chỗ khác
@@ -123,6 +124,7 @@ const _guestOnlyPaths = {
   '/forgot-password',
   '/forgot-password-otp',
   '/reset-password',
+  '/change-temporary-password',
 };
 
 /// Hàm điều hướng có điều kiện theo trạng thái đăng nhập (tách riêng để dễ kiểm thử)
@@ -224,6 +226,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             code: extra['code'] as String? ?? '',
           );
         },
+      ),
+      GoRoute(
+        // extra = mật khẩu tạm vừa đăng nhập (chỉ trong bộ nhớ); mở thẳng không có nó thì là màn đổi mật khẩu thường
+        path: '/change-temporary-password',
+        builder: (context, state) => ChangePasswordScreen(temporaryPassword: state.extra as String?),
       ),
       GoRoute(
         path: _termsPath,

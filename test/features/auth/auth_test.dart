@@ -12,6 +12,7 @@ import 'package:finmate/features/auth/presentation/controllers/auth_controller.d
 import 'package:finmate/features/auth/presentation/screens/login_screen.dart';
 import 'package:finmate/features/auth/presentation/screens/otp_verification_screen.dart';
 import 'package:finmate/features/auth/presentation/screens/register_screen.dart';
+import 'package:finmate/features/profile/presentation/screens/change_password_screen.dart';
 import 'package:finmate/features/auth/domain/entities/consent.dart';
 import 'package:finmate/routes/app_router.dart';
 
@@ -484,6 +485,7 @@ void main() {
         GoRoute(path: '/', builder: (_, __) => screen),
         GoRoute(path: '/verify-otp', builder: (_, __) => const Text('OTP_PAGE')),
         GoRoute(path: '/login', builder: (_, __) => const Text('LOGIN_PAGE')),
+        GoRoute(path: '/change-temporary-password', builder: (_, state) => Text('CHANGE_PAGE ${state.extra}')),
       ]);
       await tester.pumpWidget(
         ProviderScope(
@@ -557,6 +559,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('OTP_PAGE'), findsOneWidget);
+    });
+
+    testWidgets('Đăng nhập bằng mật khẩu tạm: chuyển sang màn đổi mật khẩu', (tester) async {
+      repo.loginError = ApiException(message: 'Cần đổi mật khẩu.', code: 'AUTH_PASSWORD_CHANGE_REQUIRED', statusCode: 403);
+      await pumpScreen(tester, const LoginScreen());
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'a@finmate.com');
+      await tester.enterText(fields.at(1), 'TamThoi2345abc');
+      await tester.tap(find.text('Đăng nhập'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('CHANGE_PAGE TamThoi2345abc'), findsOneWidget);
+    });
+
+    testWidgets('Đổi mật khẩu tạm: không hỏi mật khẩu hiện tại, đổi xong về đăng nhập', (tester) async {
+      await pumpScreen(tester, const ChangePasswordScreen(temporaryPassword: 'TamThoi2345abc'));
+
+      expect(find.byKey(const ValueKey('old-password')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'MatKhauMoi123!');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'MatKhauMoi123!');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('change-password-submit')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(repo.changedPasswordTo, 'MatKhauMoi123!');
+      expect(find.text('LOGIN_PAGE'), findsOneWidget);
     });
 
     testWidgets('OTP sai: hiện thông điệp thân thiện, không lộ ApiException(...)', (tester) async {

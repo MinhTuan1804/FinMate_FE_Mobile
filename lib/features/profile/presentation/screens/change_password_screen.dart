@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/glass/password_strength_meter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,7 +20,10 @@ import 'package:finmate/features/auth/presentation/controllers/auth_controller.d
 /// Màn H20: Đổi mật khẩu (theo Figma). BE thu hồi mọi phiên khi đổi mật khẩu nên sau khi xong app đăng xuất và mời đăng nhập lại.
 /// Thanh độ an toàn chỉ là gợi ý cho người dùng; điều kiện bắt buộc vẫn là tối thiểu 8 ký tự như cũ.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
-  const ChangePasswordScreen({super.key});
+  /// Khác null = đổi mật khẩu tạm ở lần đăng nhập đầu: dùng luôn nó làm mật khẩu hiện tại, không hỏi lại.
+  final String? temporaryPassword;
+
+  const ChangePasswordScreen({super.key, this.temporaryPassword});
 
   @override
   ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -51,6 +55,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     super.dispose();
   }
 
+  /// Màn mật khẩu tạm được mở bằng go nên không có gì để pop.
+  void _leave() => widget.temporaryPassword == null ? context.pop() : context.go('/login');
+
   Future<void> _handleSubmit() async {
     if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() {
@@ -61,7 +68,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final router = GoRouter.of(context);
     try {
       await ref.read(authControllerProvider.notifier).changePassword(
-            currentPassword: _oldPasswordController.text,
+            currentPassword: widget.temporaryPassword ?? _oldPasswordController.text,
             newPassword: _newPasswordController.text,
           );
       // BE thu hồi mọi phiên khi đổi mật khẩu: đăng xuất cục bộ rồi mời đăng nhập lại bằng mật khẩu mới
@@ -103,9 +110,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8),
-          child: LiquidGlassIconButton(icon: LucideIcons.arrowLeft, size: 40, tooltip: 'Quay lại', onPressed: () => context.pop()),
+          child: LiquidGlassIconButton(icon: LucideIcons.arrowLeft, size: 40, tooltip: 'Quay lại', onPressed: () => _leave()),
         ),
-        actions: [TextButton(onPressed: _isLoading ? null : () => context.pop(), child: const Text('Hủy'))],
+        actions: [TextButton(onPressed: _isLoading ? null : () => _leave(), child: const Text('Hủy'))],
       ),
       body: AmbientGlassBackground(
         child: SingleChildScrollView(
@@ -157,29 +164,31 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text('Mật khẩu hiện tại', style: AppTypography.bodyMedium(context))),
-                          TextButton(
-                            key: const ValueKey('forgot-password'),
-                            onPressed: () => context.push('/forgot-password'),
-                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                            child: const Text('Quên mật khẩu?'),
-                          ),
-                        ],
-                      ),
-                      TextFormField(
-                        key: const ValueKey('old-password'),
-                        controller: _oldPasswordController,
-                        obscureText: _obscureOld,
-                        decoration: InputDecoration(
-                          hintText: 'Nhập mật khẩu hiện tại',
-                          prefixIcon: const Icon(LucideIcons.lock, size: 18),
-                          suffixIcon: _suffix(_obscureOld, () => setState(() => _obscureOld = !_obscureOld)),
+                      if (widget.temporaryPassword == null) ...[
+                        Row(
+                          children: [
+                            Expanded(child: Text('Mật khẩu hiện tại', style: AppTypography.bodyMedium(context))),
+                            TextButton(
+                              key: const ValueKey('forgot-password'),
+                              onPressed: () => context.push('/forgot-password'),
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                              child: const Text('Quên mật khẩu?'),
+                            ),
+                          ],
                         ),
-                        validator: (val) => (val == null || val.isEmpty) ? 'Vui lòng nhập mật khẩu hiện tại.' : null,
-                      ),
-                      const SizedBox(height: 16),
+                        TextFormField(
+                          key: const ValueKey('old-password'),
+                          controller: _oldPasswordController,
+                          obscureText: _obscureOld,
+                          decoration: InputDecoration(
+                            hintText: 'Nhập mật khẩu hiện tại',
+                            prefixIcon: const Icon(LucideIcons.lock, size: 18),
+                            suffixIcon: _suffix(_obscureOld, () => setState(() => _obscureOld = !_obscureOld)),
+                          ),
+                          validator: (val) => (val == null || val.isEmpty) ? 'Vui lòng nhập mật khẩu hiện tại.' : null,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Text('Mật khẩu mới', style: AppTypography.bodyMedium(context)),
                       const SizedBox(height: 8),
                       TextFormField(
@@ -191,7 +200,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                           prefixIcon: const Icon(LucideIcons.keyRound, size: 18),
                           suffixIcon: _suffix(_obscureNew, () => setState(() => _obscureNew = !_obscureNew)),
                         ),
-                        validator: (val) => (val == null || val.length < 8) ? 'Mật khẩu mới phải từ 8 ký tự trở lên.' : null,
+                        validator: (val) => newPasswordError(val ?? ''),
                       ),
                       const SizedBox(height: 16),
                       Text('Xác nhận mật khẩu mới', style: AppTypography.bodyMedium(context)),
@@ -267,7 +276,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: _isLoading ? null : () => context.pop(),
+                  onPressed: _isLoading ? null : () => _leave(),
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: const StadiumBorder()),
                   child: const Text('Hủy bỏ'),
                 ),

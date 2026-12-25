@@ -99,8 +99,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                     onChanged: (_) => setState(() {}),
                     validator: (value) {
                       if (value == null || value.isEmpty) return 'Vui lòng nhập mật khẩu mới.';
-                      if (value.length < 8) return 'Mật khẩu tối thiểu 8 ký tự.';
-                      return null;
+                      return newPasswordError(value);
                     },
                   ),
                   const SizedBox(height: 12),

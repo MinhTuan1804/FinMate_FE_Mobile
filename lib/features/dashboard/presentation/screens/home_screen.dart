@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:finmate/features/survey/presentation/controllers/survey_controller.dart';
+import 'package:finmate/features/notifications/presentation/notification_capture_scope.dart';
+import 'package:finmate/features/transactions/presentation/widgets/notification_access_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -93,6 +96,12 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                // Thiếu quyền thì không tự theo dõi được: nói ngay ở trang chủ, không đợi người dùng mở màn Giao dịch.
+                if (ref.watch(notificationAccessEnabledProvider).valueOrNull == false)
+                  NotificationAccessCard(
+                    margin: const EdgeInsets.only(top: 12),
+                    onOpenSettings: () => ref.read(notificationBridgeProvider).openNotificationAccessSettings(),
+                  ),
                 const SizedBox(height: 16),
                 _AccountChipRow(),
                 const SizedBox(height: 16),
@@ -104,7 +113,8 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 _buildQuickActions(context),
                 const SizedBox(height: 16),
-                _buildMethodShortcut(context),
+                // Thoát app giữa chuỗi thiết lập thì khảo sát vẫn 'pending' trên server: dẫn lại từ đây.
+                _buildMethodShortcut(context, surveyPending: ref.watch(surveyControllerProvider).valueOrNull?.isPending ?? false),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -525,10 +535,10 @@ class HomeScreen extends ConsumerWidget {
 
   // Luồng 2 (B1 hub): lối tắt "Xem phương pháp" -> B5 Cách quản lý của tôi. Trước đây Trang chủ
   // không có đường nào tới B5 ngoài việc đi vòng qua Hồ sơ -> "Cách quản lý tài chính" (B4).
-  Widget _buildMethodShortcut(BuildContext context) {
+  Widget _buildMethodShortcut(BuildContext context, {required bool surveyPending}) {
     return InkWell(
       borderRadius: GlassRadius.roundedCard,
-      onTap: () => context.push('/finance-methods/my-methods'),
+      onTap: () => context.push(surveyPending ? '/survey' : '/finance-methods/my-methods'),
       child: GlassCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
@@ -552,13 +562,13 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Cách quản lý của bạn',
+                    surveyPending ? 'Hoàn thiện thiết lập' : 'Cách quản lý của bạn',
                     style: GlassTypography.bodyLg(
                       color: GlassColors.textPrimary,
                     ).copyWith(fontWeight: FontWeight.w600),
                   ),
                   Text(
-                    'Xem phương pháp và các hũ đang dùng',
+                    surveyPending ? 'Trả lời khảo sát để nhận kế hoạch phù hợp' : 'Xem phương pháp và các hũ đang dùng',
                     style: GlassTypography.bodySm(),
                   ),
                 ],

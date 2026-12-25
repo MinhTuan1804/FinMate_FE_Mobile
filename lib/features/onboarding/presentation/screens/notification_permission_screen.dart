@@ -13,17 +13,54 @@ import 'package:finmate/shared/widgets/glass/glass_card.dart';
 /// đọc thông báo một lần duy nhất (§16.4). Không có trong Stitch gốc, tự thiết kế theo phong cách
 /// Glass đã dùng cho [AiConsentScreen]. Quyền hệ thống Android không thể ép buộc nên luôn có nút
 /// "Bỏ qua" — `notification_access_card.dart` ở màn Giao dịch vẫn là nơi bật lại sau này.
-class NotificationPermissionScreen extends StatelessWidget {
+class NotificationPermissionScreen extends StatefulWidget {
   const NotificationPermissionScreen({super.key});
 
-  Future<void> _enable(BuildContext context) async {
-    await sharedNotificationBridge.openNotificationAccessSettings();
-    // Mở màn cài đặt hệ thống không trả kết quả đồng bộ (OS permission) — đi tiếp luồng ngay,
-    // trạng thái thật được đọc lại ở Transactions screen (NotificationAccessCard) sau đó.
-    if (context.mounted) context.go('/survey');
+  @override
+  State<NotificationPermissionScreen> createState() => _NotificationPermissionScreenState();
+}
+
+class _NotificationPermissionScreenState extends State<NotificationPermissionScreen> with WidgetsBindingObserver {
+  /// Đã mở cài đặt hệ thống, chờ người dùng quay lại để đọc trạng thái quyền.
+  bool _waiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  void _skip(BuildContext context) => context.go('/survey');
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _enable() async {
+    _waiting = true;
+    await sharedNotificationBridge.openNotificationAccessSettings();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _waiting) _checkAccess();
+  }
+
+  // Mở cài đặt không trả kết quả: chỉ đi tiếp khi quyền thật sự đã bật, chưa bật thì ở lại và nói rõ.
+  Future<void> _checkAccess() async {
+    final enabled = await sharedNotificationBridge.isNotificationAccessEnabled();
+    if (!mounted || !_waiting) return;
+    if (enabled) {
+      _waiting = false;
+      context.go('/survey');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Quyền đọc thông báo chưa được bật. Bật lại hoặc chọn "Bỏ qua".')),
+      );
+    }
+  }
+
+  void _skip() => context.go('/survey');
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +106,7 @@ class NotificationPermissionScreen extends StatelessWidget {
                 GlassPrimaryButton(
                   key: const ValueKey('notif-permission-enable'),
                   label: 'Cấp quyền truy cập thông báo',
-                  onPressed: () => _enable(context),
+                  onPressed: _enable,
                 ),
                 const SizedBox(height: 12),
                 GlassGhostButton(
@@ -81,7 +118,7 @@ class NotificationPermissionScreen extends StatelessWidget {
                 GlassGhostButton(
                   key: const ValueKey('notif-permission-skip'),
                   label: 'Bỏ qua (có thể bật sau trong Cá nhân)',
-                  onPressed: () => _skip(context),
+                  onPressed: _skip,
                 ),
               ],
             ),

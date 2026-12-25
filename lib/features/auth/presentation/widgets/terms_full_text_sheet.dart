@@ -50,7 +50,7 @@ void showTermsFullTextSheet(BuildContext context) {
               _bullet(
                 'Phân loại chi tiêu bằng AI',
                 'để xếp từng món vào đúng danh mục, FinMate gửi tên món trên hóa đơn và cụm sản phẩm trong tin nhắn, giọng nói (đã bỏ số tiền) cho dịch vụ AI '
-                    'của bên thứ ba: Google Gemini, hoặc OpenRouter và nhà cung cấp mô hình mà OpenRouter chọn khi Gemini quá tải. Họ xử lý theo chính sách riêng của họ. '
+                    'của bên thứ ba: Google Gemini. Họ xử lý theo chính sách riêng của họ. '
                     'FinMate không tự bỏ được tên người hay cửa hàng nếu bạn nhắc trong câu.',
               ),
               _bullet(

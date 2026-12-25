@@ -71,7 +71,14 @@ class AuthRepository implements IAuthRepository {
       fromJsonT: (json) => json as Map<String, dynamic>,
     );
 
-    return _saveTokensAndLoadProfile(response.data!);
+    final data = response.data!;
+    if (data['mustChangePassword'] == true) {
+      // Mật khẩu tạm từ email mời: máy chủ chỉ cho đổi mật khẩu, nên lưu token để gọi đổi và chưa tải hồ sơ
+      _forgetProfile();
+      await tokenStorage.saveTokens(accessToken: data['accessToken'] as String, refreshToken: data['refreshToken'] as String);
+      throw ApiException(message: 'Bạn cần đổi mật khẩu tạm trước khi dùng tiếp.', code: 'AUTH_PASSWORD_CHANGE_REQUIRED', statusCode: 403);
+    }
+    return _saveTokensAndLoadProfile(data);
   }
 
   /// Backend chỉ trả token khi đăng nhập; hồ sơ lấy riêng từ users/me

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:finmate/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:finmate/features/finance_methods/presentation/screens/b4_recommendations_screen.dart';
 import '../../fixtures/fixture.dart';
@@ -82,6 +83,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('method-skip-recommendation')), findsNothing);
+    });
+
+    testWidgets('không có màn phía dưới (đi từ chuỗi thiết lập): có "Để sau" về trang chủ', (tester) async {
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const RecommendationsScreen()),
+        GoRoute(path: '/home', builder: (_, __) => const Text('trang chủ')),
+      ]);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(testApiClient(_adapter()))],
+        child: MaterialApp.router(routerConfig: router),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('method-later')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('trang chủ'), findsOneWidget);
     });
 
     testWidgets('chọn một cách từ catalog: gửi đúng body', (tester) async {

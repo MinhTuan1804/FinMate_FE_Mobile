@@ -11,8 +11,8 @@ class ConsentVersions {
   // Điều khoản sử dụng + Chính sách quyền riêng tư KHÔNG còn là hằng ở đây: số phiên bản là của văn bản Admin xuất bản ở máy chủ
   // (GET /legal/terms trả `version`), và app gửi đúng số của văn bản vừa hiển thị khi người dùng đồng ý.
 
-  /// Công tắc phân loại bằng AI trong Hồ sơ (bật lại sau khi tắt). Gửi tên món trên hóa đơn và cụm sản phẩm trong tin nhắn/giọng nói (đã bỏ số tiền) cho Google Gemini (dự phòng: OpenRouter) để phân loại.
-  /// Bản 2: thêm OpenRouter. Bản 3: thêm chat và giọng nói
+  /// Công tắc phân loại bằng AI trong Hồ sơ (bật lại sau khi tắt). Gửi tên món trên hóa đơn và cụm sản phẩm trong tin nhắn/giọng nói (đã bỏ số tiền) cho Google Gemini để phân loại.
+  /// Bản 3: thêm chat và giọng nói
   static const ai = 3;
 
   /// Đóng góp chữ hóa đơn đã ẩn thông tin cá nhân + danh mục cuối cùng để cải thiện phân loại

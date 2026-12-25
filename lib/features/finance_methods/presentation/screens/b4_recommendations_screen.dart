@@ -69,15 +69,21 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
         appBar: glassAppBar(
           context,
           title: 'Gợi ý cho bạn',
-          actions: showChangeMethodAction
-              ? [
-                  TextButton(
-                    key: const ValueKey('method-change-method-shortcut'),
-                    onPressed: _jumpToCatalog,
-                    child: Text('Đổi cách quản lý', style: GlassTypography.bodyMd(color: GlassColors.accentSkyBlue)),
-                  ),
-                ]
-              : null,
+          actions: [
+            if (showChangeMethodAction)
+              TextButton(
+                key: const ValueKey('method-change-method-shortcut'),
+                onPressed: _jumpToCatalog,
+                child: Text('Đổi cách quản lý', style: GlassTypography.bodyMd(color: GlassColors.accentSkyBlue)),
+              ),
+            // Đi từ chuỗi thiết lập thì không có màn nào phía dưới: phải có lối ra mà không ép chọn phương pháp.
+            if (!Navigator.of(context).canPop())
+              TextButton(
+                key: const ValueKey('method-later'),
+                onPressed: () => context.go('/home'),
+                child: Text('Để sau', style: GlassTypography.bodyMd(color: GlassColors.textMuted)),
+              ),
+          ],
         ),
         body: SafeArea(
           child: ListView(

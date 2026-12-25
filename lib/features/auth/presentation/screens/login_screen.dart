@@ -71,10 +71,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.read(authControllerProvider);
     final error = authState.error;
     final notVerified = error is ApiException && error.code == 'AUTH_EMAIL_NOT_VERIFIED';
+    final mustChange = error is ApiException && error.code == 'AUTH_PASSWORD_CHANGE_REQUIRED';
     setState(() {
       _isLoading = false;
-      _error = authState.hasError && !notVerified ? errorMessage(error!) : null;
+      _error = authState.hasError && !notVerified && !mustChange ? errorMessage(error!) : null;
     });
+    if (mustChange) {
+      context.go('/change-temporary-password', extra: _passwordController.text); // go: đổi xong thì màn đăng nhập được dựng lại, hiện thông báo
+      return;
+    }
     if (notVerified) {
       context.push('/verify-otp', extra: _emailController.text.trim());
       return;
@@ -184,19 +189,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 16),
                   GlassPrimaryButton(label: 'Đăng nhập', onPressed: _submit, loading: isLoading),
 
-                  const SizedBox(height: 20),
-                  _socialDivider(),
-                  const SizedBox(height: 16),
-                  GlassSecondaryButton(
-                    label: 'Đăng nhập với Google',
-                    onPressed: () {
-                      // Đăng nhập Google chưa làm trong bản này — báo rõ cho người dùng
-                      // thay vì để nút bấm không phản hồi gì.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Đăng nhập với Google chưa khả dụng, vui lòng dùng email.')),
-                      );
-                    },
-                  ),
 
                   const SizedBox(height: 24),
                   Row(
@@ -219,19 +211,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _socialDivider() {
-    return Row(
-      children: [
-        Expanded(child: Divider(color: GlassColors.secondarySurface, thickness: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text('Hoặc đăng nhập với', style: GlassTypography.bodySm()),
-        ),
-        Expanded(child: Divider(color: GlassColors.secondarySurface, thickness: 1)),
-      ],
     );
   }
 }

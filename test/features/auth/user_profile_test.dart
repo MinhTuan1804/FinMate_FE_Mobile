@@ -83,7 +83,7 @@ void main() {
     final sent = adapter.to('/users/me/consents');
     expect(sent.map((r) => r.method), ['POST', 'POST']);
     expect(sent.first.data, {'kind': 'ai', 'version': ConsentVersions.ai});
-    expect(ConsentVersions.ai, 3); // bản 2 thêm OpenRouter, bản 3 thêm chat và giọng nói: người đã đồng ý bản cũ phải đồng ý lại
+    expect(ConsentVersions.ai, 3); // bản 3 thêm chat và giọng nói: người đã đồng ý bản cũ phải đồng ý lại
     expect(sent.last.data, {'kind': 'terms', 'version': 9}, reason: 'số của văn bản đã hiển thị, không có số cứng trong app');
   });
 

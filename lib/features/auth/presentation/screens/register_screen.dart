@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:finmate/shared/widgets/glass/password_strength_meter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -165,8 +166,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     onChanged: (_) => setState(() {}),
                     validator: (value) {
                       if (value == null || value.isEmpty) return 'Vui lòng nhập mật khẩu';
-                      if (value.length < 8) return 'Mật khẩu phải có ít nhất 8 ký tự';
-                      return null;
+                      return newPasswordError(value);
                     },
                   ),
                   const SizedBox(height: 18),
@@ -248,19 +248,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     loading: _isLoading,
                   ),
 
-                  const SizedBox(height: 20),
-                  _socialDivider(),
-                  const SizedBox(height: 16),
-                  GlassSecondaryButton(
-                    label: 'Đăng ký nhanh với Google',
-                    onPressed: () {
-                      // Đăng nhập Google chưa làm trong bản này — báo rõ cho người dùng
-                      // thay vì để nút bấm không phản hồi gì.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Đăng ký nhanh với Google chưa khả dụng, vui lòng dùng email.')),
-                      );
-                    },
-                  ),
 
                   const SizedBox(height: 20),
                   Row(
@@ -283,19 +270,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _socialDivider() {
-    return Row(
-      children: [
-        Expanded(child: Divider(color: GlassColors.secondarySurface, thickness: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text('Hoặc đăng ký nhanh với', style: GlassTypography.bodySm()),
-        ),
-        Expanded(child: Divider(color: GlassColors.secondarySurface, thickness: 1)),
-      ],
     );
   }
 }
