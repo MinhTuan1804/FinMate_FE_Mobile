@@ -59,6 +59,34 @@ void main() {
     fail = false;
   });
 
+  RouteAdapter paidAdapter(String planCode) => RouteAdapter((o) {
+        if (o.path.contains('/plans')) return respondFixture('subscriptions_plans');
+        if (o.path.contains('/orders')) return respondFixture('subscriptions_orders');
+        final me = fixture('subscriptions_me');
+        (me['data'] as Map<String, dynamic>).addAll({
+          'planCode': planCode,
+          'isFree': false,
+          'expiresAt': '2027-02-03T05:00:00Z',
+          'nextPurchaseStartsAt': '2027-02-03T05:00:00Z',
+        });
+        return respondJson(me);
+      });
+
+  testWidgets('gói đang dùng ghi Gia hạn kèm ngày hết hạn, không còn chữ Mua', (tester) async {
+    await pump(tester, paidAdapter('pro'));
+
+    expect(find.text('Gia hạn Pro'), findsOneWidget);
+    expect(find.text('Mua Pro'), findsNothing);
+    expect(find.text('Đang dùng đến 03/02/2027'), findsOneWidget);
+  });
+
+  testWidgets('đang dùng gói khác thì gói mua thêm báo trước ngày bắt đầu', (tester) async {
+    await pump(tester, paidAdapter('family'));
+
+    expect(find.text('Mua Pro'), findsOneWidget);
+    expect(find.text('Mua bây giờ sẽ bắt đầu từ 03/02/2027'), findsOneWidget);
+  });
+
   testWidgets('ở 320dp không tràn bố cục', (tester) async {
     await pump(tester, okAdapter(), width: 320);
     expect(tester.takeException(), isNull);

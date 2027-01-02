@@ -325,6 +325,10 @@ class _PlanCard extends ConsumerWidget {
     final cycleYearly = yearly ? plan.yearlyPriceCents != null || plan.monthlyPriceCents == null : plan.monthlyPriceCents == null;
     final amount = cycleYearly ? plan.yearlyPriceCents : plan.monthlyPriceCents;
     final unit = cycleYearly ? '/ năm' : '/ tháng';
+    final mine = ref.watch(mySubscriptionProvider).valueOrNull;
+    // Gói trả phí đang chạy: kỳ mua thêm được máy chủ xếp sau nó, không đổi gói ngay
+    final running = mine == null || mine.isFree ? null : mine;
+    final current = running?.planCode == plan.code;
     return LiquidGlassCard(
       variant: plan.isFree ? LiquidGlassVariant.standard : LiquidGlassVariant.iridescentHero,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -370,9 +374,18 @@ class _PlanCard extends ConsumerWidget {
             ),
           if (!plan.isFree && amount != null) ...[
             const SizedBox(height: 14),
+            if (running != null) ...[
+              Text(
+                current && running.expiresAt != null
+                    ? 'Đang dùng đến ${_dateFmt.format(running.expiresAt!)}'
+                    : 'Mua bây giờ sẽ bắt đầu từ ${_dateFmt.format(running.nextPurchaseStartsAt)}',
+                style: AppTypography.caption(context).copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+            ],
             LiquidGlassPillButton(
               key: ValueKey('buy-${plan.code}'),
-              label: 'Mua ${plan.name}',
+              label: current ? 'Gia hạn ${plan.name}' : 'Mua ${plan.name}',
               icon: LucideIcons.qrCode,
               isFullWidth: true,
               onPressed: () => _buy(context, ref, cycleYearly ? 'Yearly' : 'Monthly'),
