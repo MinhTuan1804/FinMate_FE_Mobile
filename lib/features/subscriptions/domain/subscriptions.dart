@@ -1,5 +1,5 @@
-/// Gói đăng ký phía app. Việc mua diễn ra trên website (SePay): app chỉ xin liên kết [WebSessionLinkEntity]
-/// rồi mở bằng trình duyệt, không có luồng thanh toán trong app. `cycle`/`status` ở đây là PascalCase nguyên văn
+/// Gói đăng ký phía app. Thanh toán qua trang SePay mở trong app ([CheckoutFormEntity]); bản thử nghiệm, trước khi
+/// đưa lên Google Play phải xem lại (Play hạn chế bán gói số bằng cổng thanh toán riêng trong app). `cycle`/`status` ở đây là PascalCase nguyên văn
 /// (enum C# qua JsonStringEnumConverter toàn cục, không qua mapper lowercase nào) — ví dụ "Monthly"/"Yearly",
 /// "Pending"/"Paid"/"Cancelled"/"Expired"/"Voided"/"NeedsReview".
 library;
@@ -193,5 +193,18 @@ class WebSessionLinkEntity {
   factory WebSessionLinkEntity.fromJson(Map<String, dynamic> json) => WebSessionLinkEntity(
         url: json['url'] as String,
         expiresAt: DateTime.parse(json['expiresAt'] as String).toLocal(),
+      );
+}
+
+/// Form đã ký mà app POST sang SePay. [fields] phải giữ nguyên thứ tự backend gửi (chữ ký tính theo thứ tự đó).
+class CheckoutFormEntity {
+  final String actionUrl;
+  final Map<String, String> fields;
+
+  const CheckoutFormEntity({required this.actionUrl, required this.fields});
+
+  factory CheckoutFormEntity.fromJson(Map<String, dynamic> json) => CheckoutFormEntity(
+        actionUrl: json['actionUrl'] as String,
+        fields: Map<String, String>.from(json['fields'] as Map),
       );
 }

@@ -124,6 +124,7 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     // Chỉ cho lệnh biết là chậm (vd. AI chọn cách quản lý ~7 giây); lệnh thường giữ hạn chờ mặc định.
     Duration? receiveTimeout,
+    Map<String, String>? headers,
     required T Function(dynamic json) fromJsonT,
   }) async {
     try {
@@ -131,7 +132,7 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
-        options: receiveTimeout == null ? null : Options(receiveTimeout: receiveTimeout),
+        options: receiveTimeout == null && headers == null ? null : Options(receiveTimeout: receiveTimeout, headers: headers),
       );
       return _parse(response, fromJsonT);
     } on DioException catch (e) {

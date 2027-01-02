@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:finmate/core/format/money.dart';
 import 'package:finmate/core/network/api_exceptions.dart';
 import 'package:finmate/shared/widgets/glass/glass_error_snackbar.dart';
@@ -11,28 +10,13 @@ import 'package:finmate/core/theme/app_colors.dart';
 import 'package:finmate/core/theme/app_spacing.dart';
 import 'package:finmate/core/theme/app_typography.dart';
 import 'package:finmate/core/widgets/glass/liquid_glass.dart';
+import 'package:finmate/features/subscriptions/data/subscriptions_repository.dart';
 import 'package:finmate/features/subscriptions/domain/subscriptions.dart';
 import 'package:finmate/features/subscriptions/presentation/controllers/subscriptions_controller.dart';
 
-/// Màn H14 & H15: Gói đăng ký và lịch sử thanh toán. Việc mua diễn ra trên web (app chỉ xin liên kết rồi mở trình duyệt).
+/// Màn H14 & H15: Gói đăng ký và lịch sử thanh toán. Mua bằng trang SePay mở ngay trong app.
 class SubscriptionScreen extends ConsumerWidget {
   const SubscriptionScreen({super.key});
-
-  Future<void> _openCheckout(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final link = await ref.read(webSessionActionProvider)();
-      final uri = Uri.tryParse(link.url);
-      if (uri == null || uri.scheme != 'https') {
-        messenger.showSnackBar(const SnackBar(content: Text('Liên kết thanh toán không hợp lệ.')));
-        return;
-      }
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened) messenger.showSnackBar(const SnackBar(content: Text('Không mở được trình duyệt.')));
-    } catch (e) {
-      showAppErrorSnackBar(messenger, e);
-    }
-  }
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(mySubscriptionProvider);
@@ -68,13 +52,7 @@ class SubscriptionScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               const _PlansList(),
               const SizedBox(height: 20),
-              LiquidGlassPillButton(
-                label: 'Mua hoặc gia hạn gói trên web',
-                icon: LucideIcons.externalLink,
-                isFullWidth: true,
-                onPressed: () => _openCheckout(context, ref),
-              ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 8),
               Text('LỊCH SỬ THANH TOÁN', style: AppTypography.sectionLabel(context)),
               const SizedBox(height: 12),
               const _OrdersList(),
@@ -107,7 +85,7 @@ class SubscriptionScreen extends ConsumerWidget {
 
 final _dateFmt = DateFormat('dd/MM/yyyy');
 
-/// Chu kỳ giá đang xem (true = theo năm). Chỉ đổi cách hiển thị giá trên thẻ gói, không ảnh hưởng đơn mua (mua trên web).
+/// Chu kỳ giá đang xem (true = theo năm); nút mua trên thẻ gói mua đúng chu kỳ đang hiện.
 final _yearlyProvider = StateProvider.autoDispose<bool>((ref) => true);
 
 /// Phần trăm tiết kiệm khi mua theo năm so với 12 tháng, tính từ giá thật của gói trả phí đầu tiên có đủ hai giá; null nếu không tính được.
@@ -311,14 +289,38 @@ class _PlansList extends ConsumerWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
+class _PlanCard extends ConsumerWidget {
   const _PlanCard({required this.plan, required this.yearly});
 
   final SubscriptionPlanEntity plan;
   final bool yearly;
 
+  Future<void> _buy(BuildContext context, WidgetRef ref, String cycle) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final open = ref.read(sepayCheckoutOpenerProvider);
+    // Giữ container: trang thanh toán mở lâu, thẻ này có thể đã bị dựng lại khi quay về
+    final container = ProviderScope.containerOf(context);
+    try {
+      final form = await ref.read(subscriptionsRepositoryProvider).checkout(planId: plan.id, cycle: cycle);
+      if (!context.mounted) return;
+      final result = await open(context, form);
+      // Trạng thái trên URL không cấp gì cả: backend tự hỏi SePay, app chỉ tải lại
+      container.invalidate(mySubscriptionProvider);
+      container.invalidate(subscriptionOrdersProvider);
+      final message = switch (result) {
+        'success' => 'Đã thanh toán. Gói sẽ kích hoạt khi máy chủ xác nhận, kéo xuống để tải lại.',
+        'error' => 'Thanh toán không thành công.',
+        'cancel' => 'Bạn đã hủy thanh toán.',
+        _ => null,
+      };
+      if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      showAppErrorSnackBar(messenger, e);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Theo chu kỳ đang chọn; gói chỉ có một loại giá thì hiện loại đó.
     final cycleYearly = yearly ? plan.yearlyPriceCents != null || plan.monthlyPriceCents == null : plan.monthlyPriceCents == null;
     final amount = cycleYearly ? plan.yearlyPriceCents : plan.monthlyPriceCents;
@@ -366,6 +368,16 @@ class _PlanCard extends StatelessWidget {
                 ],
               ),
             ),
+          if (!plan.isFree && amount != null) ...[
+            const SizedBox(height: 14),
+            LiquidGlassPillButton(
+              key: ValueKey('buy-${plan.code}'),
+              label: 'Mua ${plan.name}',
+              icon: LucideIcons.qrCode,
+              isFullWidth: true,
+              onPressed: () => _buy(context, ref, cycleYearly ? 'Yearly' : 'Monthly'),
+            ),
+          ],
         ],
       ),
     );

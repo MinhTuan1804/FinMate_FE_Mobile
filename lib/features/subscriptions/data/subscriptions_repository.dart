@@ -50,4 +50,21 @@ class SubscriptionsRepository {
     );
     return response.data!;
   }
+
+  /// Làm thay phần việc của website thanh toán (chưa có): đổi mã một lần lấy phiên rồi tạo đơn.
+  Future<CheckoutFormEntity> checkout({required String planId, required String cycle}) async {
+    final link = await createWebSession(planId: planId);
+    final session = await apiClient.post(
+      '/api/v1/billing/web/session',
+      data: {'code': Uri.parse(link.url).queryParameters['code']},
+      fromJsonT: (json) => (json as Map<String, dynamic>)['sessionToken'] as String,
+    );
+    final response = await apiClient.post(
+      '/api/v1/billing/web/checkout',
+      data: {'planId': planId, 'cycle': cycle},
+      headers: {'X-Billing-Session': session.data!},
+      fromJsonT: (json) => CheckoutFormEntity.fromJson(json as Map<String, dynamic>),
+    );
+    return response.data!;
+  }
 }
