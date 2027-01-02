@@ -23,11 +23,13 @@ class AssistantRepository {
     String? accountId,
     String? clientRequestId,
     Map<String, dynamic>? itemContext,
+    DateTime? saidAt, // chỉ khi gửi muộn câu giữ ở máy: server ghi theo lúc người dùng nói
   }) async {
     final response = await apiClient.post(
       '/api/v1/transactions/chat',
       data: {
         'text': text,
+        if (saidAt != null) 'saidAt': saidAt.toUtc().toIso8601String(),
         if (itemContext != null) 'itemContext': itemContext,
         if (accountId != null) 'financialAccountId': accountId,
         if (clientRequestId != null) 'clientRequestId': clientRequestId,
@@ -100,6 +102,7 @@ class AssistantRepository {
     String filePath, {
     String? accountId,
     String? clientRequestId,
+    DateTime? saidAt,
   }) async {
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(
@@ -107,6 +110,7 @@ class AssistantRepository {
         filename: p.basename(filePath),
         contentType: DioMediaType('audio', 'mp4'),
       ),
+      if (saidAt != null) 'saidAt': saidAt.toUtc().toIso8601String(),
       if (accountId != null) 'financialAccountId': accountId,
       if (clientRequestId != null) 'clientRequestId': clientRequestId,
     });

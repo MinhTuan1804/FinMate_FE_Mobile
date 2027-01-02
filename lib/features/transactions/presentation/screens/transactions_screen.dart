@@ -377,7 +377,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   }
 
                   return RefreshIndicator(
-                    onRefresh: controller.loadTransactions,
+                    // Kéo làm mới phải lấy cả số dư mới (vd. giao dịch vừa ghi ở thiết bị khác), không chỉ danh sách
+                    onRefresh: () async {
+                      await controller.loadTransactions();
+                      await ref.read(dataRefreshProvider)();
+                    },
                     child: ListView.builder(
                       controller: _scrollController,
                       physics: const AlwaysScrollableScrollPhysics(),

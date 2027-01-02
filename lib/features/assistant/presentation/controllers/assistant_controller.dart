@@ -1018,7 +1018,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     final held = store == null
         ? null
         : (await store.all()).where((m) => m.kind == PendingKind.text && m.content == outgoing && _heldThisSession.contains(m.id)).firstOrNull;
-    final reached = await _deliver(outgoing, held?.id ?? const Uuid().v4(), source, fromQueue: held != null);
+    final reached = await _deliver(outgoing, held?.id ?? const Uuid().v4(), source, fromQueue: held != null, saidAt: held?.createdAt);
     if (held != null) {
       if (reached) {
         await store!.remove(held.id);
@@ -1072,6 +1072,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     String requestId,
     DraftSource source, {
     bool fromQueue = false,
+    DateTime? saidAt,
   }) async {
     state = state.copyWith(isSending: true);
     try {
@@ -1080,13 +1081,14 @@ class AssistantController extends StateNotifier<AssistantState> {
         final analysis = await repository.analyze(text);
         if (!mounted) return true;
         _askedPurchase = analysis.intent == _purchaseNeedsAmount ? text : null;
-        await _decideLocally(local, analysis, text, requestId, source);
+        await _decideLocally(local, analysis, text, requestId, source, saidAt: saidAt);
       } else {
         final reply = await repository.chat(
           text,
           accountId: state.selectedAccountId,
           clientRequestId: requestId,
           itemContext: _itemContext(),
+          saidAt: saidAt,
         );
         if (!mounted) return true;
         _askedPurchase = reply.intent == _purchaseNeedsAmount ? text : null;
@@ -1146,8 +1148,9 @@ class AssistantController extends StateNotifier<AssistantState> {
                 item.id,
                 item.source,
                 fromQueue: true,
+                saidAt: item.createdAt,
               )
-            : await _deliverVoice(item.content, item.id, fromQueue: true);
+            : await _deliverVoice(item.content, item.id, fromQueue: true, saidAt: item.createdAt);
         if (!reached) return;
         // Gửi lại ghi âm mà máy chủ báo lỗi: nút Thử lại trên lỗi đó cần tệp, không xoá
         await store.remove(item.id, keepFile: _failedVoices.length > failedVoicesBefore);
@@ -1167,6 +1170,7 @@ class AssistantController extends StateNotifier<AssistantState> {
     String path,
     String requestId, {
     bool fromQueue = false,
+    DateTime? saidAt,
   }) async {
     state = state.copyWith(isSending: true);
     try {
@@ -1181,12 +1185,14 @@ class AssistantController extends StateNotifier<AssistantState> {
           voice.transcript,
           requestId,
           DraftSource.voice,
+          saidAt: saidAt,
         );
       } else {
         final voice = await repository.voiceChat(
           path,
           accountId: state.selectedAccountId,
           clientRequestId: requestId,
+          saidAt: saidAt,
         );
         if (!mounted) return true;
         _add(UserText(_nextId++, voice.transcript));
@@ -1221,12 +1227,13 @@ class AssistantController extends StateNotifier<AssistantState> {
     ChatAnalysis analysis,
     String text,
     String requestId,
-    DraftSource source,
-  ) async {
+    DraftSource source, {
+    DateTime? saidAt,
+  }) async {
     final decision = await local.decider.decide(
       analysis,
       accountId: state.selectedAccountId,
-      now: DateTime.now(),
+      now: saidAt ?? DateTime.now(),
       source: source,
     );
     if (!mounted) return;

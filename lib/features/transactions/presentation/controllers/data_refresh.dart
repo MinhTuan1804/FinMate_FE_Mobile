@@ -1,3 +1,4 @@
+import 'package:finmate/core/database/app_database.dart';
 import 'package:finmate/core/database/pending_totals.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,9 +23,22 @@ final dataRefreshProvider = Provider<Future<void> Function()>((ref) => () => ref
 Future<void> refreshDerivedData(Ref ref) async {
   ref.read(dataRevisionProvider.notifier).state++;
   ref.invalidate(pendingTotalsProvider); // phần chờ gửi vừa đổi (ghi mới hoặc vừa đồng bộ): trang chủ và widget cộng lại
-  // Báo cáo của màn đang không mở cũng phải mới trong bản lưu (chạy nền)
-  unawaited(ref.read(apiClientProvider).refreshCached('/api/v1/reports/'));
+  final db = ref.read(databaseProvider);
+  final api = ref.read(apiClientProvider);
+  final sent = await db.lastSettlingId(); // chỉ những khoản đã gửi TRƯỚC lần tải này mới chắc nằm trong số mới
+  // Báo cáo của màn đang không mở cũng phải mới trong bản lưu
+  final reports = api.refreshCached('/api/v1/reports/');
   await ref.read(accountsControllerProvider.notifier).load();
+  if (sent != null) {
+    await reports;
+    // Mất mạng thì số vừa "tải" là bản lưu cũ: giữ phần cộng tạm
+    if (!api.offline.value && ref.read(accountsControllerProvider).hasValue) {
+      await db.clearSettling(sent);
+      ref.invalidate(pendingTotalsProvider);
+    }
+  } else {
+    unawaited(reports);
+  }
   await ref.read(planningControllerProvider.notifier).loadPlanningData(silent: true);
   ref.invalidate(monthlySummaryProvider);
   ref.invalidate(categoryBreakdownProvider);

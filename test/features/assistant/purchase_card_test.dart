@@ -34,7 +34,7 @@ class _Repo extends AssistantRepository {
   _Repo({this.failFirst = false}) : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext}) async => ChatReply.fromJson(_chatJson);
+  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext, DateTime? saidAt}) async => ChatReply.fromJson(_chatJson);
 
   /// Trợ lý trước, chat dự phòng: ở đây trợ lý không trả lời được, để thẻ khoản định mua của chat (cái đang được thử) hiện ra.
   @override

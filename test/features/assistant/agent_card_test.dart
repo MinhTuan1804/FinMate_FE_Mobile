@@ -72,13 +72,13 @@ class _Repo extends AssistantRepository {
       : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext}) async {
+  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext, DateTime? saidAt}) async {
     chatted.add(text);
     return chatReply;
   }
 
   @override
-  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId}) async =>
+  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId, DateTime? saidAt}) async =>
       VoiceReply(transcript: 'Nếu thu nhập giảm thì sao', chat: chatReply);
 
   @override

@@ -37,7 +37,7 @@ class _Repo extends AssistantRepository {
   _Repo(this.chatJson, this.answer) : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext}) async => ChatReply.fromJson(chatJson);
+  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext, DateTime? saidAt}) async => ChatReply.fromJson(chatJson);
 
   @override
   Future<AgentAnswer> askAgent(String question) async {

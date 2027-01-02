@@ -106,7 +106,7 @@ class LocalChatDecider {
       for (var i = 0; i < entries.length; i++) {
         final duplicate = await _findDuplicate(entries[i], now);
         if (duplicate != null) duplicates[i] = duplicate;
-        drafts.add(_draftOf(entries[i], accountId, duplicate, source));
+        drafts.add(_draftOf(entries[i], accountId, duplicate, source, now));
       }
       return Drafts(
         drafts,
@@ -120,7 +120,7 @@ class LocalChatDecider {
 
     final entry = entries.single;
     final duplicate = await _findDuplicate(entry, now);
-    final draft = _draftOf(entry, accountId, duplicate, source);
+    final draft = _draftOf(entry, accountId, duplicate, source, now);
     // Còn điều chưa khớp trong câu (vế thiếu tiền, tổng đã nói khác tổng các khoản): luôn hỏi lại, kể cả khi server báo autoSaveOk
     final unresolved = analysis.totalMismatch || analysis.skipped.isNotEmpty;
     if (!unresolved &&
@@ -206,6 +206,7 @@ class LocalChatDecider {
     String? accountId,
     String? duplicate,
     DraftSource source,
+    DateTime now,
   ) {
     final transfer = e.kind == 'transfer';
     final missing = <String>[
@@ -230,7 +231,7 @@ class LocalChatDecider {
       suggestedAccountId: transfer ? null : accountId,
       missingFields: missing,
       source: source,
-      transactedAt: e.occurredAt,
+      transactedAt: e.occurredAt ?? now,
       possibleDuplicateId: duplicate,
     );
   }

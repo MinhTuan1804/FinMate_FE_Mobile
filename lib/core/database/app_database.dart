@@ -103,6 +103,8 @@ final Provider<void> offlineSyncProvider = Provider<void>((ref) {
         await api.get('/api/v1/app-config', cacheOffline: false, fromJsonT: (json) => json); // thành công thì onBackOnline chạy
       } else {
         await sendWaiting();
+        // Đã gửi nhưng số của server chưa tải lại (app bị tắt giữa chừng, hoặc lần tải trước lỗi): tải lại để thôi cộng tạm
+        if (!api.offline.value && await db.lastSettlingId() != null) await refreshDerivedData(ref);
       }
     } catch (_) {
       // chưa có mạng: chu kỳ sau thử lại
@@ -137,11 +139,66 @@ class AppDatabase extends _$AppDatabase implements ResponseCache {
           if (from < 3) await m.createTable(pendingMessages);
           if (from < 4) await m.addColumn(localTransactions, localTransactions.categoryName);
         },
-        // Bản đệm phản hồi GET: bảng thô (không qua drift codegen), tạo nếu chưa có ở mọi lần mở
-        beforeOpen: (_) => customStatement(
-          'CREATE TABLE IF NOT EXISTS cached_responses (key TEXT NOT NULL PRIMARY KEY, body TEXT NOT NULL)',
-        ),
+        // Bảng thô (không qua drift codegen), tạo nếu chưa có ở mọi lần mở: bản đệm phản hồi GET, khoản đã gửi nhưng số của server
+        // chưa tải lại (xem [settlingItems]) và lý do server từ chối một khoản
+        beforeOpen: (_) async {
+          await customStatement('CREATE TABLE IF NOT EXISTS cached_responses (key TEXT NOT NULL PRIMARY KEY, body TEXT NOT NULL)');
+          await customStatement('CREATE TABLE IF NOT EXISTS settling_items (id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL, created_at INTEGER NOT NULL)');
+          await customStatement('CREATE TABLE IF NOT EXISTS sync_errors (client_request_id TEXT NOT NULL PRIMARY KEY, message TEXT NOT NULL)');
+        },
       );
+
+  /// Khoản đã lên server nhưng số dư/tổng của server đang hiện chưa gồm nó: vẫn phải cộng tạm, nếu không số hiện ra bị lệch
+  /// (đặc biệt khi app bị tắt giữa lúc đồng bộ rồi mở lại khi mất mạng). Xóa sau khi tải lại số mới.
+  Future<List<SyncQueueData>> settlingItems() async {
+    final rows = await customSelect('SELECT id, payload, created_at FROM settling_items ORDER BY id').get();
+    return [
+      for (final r in rows)
+        SyncQueueData(
+          id: r.read<int>('id'),
+          clientRequestId: '',
+          endpoint: '',
+          payload: r.read<String>('payload'),
+          createdAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('created_at')),
+          retryCount: 0,
+        ),
+    ];
+  }
+
+  Future<void> addSettling(SyncQueueData item) =>
+      customStatement('INSERT INTO settling_items (payload, created_at) VALUES (?, ?)', [item.payload, item.createdAt.millisecondsSinceEpoch]);
+
+  Future<int?> lastSettlingId() async => (await customSelect('SELECT MAX(id) AS id FROM settling_items').getSingle()).read<int?>('id');
+
+  Future<void> clearSettling(int upTo) => customStatement('DELETE FROM settling_items WHERE id <= ?', [upTo]);
+
+  Future<void> saveSyncError(String clientRequestId, String message) =>
+      customStatement('INSERT OR REPLACE INTO sync_errors (client_request_id, message) VALUES (?, ?)', [clientRequestId, message]);
+
+  /// Khoản server đã từ chối đủ số lần (còn nằm trong hàng đợi, không được gửi nữa) kèm lý do
+  Future<List<({SyncQueueData item, String? error})>> failedItems() async {
+    final errors = {
+      for (final r in await customSelect('SELECT client_request_id, message FROM sync_errors').get())
+        r.read<String>('client_request_id'): r.read<String>('message'),
+    };
+    return [
+      for (final i in await getPendingSyncItems())
+        if (i.retryCount >= SyncService.maxRetries) (item: i, error: errors[i.clientRequestId]),
+    ];
+  }
+
+  Future<void> retryFailed(String clientRequestId) => transaction(() async {
+        await (update(syncQueue)..where((t) => t.clientRequestId.equals(clientRequestId))).write(const SyncQueueCompanion(retryCount: Value(0)));
+        await (update(localTransactions)..where((t) => t.clientRequestId.equals(clientRequestId)))
+            .write(const LocalTransactionsCompanion(syncStatus: Value('pending')));
+        await customStatement('DELETE FROM sync_errors WHERE client_request_id = ?', [clientRequestId]);
+      });
+
+  Future<void> discardQueued(String clientRequestId) => transaction(() async {
+        await removeSyncItemByClientRequestId(clientRequestId);
+        await deleteTransactionByClientRequestId(clientRequestId);
+        await customStatement('DELETE FROM sync_errors WHERE client_request_id = ?', [clientRequestId]);
+      });
 
   /// Xóa tệp database của một người dùng (khi người dùng xóa tài khoản)
   static Future<void> deleteUserFiles(String userId, {Directory? directory}) async {
@@ -262,6 +319,8 @@ class AppDatabase extends _$AppDatabase implements ResponseCache {
     await delete(userCategoryMemory).go();
     await delete(pendingMessages).go();
     await customStatement('DELETE FROM cached_responses');
+    await customStatement('DELETE FROM settling_items');
+    await customStatement('DELETE FROM sync_errors');
   }
 
   /// Bỏ một giao dịch còn chờ gửi khỏi hàng đợi (người dùng huỷ trước khi nó lên server)

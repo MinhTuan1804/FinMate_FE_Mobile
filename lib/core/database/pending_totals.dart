@@ -97,5 +97,8 @@ class PendingTotals {
 /// Làm mới ở `refreshDerivedData` (sau mỗi lần ghi giao dịch hoặc đồng bộ) và khi vòng đồng bộ thấy hàng đợi đổi.
 /// Không dùng luồng watch của drift vì nó để lại timer sau khi widget huỷ.
 final FutureProvider<PendingTotals> pendingTotalsProvider = FutureProvider<PendingTotals>(
-  (ref) async => PendingTotals.from(await ref.watch(databaseProvider).getPendingSyncItems(), DateTime.now()),
+  (ref) async {
+    final db = ref.watch(databaseProvider);
+    return PendingTotals.from([...await db.settlingItems(), ...await db.getPendingSyncItems()], DateTime.now());
+  },
 );

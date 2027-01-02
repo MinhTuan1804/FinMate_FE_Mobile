@@ -74,7 +74,7 @@ class _VoiceRepo extends AssistantRepository {
   _VoiceRepo(this.reply) : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId}) async {
+  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId, DateTime? saidAt}) async {
     paths.add(filePath);
     requestIds.add(clientRequestId);
     return reply();

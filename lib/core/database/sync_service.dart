@@ -100,6 +100,7 @@ class SyncService {
         final server = data is Map<String, dynamic> ? TransactionEntity.fromJson(data).copyWith(isSynced: true) : null;
         await db.transaction(() async {
           await db.removeSyncItem(item.id);
+          await db.addSettling(item); // còn cộng tạm cho tới khi số của server được tải lại
           await db.deleteTransactionByClientRequestId(item.clientRequestId);
           if (server != null) await db.insertLocalTransaction(toCompanion(server));
         });
@@ -111,6 +112,7 @@ class SyncService {
         // 500 có thể do chính mục này: để nó lại (không tính lần thử) và gửi tiếp, không chặn cả hàng đợi
         if (e.statusCode == 500) continue;
         if (!_rejected(e)) break;
+        await db.saveSyncError(item.clientRequestId, e.message);
         await db.incrementRetryCount(item.id, item.retryCount);
         if (item.retryCount + 1 >= maxRetries) {
           await db.markSyncFailed(item.clientRequestId);

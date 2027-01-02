@@ -15,19 +15,21 @@ class _Repo extends AssistantRepository {
   final List<String> chatted = [];
   final List<String?> requestIds = [];
   final List<String> voiced = [];
+  final List<DateTime?> saidAts = [];
 
   _Repo() : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext}) async {
+  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext, DateTime? saidAt}) async {
     if (down) throw NetworkException();
     chatted.add(text);
     requestIds.add(clientRequestId);
+    saidAts.add(saidAt);
     return ChatReply.fromJson(fixtureData('chat_saved') as Map<String, dynamic>);
   }
 
   @override
-  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId}) async {
+  Future<VoiceReply> voiceChat(String filePath, {String? accountId, String? clientRequestId, DateTime? saidAt}) async {
     if (down) throw NetworkException();
     voiced.add(filePath);
     requestIds.add(clientRequestId);
@@ -39,7 +41,7 @@ class _ThrowingRepo extends AssistantRepository {
   _ThrowingRepo() : super(apiClient: testApiClient(RouteAdapter((o) => respondJson({'success': true}))));
 
   @override
-  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext}) async => throw ApiException(code: 'VALIDATION_ERROR', message: 'sai');
+  Future<ChatReply> chat(String text, {String? accountId, String? clientRequestId, Map<String, dynamic>? itemContext, DateTime? saidAt}) async => throw ApiException(code: 'VALIDATION_ERROR', message: 'sai');
 }
 
 void main() {
@@ -87,6 +89,7 @@ void main() {
 
     expect(repo.chatted, ['ăn phở 45k']);
     expect(repo.requestIds, [saved.id]);
+    expect(repo.saidAts, [saved.createdAt], reason: 'giờ ghi nhận là lúc gõ, không phải lúc đồng bộ');
     expect(c.state.messages.whereType<SavedCard>(), hasLength(1));
     expect(await store.all(), isEmpty);
     expect(dataChanged, 1);
